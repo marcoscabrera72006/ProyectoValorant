@@ -1,0 +1,57 @@
+# AGENTS.md — Guía compartida del proyecto (Er Melo de Cadiz)
+
+Este archivo es la **única fuente de verdad** para todos los agentes de IA (Antigravity, Claude Code, etc.) y desarrolladores del equipo. Cualquier cambio de reglas del equipo se edita aquí (`CLAUDE.md` referencia este archivo).
+
+## 1. Idioma y convenciones
+- **Idioma del proyecto:** español. Textos de interfaz, nombres de páginas, componentes, funciones de dominio, comentarios y mensajes de commit van en español (siguiendo el estilo existente: `Partidas`, `Mapas`, `FormFallo`, `calculos.ts`).
+- **Nombres auto-documentados:** usa nombres claros y específicos (`obtenerPartidasPorMapa` mejor que `getData`). Evita comentarios obvios; comenta solo decisiones no evidentes o reglas de negocio complejas.
+- **Estilo:** indentación de 2 espacios, UTF-8 (ver `.editorconfig`).
+
+## 2. Stack y comandos oficiales
+- **Stack:** React 19, Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`), TypeScript 7 (`strict: true`, `noUnusedLocals`, `noUnusedParameters`), React Router 7, Lucide React, Supabase (`@supabase/supabase-js`).
+- **Node requerido:** `>= 22.12`.
+- **Comandos:**
+  - `npm install` — instala dependencias.
+  - `npm run dev` — servidor de desarrollo con Vite.
+  - `npm run build` — **obligatorio antes de cerrar cualquier tarea** (`tsc --noEmit && vite build`).
+  - `npm run demo` — genera bundle de demo en un único HTML (`demo/`).
+
+## 3. Arquitectura y separación de responsabilidades
+Respeta la estructura existente para que los cambios de distintos agentes no se pisen ni rompan capas:
+
+- `src/lib/supabase.ts` — **único punto de acceso a Supabase** y selector entre modo Supabase y modo local. **Nunca** importes `@supabase/supabase-js` directamente en componentes o páginas.
+- `src/lib/local.ts` — implementación de modo local (sin `.env`). Cualquier funcionalidad nueva de datos debe seguir funcionando en modo local sin romperse.
+- `src/lib/store.tsx` — estado global de la aplicación y persistencia.
+- `src/lib/calculos.ts` y `src/lib/util.ts` — lógica pura y utilidades (sin acoplar a la UI).
+- `src/types.ts` — tipos TypeScript compartidos del dominio.
+- `src/data/` — datos estáticos (`juego.ts`, `rutinas.ts`, `ejemplo.ts`).
+- `src/components/` — componentes reutilizables de UI (`ui.tsx`, `Layout.tsx`, formularios, etc.). Si un bloque visual se repite o supera ~25 líneas con entidad propia, extráelo a un componente aislado.
+- `src/pages/` — una página por sección. Las páginas solo presentan datos y delegan lógica/persistencia en `src/lib/`.
+- `supabase/schema.sql` — esquema SQL, políticas RLS y funciones de autenticación.
+
+## 4. Sistema de diseño (tokens obligatorios)
+Todos los estilos parten de `src/index.css`. **No hardcodees colores hexadecimales ni fuentes nuevas** si ya existe un token:
+
+- **Colores (`@theme`):** `fondo`, `carta`, `alza`, `linea`, `rojo`, `hueso`, `gris`, `verde`, `ambar` (ej.: `bg-fondo`, `bg-carta`, `border-linea`, `text-hueso`, `text-gris`, `text-rojo`).
+- **Tipografías:** `font-sans` (Inter) para texto general y `font-titulo` (Teko) para titulares.
+- **Clases utilitarias existentes:** `.btn-rojo`, `.btn-gris`, `.btn-icono`, `.campo`, `.carta`, `.ficha`, `.corte`.
+- **Resiliencia visual:** toda vista o componente con datos debe contemplar estados de **carga**, **error**, **vacío** y **textos largos** (overflow/wrapping), además de funcionar bien en móvil y escritorio.
+
+## 5. Seguridad (repositorio PÚBLICO)
+- Este repositorio es **público**. **Nunca** subas `.env`, contraseñas del equipo, PINs reales ni claves `service_role` / secretas de Supabase.
+- En `supabase/schema.sql` mantén siempre el placeholder `ESCRIBE_AQUI_LA_CONTRASEÑA`.
+- Si una tarea requiere cambios en `supabase/schema.sql`, indícalo explícitamente en la descripción del Pull Request para que quien administra Supabase lo aplique.
+
+## 6. Reglas de colaboración Git / GitHub (multi-agente)
+1. **Nunca trabajes ni hagas push directo a `main`.** Crea siempre una rama desde `main` actualizado:
+   - `feat/<descripcion-corta>`
+   - `fix/<descripcion-corta>`
+   - `chore/<descripcion-corta>`
+   - `docs/<descripcion-corta>`
+2. **Cambios atómicos y acotados:** toca solo los archivos necesarios para tu tarea. No reformatees ni refactorices archivos ajenos sin motivo para evitar *merge conflicts* con el resto del equipo.
+3. **Chesterton's Fence:** antes de borrar o reescribir código que no creaste tú, lee y entiende por qué existe y qué depende de él.
+4. **Inmutabilidad y errores visibles:** evita mutar estado/objetos compartidos directamente y nunca silencies errores (`catch` vacíos); propágalos o muéstralos al usuario.
+5. **Verificación obligatoria antes de abrir PR:**
+   - Ejecuta `npm run build` y confirma que compila sin errores de TypeScript ni de Vite.
+   - Revisa `git status` y `git diff` para confirmar que no se colaron archivos locales ni cambios accidentales.
+6. **Contexto compartido fuera del chat:** las decisiones de arquitectura o contratos importantes se documentan en `docs/` o en Issues de GitHub, no solo en el historial privado de cada agente.

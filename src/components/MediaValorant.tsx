@@ -128,7 +128,8 @@ export function FondoMapa({
 
 /**
  * Ilustración grande del agente para la vitrina del perfil, con su rótulo detrás. Si falta o falla,
- * se queda `alternativa`.
+ * se queda `alternativa`. Las medidas van con los archivos de la API: figura centrada en un lienzo de
+ * 2048×1860 con margen alrededor, así que se amplía y se recorta por debajo.
  */
 export function ArteAgente({ nombre, alternativa }: { nombre: string; alternativa: ReactNode }) {
   const { agentes } = useValorantMedia()
@@ -144,10 +145,10 @@ export function ArteAgente({ nombre, alternativa }: { nombre: string; alternativ
     <>
       {fondo && (
         <img src={fondo} alt="" aria-hidden decoding="async" onError={() => falla(fondo)}
-          className="absolute inset-y-0 right-0 h-full w-full object-contain object-right opacity-20 select-none" />
+          className="absolute -top-[20%] left-1/2 h-[140%] w-auto max-w-none -translate-x-1/2 opacity-20 select-none" />
       )}
       <img src={completo} alt="" aria-hidden decoding="async" onError={() => falla(completo)}
-        className="absolute inset-x-0 top-0 h-[135%] w-full object-contain object-top select-none" />
+        className="absolute -top-[5%] left-1/2 h-[150%] w-auto max-w-none -translate-x-1/2 select-none" />
     </>
   )
 }

@@ -36,10 +36,10 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
     <section className="relative isolate overflow-hidden bg-carta" aria-label={`Vitrina de ${p.nombre}`}>
       <div className={`pointer-events-none absolute inset-0 -z-10 ${TONO_ROL[rol]}`} aria-hidden>
         <div className="absolute inset-0 bg-linear-to-bl from-current/35 via-current/8 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-80 sm:inset-y-0 sm:left-[38%] sm:h-auto">
+        <div className="absolute inset-x-0 top-0 h-80 sm:inset-y-0 sm:left-[42%] sm:h-auto">
           {agente ? <ArteAgente nombre={agente.nombre} alternativa={silueta} /> : silueta}
         </div>
-        <div className="absolute inset-0 bg-linear-to-t from-carta from-40% via-carta/60 via-65% to-transparent sm:from-0% sm:via-carta/20 sm:via-30%" />
+        <div className="absolute inset-0 bg-linear-to-t from-carta from-40% via-carta/60 via-60% to-transparent to-80% sm:from-0% sm:via-carta/20 sm:via-30% sm:to-100%" />
         <div className="absolute inset-0 hidden bg-linear-to-r from-carta from-30% to-transparent to-65% sm:block" />
       </div>
 

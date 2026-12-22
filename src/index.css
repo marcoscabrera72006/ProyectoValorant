@@ -20,6 +20,16 @@
   --color-gris: #a3b0bd;
   --color-verde: #4fd1a5;
   --color-ambar: #f2b84b;
+  /* Rangos competitivos: solo para la insignia de rango. */
+  --color-rango-hierro: #a39c98;
+  --color-rango-bronce: #cf9468;
+  --color-rango-plata: #d3dbe2;
+  --color-rango-oro: #e8c04f;
+  --color-rango-platino: #55bfd0;
+  --color-rango-diamante: #c79af2;
+  --color-rango-ascendente: #58cc7d;
+  --color-rango-inmortal: #f0708f;
+  --color-rango-radiante: #fff0a8;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-titulo: 'Teko', 'Arial Narrow', sans-serif;
 }

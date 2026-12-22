@@ -7,10 +7,15 @@ export type Asistencia = 'Voy' | 'En duda' | 'No puedo'
 export type TipoPartida = 'Scrim' | 'Ranked' | 'Torneo' | 'Amistoso'
 export type ObjetoSocial = 'diario' | 'fallo' | 'vod'
 export type ModoAim = 'Gridshot' | 'Microshot'
+export type Liga = 'Hierro' | 'Bronce' | 'Plata' | 'Oro' | 'Platino' | 'Diamante' | 'Ascendente' | 'Inmortal' | 'Radiante'
+/** "Oro 2". Radiante es el único sin divisiones. */
+export type Rango = `${Exclude<Liga, 'Radiante'>} ${1 | 2 | 3}` | 'Radiante'
 
 export interface Agente { id: string; nombre: string; rol: Rol }
 export interface Mapa { id: string; nombre: string; en_rotacion: boolean; sitios: number; descripcion: string }
-export interface Perfil {
+/** Sin `rango` es "Sin clasificar". Todo es opcional: los perfiles creados antes no lo traen. */
+export interface RangoCompetitivo { rango?: Rango | null; rr?: number | null; rango_pico?: Rango | null }
+export interface Perfil extends RangoCompetitivo {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
   agentes: string[]; creado: string
 }
@@ -117,6 +122,8 @@ export interface Backend {
   pinEstado(perfilId: string): Promise<EstadoPin>
   pinUsar(perfilId: string, pin: string): Promise<Resultado>
   pinCambiar(perfilId: string, pin: string): Promise<Resultado>
+  /** Pide el rango actual a una API externa. `null` si no hay ninguna conectada (ver docs/API_RANGOS.md). */
+  refrescarRango: ((riotId: string) => Promise<RangoCompetitivo>) | null
   /** Avisa cuando otra persona cambia una tabla. `null` = refrescar todo. */
   suscribir(alCambiar: (tabla: Tabla | null) => void): () => void
 }

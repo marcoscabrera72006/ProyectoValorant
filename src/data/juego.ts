@@ -1,6 +1,12 @@
-import type { Asistencia, Categoria, Rol, TipoEvento, TipoPartida, TipoTactica } from '../types'
+import type { Asistencia, Categoria, Rango, Rol, TipoEvento, TipoPartida, TipoTactica } from '../types'
 
 export const ROLES: Rol[] = ['Duelista', 'Iniciador', 'Controlador', 'Centinela']
+/** De menor a mayor: el orden sirve para comparar. */
+export const RANGOS: Rango[] = [
+  'Hierro 1', 'Hierro 2', 'Hierro 3', 'Bronce 1', 'Bronce 2', 'Bronce 3', 'Plata 1', 'Plata 2', 'Plata 3',
+  'Oro 1', 'Oro 2', 'Oro 3', 'Platino 1', 'Platino 2', 'Platino 3', 'Diamante 1', 'Diamante 2', 'Diamante 3',
+  'Ascendente 1', 'Ascendente 2', 'Ascendente 3', 'Inmortal 1', 'Inmortal 2', 'Inmortal 3', 'Radiante',
+]
 export const CATEGORIAS: Categoria[] = ['Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad']
 export const TIPOS_TACTICA: TipoTactica[] = ['Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco']
 export const TIPOS_EVENTO: TipoEvento[] = ['Scrim', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs']

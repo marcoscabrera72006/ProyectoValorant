@@ -146,6 +146,8 @@ export const backendLocal: Backend = {
     return { ok: true }
   },
 
+  refrescarRango: null,
+
   suscribir(alCambiar) {
     // Sincroniza entre pestañas del mismo navegador.
     const f = (e: StorageEvent) => { if (e.key === DATOS || e.key === null) alCambiar(null) }

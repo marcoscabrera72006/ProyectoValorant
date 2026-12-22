@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Backend, DB, EstadoPin, Resultado, Tabla } from '../types'
+import type { Backend, DB, EstadoPin, RangoCompetitivo, Resultado, Tabla } from '../types'
 import { backendLocal } from './local'
 
 /**
@@ -9,6 +9,8 @@ import { backendLocal } from './local'
  */
 const URL_SUPABASE = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
 const CLAVE_PUBLICA = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+/** Edge Function que consulta el rango. La clave de la API vive en ella, nunca aquí: esto lo ve cualquiera. */
+const FUNCION_RANGO = (import.meta.env.VITE_FUNCION_RANGO ?? '').trim()
 
 /** Aviso si el .env está a medias, para no caer en modo local sin que nadie se entere. */
 export const errorConfig: string | null =
@@ -24,8 +26,8 @@ function mensaje(e: { message: string; code?: string }): string {
   if (/anonymous sign-ins are disabled/i.test(e.message))
     return 'Falta activar "Allow anonymous sign-ins" en Supabase (Authentication > Sign In / Providers).'
   if (/failed to fetch|network|load failed/i.test(e.message)) return 'No hay conexión con la base de datos. Revisa tu internet.'
-  if (e.code === 'PGRST202' || faltaTabla(e.code))
-    return 'Faltan las tablas en Supabase. Ejecuta supabase/schema.sql en el SQL Editor.'
+  if (e.code === 'PGRST202' || e.code === 'PGRST204' || faltaTabla(e.code))
+    return 'Faltan tablas o columnas en Supabase. Ejecuta supabase/schema.sql en el SQL Editor.'
   if (e.code === '23505') return 'Ya existe uno igual.'
   if (e.code === '42501') return 'No tienes permiso para hacer eso. Prueba a salir y volver a entrar.'
   if (/rate limit/i.test(e.message)) return 'Demasiadas entradas seguidas desde esta conexión. Espera un rato.'
@@ -144,6 +146,12 @@ function crearBackend(sb: SupabaseClient): Backend {
     async pinCambiar(perfilId, pin) {
       return comprueba(await sb.rpc('pin_cambiar', { p_perfil: perfilId, p_pin: pin })) as Resultado
     },
+
+    refrescarRango: FUNCION_RANGO ? async (riotId) => {
+      const { data, error } = await sb.functions.invoke<RangoCompetitivo>(FUNCION_RANGO, { body: { riot_id: riotId } })
+      if (error || !data) throw new Error('No se ha podido consultar el rango. Prueba más tarde o ponlo a mano.')
+      return data
+    } : null,
 
     suscribir(alCambiar) {
       let conectado = false

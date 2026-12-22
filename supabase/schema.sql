@@ -76,6 +76,15 @@ create table if not exists public.perfiles (
   creado         timestamptz not null default now()
 );
 create unique index if not exists perfiles_nombre_unico on public.perfiles (lower(trim(nombre)));
+-- Rango competitivo, escrito como 'Oro 2'. Vacío (null) es «Sin clasificar».
+alter table public.perfiles add column if not exists rango text;
+alter table public.perfiles add column if not exists rr int;
+alter table public.perfiles add column if not exists rango_pico text;
+alter table public.perfiles drop constraint if exists perfiles_rango;
+alter table public.perfiles add constraint perfiles_rango check (
+  rango      ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
+  rango_pico ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
+  rr >= 0);
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),

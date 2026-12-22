@@ -206,7 +206,7 @@ export default function Mirillas() {
             nombre="Filtrar por estilo"
             valor={estilo}
             cambiar={setEstilo}
-            opciones={['Todas', 'Cruz', 'Punto', 'Clásica'] as const}
+            opciones={['Todas', 'Cruz', 'Punto', 'Clásica', 'Especial'] as const}
           />
         )}
       </div>
@@ -299,6 +299,15 @@ export default function Mirillas() {
 
           <p className="mt-6 text-sm text-gris">
             ¿Buscas alguna otra? Puedes explorar más códigos en{' '}
+            <a
+              href="https://op.gg/es/valorant/crosshairs"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-hueso underline underline-offset-4 hover:text-rojo"
+            >
+              OP.GG Crosshairs <ExternalLink size={14} aria-hidden />
+            </a>{' '}
+            o en{' '}
             <a
               href="https://www.valorantcrosshairdb.com/es/crosshairs/professional/"
               target="_blank"

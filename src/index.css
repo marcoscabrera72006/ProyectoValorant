@@ -79,6 +79,30 @@
   .ficha { @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[13px] bg-alza text-hueso; }
 }
 
+/* Marcos que se ganan en la semana de aim: rodean la vitrina del perfil. */
+@property --giro { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes girar { to { --giro: 360deg; } }
+.marco { --hueco: 10px; --largo: 30px; position: relative; padding: 4px; }
+/* Cuatro esquinas por dentro del borde, como una mira. */
+.marco::after {
+  content: ''; position: absolute; z-index: 1; inset: var(--hueco); pointer-events: none; border: 2px solid var(--esquinas);
+  mask: conic-gradient(#000 0 0) 0 0, conic-gradient(#000 0 0) 100% 0, conic-gradient(#000 0 0) 0 100%, conic-gradient(#000 0 0) 100% 100%;
+  mask-size: var(--largo) var(--largo); mask-repeat: no-repeat;
+}
+.marco-mini { --hueco: 8px; --largo: 9px; padding: 3px; }
+.marco-campeon {
+  --esquinas: var(--color-ambar);
+  background: conic-gradient(from var(--giro), var(--color-ambar), var(--color-rojo) 20%, var(--color-ambar) 42%, var(--color-hueso) 50%, var(--color-ambar) 58%, var(--color-rojo) 80%, var(--color-ambar));
+  box-shadow: 0 0 36px -6px color-mix(in srgb, var(--color-ambar) 45%, transparent);
+  animation: girar 9s linear infinite;
+}
+.marco-mini.marco-campeon { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--color-ambar) 50%, transparent); }
+.marco-podio {
+  --esquinas: var(--color-gris);
+  background: linear-gradient(135deg, var(--color-hueso), var(--color-gris) 28%, var(--color-linea) 50%, var(--color-gris) 72%, var(--color-hueso));
+}
+@media (prefers-reduced-motion: reduce) { .marco-campeon { animation: none; } }
+
 @keyframes trazar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 .trazo { stroke-dasharray: 1; animation: trazar 1.6s cubic-bezier(.6, 0, .2, 1) both; }

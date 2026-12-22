@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, House, LogOut, Map, Menu, NotebookPen, Trophy, Users, X, type LucideIcon,
+  CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Trophy, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { reiniciarLocal } from '../lib/local'
+import { porReclamar } from '../lib/semanaAim'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { Marca } from './Logo'
@@ -35,6 +36,15 @@ function ModoLocal() {
   )
 }
 
+/** Aviso de que hay premios de aim esperando. */
+function RegaloPendiente() {
+  const { db, yo } = useStore()
+  const cuantos = porReclamar(db, yo!.id).flatMap((s) => s.premios).length
+  if (!cuantos) return null
+  const texto = cuantos === 1 ? 'Tienes 1 premio de aim por reclamar' : `Tienes ${cuantos} premios de aim por reclamar`
+  return <Link to="/entrenamiento?ver=semana" className="btn-icono text-ambar!" aria-label={texto} title={texto}><Gift size={18} /></Link>
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { yo, salir } = useStore()
   const { pathname } = useLocation()
@@ -51,6 +61,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="flex items-center gap-3 p-4">
       <Avatar perfil={yo!} />
       <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate font-semibold hover:underline">{yo!.nombre}</Link>
+      <RegaloPendiente />
       <button className="btn-icono" onClick={() => void salir()} aria-label="Salir" title="Salir"><LogOut size={18} /></button>
     </div>
   )
@@ -65,7 +76,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-carta px-4 py-2.5 lg:hidden">
         <Link to="/"><Marca alto={30} /></Link>
-        <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>
+        <div className="flex items-center gap-1">
+          <RegaloPendiente />
+          <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-16">

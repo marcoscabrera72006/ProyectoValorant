@@ -78,6 +78,22 @@ En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot,
 - **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
 - Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
 
+## Semana de aim y premios
+
+En **Entrenamiento > Semana de aim** hay una clasificación nueva cada semana, con lo que falta para que se cierre y las semanas anteriores. Enlace directo: `#/entrenamiento?ver=semana`.
+
+- **Tus puntos** son tu mejor partida de la semana en Gridshot más la mejor en Microshot, de las de 60 segundos. Si hay empate, gana la mejor precisión y, si sigue, quien lo hizo antes.
+- **La semana** va de lunes a domingo y se cierra el lunes a las 00:00, hora de España. La cierra la base de datos cuando alguien abre la web, así que da igual si a esa hora no hay nadie.
+- **Los premios** se reclaman ahí mismo o en tu perfil, y se ponen y se quitan en **Tus premios de aim**, en tu perfil. Puedes llevar un marco, un título y una insignia a la vez.
+
+| Quién | Premio |
+| --- | --- |
+| 1.º | Marco de Campeón y título «Aim Demon Semanal» |
+| 2.º y 3.º | Marco de Podio y título «Podio Semanal» |
+| Quien juegue 3 días distintos | Insignia «Fijo en el Calentamiento» |
+
+Si solo juega uno, no hay podio, pero la insignia sí se puede ganar. Lo que ya se ha cerrado no cambia, aunque después se borre alguna marca. Los nombres de los premios se cambian en `src/data/premios.ts`.
+
 ## DPI y sensibilidad
 
 Cada jugador tiene un solo DPI y una sola sensibilidad, guardados en su perfil. Se pueden cambiar en **Mirillas y DPI**, en **Entrenamiento** y en **Equipo** (con el lápiz), y el cambio sale en los tres sitios. El eDPI se calcula solo: DPI por sensibilidad. Vale escribir `0,35` o `0.35`.
@@ -137,9 +153,10 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
+- `src/lib/semanaAim.ts`: clasificación semanal, cierre e inventario de premios. Las mismas reglas están en `supabase/schema.sql` (`aim_por_semana` y `cerrar_semanas_aim()`): se cambian en los dos sitios.
 - `src/lib/sensibilidad.ts`: límites, lectura y eDPI. Los campos están en `src/components/Sensibilidad.tsx`.
 - `src/lib/progreso.ts`: XP, rango de entreno y cuentas de las gráficas (con [Recharts](https://recharts.org)).
 - `src/lib/rangos.ts`: orden de los rangos, tope de RR y pico.
-- `src/data/`: agentes, mapas, rangos, rangos de entreno, rutinas de entrenamiento y datos de ejemplo.
+- `src/data/`: agentes, mapas, rangos, rangos de entreno, premios de aim, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

@@ -6,6 +6,7 @@ import { FormFallo } from '../components/FormFallo'
 import { MiNivel } from '../components/MiNivel'
 import { ProgresoEntreno } from '../components/ProgresoEntreno'
 import { DiasRutina, RutinaHoy } from '../components/RutinaHoy'
+import { MiSemanaAim, SemanaDeAim } from '../components/SemanaAim'
 import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
@@ -14,7 +15,7 @@ import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
 import type { Fallo } from '../types'
 
-const SECCIONES = [{ v: 'fallos', t: 'Fallos y rutinas' }, { v: 'aim', t: 'Calentamiento de Aim' }, { v: 'progreso', t: 'Rango y gráficas' }] as const
+const SECCIONES = [{ v: 'fallos', t: 'Fallos y rutinas' }, { v: 'aim', t: 'Calentamiento de Aim' }, { v: 'semana', t: 'Semana de aim' }, { v: 'progreso', t: 'Rango y gráficas' }] as const
 
 export default function Entrenamiento() {
   const { db, yo, editar, borrar, avisar } = useStore()
@@ -39,7 +40,15 @@ export default function Entrenamiento() {
       <Cabecera titulo="Entrenamiento" texto="Un minuto de aim antes de jugar, con tu sensibilidad de Valorant." />
       {secciones}
       <MiNivel />
+      <MiSemanaAim />
       <CalentamientoAim />
+    </>
+  )
+  if (seccion === 'semana') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto="Una clasificación nueva cada lunes, con premios para lucir en tu perfil." />
+      {secciones}
+      <SemanaDeAim />
     </>
   )
   if (seccion === 'progreso') return (

@@ -5,6 +5,7 @@ import { FormPerfil } from '../components/FormPerfil'
 import { InsigniaNivel } from '../components/InsigniaNivel'
 import { Marcador } from '../components/Marcador'
 import { FotoAgente } from '../components/MediaValorant'
+import { InventarioPremios, PremiosPorReclamar } from '../components/Premios'
 import { DatosSensibilidad } from '../components/Sensibilidad'
 import { Modal, Vacio } from '../components/ui'
 import { VitrinaAgente } from '../components/VitrinaAgente'
@@ -85,13 +86,15 @@ export default function Perfil() {
       </div>
       <div className="grid grid-cols-1 gap-4">
         <VitrinaAgente perfil={perfil} />
+        {mio && <PremiosPorReclamar />}
+        <InventarioPremios perfil={perfil} />
         <div className="grid gap-4 lg:grid-cols-2">
           <Link to={`/entrenamiento?ver=progreso&jugador=${perfil.id}`} className="carta grid content-center hover:bg-alza" title="Ver su progreso entrenando">
             <InsigniaNivel progreso={progresoDe(db, perfil.id)} />
           </Link>
           <section className="carta grid content-center" aria-label="Sensibilidad"><DatosSensibilidad perfil={perfil} /></section>
         </div>
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <Pool perfil={perfil} />
           <UltimasPartidas perfil={perfil} />
         </div>

@@ -1,12 +1,13 @@
-## ¿Qué cambia?
-<!-- Describe en 2-4 líneas qué hace este PR y qué Issue cierra (ej. Closes #12) -->
+<!-- Escribe en esta primera línea un resumen corto en español (1-2 frases). Es lo que mostrará Discord en el aviso automático. -->
 
-## ¿Cómo probarlo?
-<!-- Pasos concretos para verificar el cambio en local -->
+### Detalles
+- ...
+
+### Cómo probarlo
 1. `npm run dev`
 2. ...
 
-## Checklist
+### Checklist
 - [ ] `npm run build` pasa sin errores de TypeScript ni de Vite.
 - [ ] Funciona en **modo local** (sin `.env`).
 - [ ] No se subió `.env`, contraseñas ni claves privadas.

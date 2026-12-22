@@ -52,7 +52,12 @@ Todos los estilos parten de `src/index.css`. **No hardcodees colores hexadecimal
 2. **Cambios atómicos y acotados:** toca solo los archivos necesarios para tu tarea. No reformatees ni refactorices archivos ajenos sin motivo para evitar *merge conflicts* con el resto del equipo.
 3. **Chesterton's Fence:** antes de borrar o reescribir código que no creaste tú, lee y entiende por qué existe y qué depende de él.
 4. **Inmutabilidad y errores visibles:** evita mutar estado/objetos compartidos directamente y nunca silencies errores (`catch` vacíos); propágalos o muéstralos al usuario.
-5. **Verificación obligatoria antes de abrir PR:**
+5. **Commits y PRs claros (pensados para GitHub y Discord):**
+   - **Títulos cortos (máx. 45 caracteres)** en español natural y directo para que Discord no los corte con `...` (ej.: `Mirillas: vista previa y catálogo de pros`).
+   - **Cuerpo del commit:** 2-3 líneas en español sencillo explicando qué cambia y para qué sirve.
+   - **Descripción del PR:** empieza **en la primera línea** directamente con el resumen en 1-2 frases (sin encabezado markdown como `## ¿Qué cambia?` arriba), porque el webhook de Discord solo muestra el primer párrafo.
+   - **Merge limpio:** usar siempre **Squash and merge** para que en `main` quede un único commit legible y sin mensajes automáticos de `Merge pull request #...`.
+6. **Verificación obligatoria antes de abrir PR:**
    - Ejecuta `npm run build` y confirma que compila sin errores de TypeScript ni de Vite.
    - Revisa `git status` y `git diff` para confirmar que no se colaron archivos locales ni cambios accidentales.
-6. **Contexto compartido fuera del chat:** las decisiones de arquitectura o contratos importantes se documentan en `docs/` o en Issues de GitHub, no solo en el historial privado de cada agente.
+7. **Contexto compartido fuera del chat:** las decisiones de arquitectura o contratos importantes se documentan en `docs/` o en Issues de GitHub, no solo en el historial privado de cada agente.

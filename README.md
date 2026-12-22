@@ -77,6 +77,12 @@ En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot,
 - **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
 - Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
 
+## Rango competitivo
+
+En **Equipo**, cada tarjeta enseña el rango del jugador. Se cambia con el lápiz: rango, y si quieres los RR y el pico. Quien no lo haya puesto sale como «Sin clasificar».
+
+De momento se pone a mano. La web está preparada para actualizarlo sola si algún día se conecta una API: [docs/API_RANGOS.md](docs/API_RANGOS.md).
+
 ## Quién puede ver qué
 
 - **Sin la contraseña** no se lee ni se escribe nada. La comprueba la base de datos, no el navegador.
@@ -99,6 +105,7 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
-- `src/data/`: agentes, mapas, rutinas de entrenamiento y datos de ejemplo.
+- `src/lib/rangos.ts`: orden de los rangos, tope de RR y pico.
+- `src/data/`: agentes, mapas, rangos, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

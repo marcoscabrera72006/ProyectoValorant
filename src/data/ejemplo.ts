@@ -1,4 +1,4 @@
-import type { Asistencia, DB, Hueco, ModoAim, Rol } from '../types'
+import type { Asistencia, DB, Hueco, ModoAim, Rango, Rol } from '../types'
 import { hoy, lunesDe, sumaDias, uid } from '../lib/util'
 import { AGENTES, MAPAS, ROLES } from './juego'
 import { RUTINAS, textoRutina } from './rutinas'
@@ -18,17 +18,17 @@ export function ejemplo(conEjemplos: boolean): DB {
   const hace = (dias: number, hora = '22:30') => new Date(`${sumaDias(H, -dias)}T${hora}:00`).toISOString()
   const mapa = (n: string) => db.mapas.find((m) => m.nombre === n)!.id
 
-  const gente: [string, Rol, Rol, string[]][] = [
-    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush']],
-    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks']],
-    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo']],
-    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse']],
-    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O']],
-    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix']],
+  const gente: [string, Rol, Rol, string[], (Rango | null)?, (number | null)?, (Rango | null)?][] = [
+    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush'], 'Inmortal 1', 84, 'Inmortal 2'],
+    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks'], 'Diamante 3', 41, 'Ascendente 1'],
+    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo'], 'Ascendente 2', 17],
+    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse'], 'Platino 2', null, 'Diamante 1'],
+    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O'], 'Oro 3', 62],
+    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix'], 'Plata 1'],
     ['Mojarrita', 'Centinela', 'Iniciador', ['Sage', 'Deadlock', 'Veto', 'Sova']],
   ]
-  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes], i) => ({
-    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, creado: hace(40 - i),
+  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, rango = null, rr = null, rango_pico = null], i) => ({
+    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, rango, rr, rango_pico, creado: hace(40 - i),
   }))
   const P = db.perfiles.map((p) => p.id)
   const [lev, cal, tor, chi, bah, pir, moj] = P

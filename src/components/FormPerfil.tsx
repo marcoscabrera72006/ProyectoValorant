@@ -3,8 +3,10 @@ import type { Perfil, Rango, Rol } from '../types'
 import { useStore } from '../lib/store'
 import { RANGOS, ROLES } from '../data/juego'
 import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
+import { comoTexto, leerCampo, type TextosRaton } from '../lib/sensibilidad'
 import { buscaPerfil, uid } from '../lib/util'
 import { FotoAgente } from './MediaValorant'
+import { CamposSensibilidad } from './Sensibilidad'
 import { Campo, Elegir, Formulario, Rolito } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
@@ -19,6 +21,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [rr, setRr] = useState(String(perfil?.rr ?? ''))
   const [picoElegido, setPico] = useState<Rango | ''>(perfil?.rango_pico ?? '')
   const pico = ajustaPico(picoElegido, rango)
+  // Solo lo que se toca aquí: si mientras cambia en otra página, guardar el perfil no lo pisa.
+  const [raton, setRaton] = useState<Partial<TextosRaton>>({})
   const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
 
   const guardar = async () => {
@@ -33,6 +37,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
     const datos = {
       nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes,
       rango: rango || null, rr: rango && rr ? Number(rr) : null, rango_pico: pico || null,
+      ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
+      ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
     }
     const id = perfil?.id ?? uid()
     const ok = perfil ? await editar('perfiles', id, datos)
@@ -57,6 +63,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
         </Campo>
         <Campo nombre="Pico de rango (opcional)"><Elegir valor={pico} opciones={rangosDesde(rango)} cambiar={setPico} vacio="Sin indicar" /></Campo>
       </div>
+      <CamposSensibilidad cambiar={(campo, texto) => setRaton({ ...raton, [campo]: texto })}
+        textos={{ dpi: raton.dpi ?? comoTexto(perfil?.dpi), sensibilidad: raton.sensibilidad ?? comoTexto(perfil?.sensibilidad) }} />
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Main Pool <span className="font-normal text-gris">({agentes.length} elegidos)</span></legend>
         {ROLES.map((r) => (

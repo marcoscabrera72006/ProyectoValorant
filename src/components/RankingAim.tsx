@@ -1,4 +1,5 @@
 import { rankingAim } from '../lib/calculos'
+import { numSens } from '../lib/sensibilidad'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { aISO, fechaCorta, num } from '../lib/util'
@@ -27,7 +28,7 @@ export function RankingAim({ modo }: { modo: ModoAim }) {
                   <p className="truncate font-semibold">{perfil.nombre}{mia && <span className="font-normal text-gris"> (yo)</span>}</p>
                   <p className="flex flex-wrap gap-x-4 text-sm text-gris">
                     <span>{num(marca.precision)} % de precisión</span>
-                    <span>Sens. {marca.sensibilidad.toLocaleString('es-ES', { maximumFractionDigits: 4 })}</span>
+                    <span>Sens. {numSens(marca.sensibilidad)}</span>
                     <span>{fechaCorta(aISO(new Date(marca.creado)))}</span>
                   </p>
                 </div>

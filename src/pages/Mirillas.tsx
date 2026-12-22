@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { BookmarkPlus, Check, Copy, ExternalLink, Pencil, Plus, Search } from 'lucide-react'
+import { DatosSensibilidad, TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Borrar, Cabecera, Campo, Elegir, Formulario, Modal, Pestanas, Vacio } from '../components/ui'
 import { FONDOS_PREVIEW, VistaMirilla, type FondoPreview } from '../components/VistaMirilla'
 import { MIRILLAS_PRO, type MirillaPro } from '../data/mirillasPro'
 import { esCodigoMirillaValido, type EstiloMirilla } from '../lib/mirilla'
+import { difiere, resumenRaton } from '../lib/sensibilidad'
 import { useStore } from '../lib/store'
 import { copiar, num, uid } from '../lib/util'
-import type { Mirilla } from '../types'
+import type { AjustesRaton, Mirilla } from '../types'
 
 type Vista = 'equipo' | 'pros'
 type FiltroEstilo = 'Todas' | EstiloMirilla
@@ -20,12 +22,10 @@ function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrado
     nombre: base?.nombre ?? '',
     codigo: base?.codigo ?? '',
     notas: base?.notas ?? '',
-    sensibilidad: base?.sensibilidad != null ? String(base.sensibilidad) : '',
-    dpi: base?.dpi != null ? String(base.dpi) : '',
   })
+  // Un apunte que ya traía la mirilla. La sensibilidad de cada jugador se cambia en su perfil, no aquí.
+  const [apunte, setApunte] = useState<AjustesRaton>({ sensibilidad: base?.sensibilidad, dpi: base?.dpi })
   const [fondoForm, setFondoForm] = useState<FondoPreview>('oscuro')
-
-  const edpi = m.sensibilidad && m.dpi ? Number(m.sensibilidad) * Number(m.dpi) : null
 
   return (
     <Modal titulo={mirilla ? 'Editar mirilla' : 'Añadir mirilla'} cerrar={cerrar}>
@@ -39,8 +39,8 @@ function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrado
           perfil_id: m.perfil_id,
           nombre: m.nombre.trim(),
           codigo,
-          sensibilidad: m.sensibilidad ? Number(m.sensibilidad) : null,
-          dpi: m.dpi ? Number(m.dpi) : null,
+          sensibilidad: apunte.sensibilidad ?? null,
+          dpi: apunte.dpi ?? null,
           notas: m.notas.trim(),
         }
         const ok = mirilla
@@ -82,18 +82,12 @@ function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrado
           <input className="campo" required value={m.codigo} onChange={(e) => setM({ ...m, codigo: e.target.value })} placeholder="0;P;…" />
         </Campo>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Campo nombre="Sensibilidad">
-            <input type="number" step="any" min={0.001} className="campo" value={m.sensibilidad} onChange={(e) => setM({ ...m, sensibilidad: e.target.value })} placeholder="0.35" />
-          </Campo>
-          <Campo nombre="DPI">
-            <input type="number" min={50} step={1} className="campo" value={m.dpi} onChange={(e) => setM({ ...m, dpi: e.target.value })} placeholder="800" />
-          </Campo>
-          <div className="col-span-2 grid content-end sm:col-span-1">
-            <span className="text-sm text-gris">eDPI</span>
-            <span className="font-titulo text-3xl leading-none font-semibold">{edpi && Number.isFinite(edpi) ? num(edpi, 0) : '—'}</span>
+        {resumenRaton(apunte) && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-fondo px-4 py-3 text-sm">
+            <p className="text-gris">Apuntada con <span className="text-hueso">{resumenRaton(apunte)}</span>. No cambia la sensibilidad del perfil.</p>
+            <button type="button" className="underline underline-offset-4" onClick={() => setApunte({})}>Quitar</button>
           </div>
-        </div>
+        )}
 
         <Campo nombre="Notas">
           <input className="campo" value={m.notas} onChange={(e) => setM({ ...m, notas: e.target.value })} placeholder="Opcional: para qué mapas o armas la usas" />
@@ -113,6 +107,7 @@ export default function Mirillas() {
   const [form, setForm] = useState<{ mirilla?: Mirilla; borrador?: BorradorMirilla } | null>(null)
   const [copiada, setCopiada] = useState('')
 
+  const autorDe = (m: Mirilla) => db.perfiles.find((p) => p.id === m.perfil_id)
   const copiarCodigo = async (id: string, codigo: string) => {
     if (await copiar(codigo)) {
       setCopiada(id)
@@ -157,9 +152,11 @@ export default function Mirillas() {
 
   return (
     <>
-      <Cabecera titulo="Mirillas y ajustes" texto="Copia cualquier código en un clic y pégalo en Valorant (Ajustes > Mirilla > Importar código de perfil).">
+      <Cabecera titulo="Mirillas y sensibilidad" texto="Tu DPI y tu sensibilidad, y los códigos de mirilla del equipo. Copia cualquier código en un clic y pégalo en Valorant (Ajustes > Mirilla > Importar código de perfil).">
         <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Añadir mirilla</button>
       </Cabecera>
+
+      <TarjetaSensibilidad />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Pestanas
@@ -227,25 +224,17 @@ export default function Mirillas() {
                     <header className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h2 className="pt-0.5 text-3xl break-words">{m.nombre}</h2>
-                        <p className="text-sm text-gris">{db.perfiles.find((p) => p.id === m.perfil_id)?.nombre}</p>
+                        <p className="text-sm text-gris">{autorDe(m)?.nombre}</p>
                       </div>
                       <div className="-mt-1 -mr-2 flex shrink-0">
                         <button className="btn-icono" aria-label={`Editar ${m.nombre}`} onClick={() => setForm({ mirilla: m })}><Pencil size={17} /></button>
                         <Borrar que={m.nombre} alBorrar={() => borrar('mirillas', m.id)} />
                       </div>
                     </header>
-                    <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5">
-                      {([
-                        ['Sens', m.sensibilidad?.toLocaleString('es-ES', { maximumFractionDigits: 4 })],
-                        ['DPI', m.dpi],
-                        ['eDPI', m.sensibilidad && m.dpi && num(m.sensibilidad * m.dpi, 0)],
-                      ] as const).filter(([, v]) => v).map(([k, v]) => (
-                        <div key={k}>
-                          <dt className="text-xs text-gris">{k}</dt>
-                          <dd className="font-titulo text-2xl leading-none font-semibold">{v}</dd>
-                        </div>
-                      ))}
-                    </dl>
+                    <div className="mt-3 grid gap-1.5">
+                      <DatosSensibilidad perfil={autorDe(m) ?? {}} />
+                      {difiere(autorDe(m) ?? {}, m) && <p className="text-sm text-gris">Mirilla apuntada con {resumenRaton(m)}.</p>}
+                    </div>
                   </div>
                 </div>
 

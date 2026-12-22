@@ -18,17 +18,17 @@ export function ejemplo(conEjemplos: boolean): DB {
   const hace = (dias: number, hora = '22:30') => new Date(`${sumaDias(H, -dias)}T${hora}:00`).toISOString()
   const mapa = (n: string) => db.mapas.find((m) => m.nombre === n)!.id
 
-  const gente: [string, Rol, Rol, string[], (Rango | null)?, (number | null)?, (Rango | null)?][] = [
-    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush'], 'Inmortal 1', 84, 'Inmortal 2'],
-    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks'], 'Diamante 3', 41, 'Ascendente 1'],
-    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo'], 'Ascendente 2', 17],
-    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse'], 'Platino 2', null, 'Diamante 1'],
-    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O'], 'Oro 3', 62],
-    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix'], 'Plata 1'],
-    ['Mojarrita', 'Centinela', 'Iniciador', ['Sage', 'Deadlock', 'Veto', 'Sova']],
+  const gente: [string, Rol, Rol, string[], (number | null), (number | null), (Rango | null)?, (number | null)?, (Rango | null)?][] = [
+    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush'], 800, 0.32, 'Inmortal 1', 84, 'Inmortal 2'],
+    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks'], 1600, 0.125, 'Diamante 3', 41, 'Ascendente 1'],
+    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo'], 800, 0.2, 'Ascendente 2', 17],
+    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse'], 400, 0.7, 'Platino 2', null, 'Diamante 1'],
+    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O'], null, null, 'Oro 3', 62],
+    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix'], 800, 0.45, 'Plata 1'],
+    ['Mojarrita', 'Centinela', 'Iniciador', ['Sage', 'Deadlock', 'Veto', 'Sova'], 800, null],
   ]
-  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, rango = null, rr = null, rango_pico = null], i) => ({
-    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, rango, rr, rango_pico, creado: hace(40 - i),
+  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango = null, rr = null, rango_pico = null], i) => ({
+    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango, rr, rango_pico, creado: hace(40 - i),
   }))
   const P = db.perfiles.map((p) => p.id)
   const [lev, cal, tor, chi, bah, pir, moj] = P
@@ -157,10 +157,11 @@ export function ejemplo(conEjemplos: boolean): DB {
   partida(13, 'Los Boquerones', 'Abyss', 'Scrim', 6, 13, [[lev, 'Jett', 12, 17, 2], [cal, 'Omen', 10, 16, 5], [tor, 'Sova', 11, 16, 6], [chi, 'Cypher', 9, 15, 3], [pir, 'Reyna', 13, 17, 1]])
 
   // Códigos publicados por jugadores profesionales (PCGamesN).
-  const mira = (perfil_id: string, nombre: string, codigo: string, sensibilidad: number, dpi: number, n: string) =>
+  // La última lleva apuntada otra sensibilidad que la del perfil, como si fuera de antes de cambiarla.
+  const mira = (perfil_id: string, nombre: string, codigo: string, sensibilidad: number | null, dpi: number | null, n: string) =>
     db.mirillas.push({ id: uid(), perfil_id, nombre, codigo, sensibilidad, dpi, notas: n, creado: hace(20) })
-  mira(lev, 'La de Cryocells', '0;P;h;0;0l;4;0o;0;0a;1;0f;0;1b;0', 0.32, 800, 'Cruz pequeña y estática')
-  mira(cal, 'La de Asuna', '0;P;o;1;0t;1;0l;2;0a;1;0f;0;1b;0', 0.25, 800, 'Muy finita, no tapa nada')
+  mira(lev, 'La de Cryocells', '0;P;h;0;0l;4;0o;0;0a;1;0f;0;1b;0', null, null, 'Cruz pequeña y estática')
+  mira(cal, 'La de Asuna', '0;P;o;1;0t;1;0l;2;0a;1;0f;0;1b;0', null, null, 'Muy finita, no tapa nada')
   mira(tor, 'La de MaKo', '0;s;1;P;c;1;o;1;f;0;0l;4;0a;1;0f;0;1b;0', 0.4, 400, 'Verde, se ve bien en todos los mapas')
 
   // Partidas de aim. Los puntos salen de la misma cuenta que en el juego: ver `disparar` en lib/aim.ts.
@@ -171,11 +172,11 @@ export function ejemplo(conEjemplos: boolean): DB {
   aim(lev, 1, 'Gridshot', 12375, 102, 9, 0.32)
   aim(lev, 6, 'Gridshot', 10355, 95, 13, 0.32)
   aim(pir, 2, 'Gridshot', 10895, 99, 13, 0.45)
-  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.4)
-  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.25)
+  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.2)
+  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.125)
   aim(moj, 5, 'Gridshot', 7125, 71, 14, 0.5)
-  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.25)
+  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.125)
   aim(lev, 2, 'Microshot', 6900, 70, 15, 0.32)
-  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.4)
+  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.2)
   return db
 }

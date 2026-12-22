@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCcw, SlidersHorizontal, Trophy } from 'lucide-react'
 import { DURACION_OFICIAL, msEntreDisparos, precision, type DuracionAim, type PartidaAim } from '../lib/aim'
 import { recordAim } from '../lib/calculos'
+import type { SesionAim } from '../lib/partidaAim'
+import { numSens } from '../lib/sensibilidad'
 import { useStore } from '../lib/store'
 import { num, uid } from '../lib/util'
 import type { PuntuacionAim } from '../types'
@@ -11,10 +13,13 @@ const RECORD = {
   personal: { texto: '¡Nuevo récord personal!', clase: 'border-verde text-verde' },
 }
 
-export interface FinAim { partida: PartidaAim; duracion: DuracionAim; sensibilidad: number }
+export interface FinAim { partida: PartidaAim; duracion: DuracionAim; sensibilidad: number; sesion: SesionAim }
+
+/** Por debajo de esto, el retraso de la imagen ya se nota al apuntar. */
+const FPS_FLUIDOS = 50
 
 /** Resultado de una partida. Al aparecer guarda la marca, si cuenta para el ranking. */
-export function ResumenAim({ fin: { partida, duracion, sensibilidad }, repetir, volver }: { fin: FinAim; repetir: () => void; volver: () => void }) {
+export function ResumenAim({ fin: { partida, duracion, sensibilidad, sesion }, repetir, volver }: { fin: FinAim; repetir: () => void; volver: () => void }) {
   const { db, yo, crear } = useStore()
   const disparos = partida.aciertos + partida.fallos
   const puntua = duracion === DURACION_OFICIAL && disparos > 0
@@ -67,6 +72,11 @@ export function ResumenAim({ fin: { partida, duracion, sensibilidad }, repetir, 
           : estado === 'guardando' ? 'Guardando la marca…'
           : estado === 'guardada' ? 'Marca guardada.'
           : <span className="text-ambar">No se ha podido guardar la marca. <button className="underline underline-offset-4" onClick={() => void guardar()}>Reintentar</button></span>}
+      </p>
+      <p className="text-sm text-gris">
+        Has jugado con sensibilidad {numSens(sensibilidad)}, {sesion.directo ? 'con el ratón leído directamente, como en Valorant,' : 'con la velocidad y la aceleración de tu sistema,'}
+        {' '}y la imagen ha ido a {sesion.fps} fotogramas por segundo.
+        {sesion.fps < FPS_FLUIDOS && <span className="text-ambar"> Son pocos y se nota lento: quita el ahorro de batería del navegador y cierra lo que no uses.</span>}
       </p>
       <div className="flex flex-wrap gap-2">
         <button className="btn-rojo" autoFocus onClick={repetir}><RotateCcw size={17} />Otra partida</button>

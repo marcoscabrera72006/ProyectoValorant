@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { guardarAjustes, leerAjustes, sensibilidadValida, type AjustesAim } from '../lib/ajustesAim'
+import { guardarAjustes, leerAjustes, type AjustesAim } from '../lib/ajustesAim'
 import { DURACION_OFICIAL, MODOS_AIM, type DuracionAim } from '../lib/aim'
 import { sePuedeCapturar } from '../lib/raton'
 import { prepararSonido } from '../lib/sonido'
+import { useStore } from '../lib/store'
 import type { ModoAim } from '../types'
 import { PanelAjustesAim } from './PanelAjustesAim'
 import { JuegoAim } from './JuegoAim'
@@ -15,10 +16,11 @@ const DURACIONES: { v: `${DuracionAim}`; t: string }[] = [
 ]
 
 export function CalentamientoAim() {
+  const { yo } = useStore()
   const [ajustes, setAjustes] = useState(leerAjustes)
-  const [jugando, setJugando] = useState(false)
+  // La sensibilidad con la que se juega. Se fija al empezar para que no cambie a media partida.
+  const [jugando, setJugando] = useState<number | null>(null)
   const [fin, setFin] = useState<FinAim | null>(null)
-  const sensibilidad = sensibilidadValida(ajustes.sensibilidad)
   const hayRaton = sePuedeCapturar()
 
   const cambiar = (cambios: Partial<AjustesAim>) => {
@@ -26,7 +28,11 @@ export function CalentamientoAim() {
     setAjustes(nuevos)
     guardarAjustes(nuevos)
   }
-  const empezar = () => { prepararSonido(); setFin(null); setJugando(true) }
+  const empezar = () => {
+    // Se puede haber borrado del perfil mientras se veía el resultado de la última partida.
+    if (yo!.sensibilidad) { prepararSonido(); setJugando(yo!.sensibilidad) }
+    setFin(null)
+  }
 
   return (
     <>
@@ -43,7 +49,7 @@ export function CalentamientoAim() {
           <section className="carta border-l-4 border-ambar">
             <h2 className="text-3xl">Aquí no se puede jugar</h2>
             <p className="mt-1 text-gris">
-              El calentamiento necesita un ratón y un navegador que lo pueda capturar. Ábrelo en el ordenador, con Chrome o Edge.
+              El calentamiento necesita un ratón y un navegador que lo pueda capturar. Ábrelo en el ordenador, con Chrome, Edge, Opera o Firefox.
               El ranking sí lo puedes ver desde aquí.
             </p>
           </section>
@@ -51,10 +57,10 @@ export function CalentamientoAim() {
           : <PanelAjustesAim ajustes={ajustes} cambiar={cambiar} empezar={empezar} />}
         <RankingAim modo={ajustes.modo} />
       </div>
-      {jugando && sensibilidad !== null && (
-        <JuegoAim ajustes={ajustes} sensibilidad={sensibilidad} cambiarSonido={(sonido) => cambiar({ sonido })}
-          salir={() => setJugando(false)}
-          terminar={(partida) => { setJugando(false); setFin({ partida, duracion: ajustes.duracion, sensibilidad }) }} />
+      {jugando !== null && (
+        <JuegoAim ajustes={ajustes} sensibilidad={jugando} cambiarSonido={(sonido) => cambiar({ sonido })}
+          salir={() => setJugando(null)}
+          terminar={(partida, sesion) => { setJugando(null); setFin({ partida, sesion, duracion: ajustes.duracion, sensibilidad: jugando }) }} />
       )}
     </>
   )

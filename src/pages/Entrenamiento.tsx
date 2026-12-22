@@ -6,6 +6,7 @@ import { FormFallo } from '../components/FormFallo'
 import { MiNivel } from '../components/MiNivel'
 import { ProgresoEntreno } from '../components/ProgresoEntreno'
 import { DiasRutina, RutinaHoy } from '../components/RutinaHoy'
+import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
 import { CATEGORIAS } from '../data/juego'
@@ -55,6 +56,7 @@ export default function Entrenamiento() {
       </Cabecera>
       {secciones}
       <MiNivel />
+      <TarjetaSensibilidad />
       <div className="mb-6 flex flex-wrap gap-3">
         <Pestanas nombre="Estado" valor={estado} cambiar={setEstado}
           opciones={[{ v: 'En progreso', t: `En progreso (${cuenta('En progreso')})` }, { v: 'Corregido', t: `Corregido (${cuenta('Corregido')})` }]} />

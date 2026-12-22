@@ -42,7 +42,7 @@ const faltaTabla = (codigo?: string) => codigo === 'PGRST205' || codigo === '42P
 
 // Tablas añadidas con la web ya en marcha. Si aún no se ha ejecutado su SQL, solo se queda
 // sin datos su sección: sin esto, no cargaría ninguna página.
-const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>(['puntuaciones_aim'])
+const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>(['puntuaciones_aim', 'dias_aim', 'rutinas_hechas'])
 
 // La tabla crece con cada partida y se vuelve a pedir en cada cambio. Para el ranking basta la
 // mejor marca de cada jugador, así que se lee de una vista y no se gasta el tráfico gratuito.

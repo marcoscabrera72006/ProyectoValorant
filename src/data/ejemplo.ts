@@ -10,7 +10,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     mapas: MAPAS.map((m) => ({ id: uid(), ...m })),
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
-    partida_stats: [], mirillas: [], puntuaciones_aim: [],
+    partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], rutinas_hechas: [],
   }
   if (!conEjemplos) return db
 
@@ -66,15 +66,30 @@ export function ejemplo(conEjemplos: boolean): DB {
   comenta('vod', v1, tor, 3, 'Fijaos en la altura de la mirilla al doblar la esquina.', 45)
   comenta('vod', v1, lev, 3, 'Esto es justo lo que me pasa entrando a B.', 92)
 
-  const fallo = (perfil_id: string, dias: number, r: number, descripcion: string, estado: 'En progreso' | 'Corregido', vod_id: string | null = null) => {
+  /** `hechas`: hace cuántos días se hizo la rutina. `corregido`: hace cuántos se dio por corregido. */
+  const fallo = (perfil_id: string, dias: number, r: number, descripcion: string, hechas: number[] = [], corregido: number | null = null, vod_id: string | null = null) => {
     const id = uid()
-    db.fallos.push({ id, perfil_id, fecha: sumaDias(H, -dias), categoria: RUTINAS[r].categoria, descripcion, rutina: textoRutina(RUTINAS[r]), estado, vod_id, creado: hace(dias) })
+    const { categoria } = RUTINAS[r]
+    db.fallos.push({
+      id, perfil_id, fecha: sumaDias(H, -dias), categoria, descripcion, rutina: textoRutina(RUTINAS[r]), vod_id, creado: hace(dias),
+      estado: corregido === null ? 'En progreso' : 'Corregido', corregido_en: corregido === null ? null : hace(corregido),
+    })
+    hechas.forEach((d) => db.rutinas_hechas.push({ id: uid(), perfil_id, fallo_id: id, categoria, fecha: sumaDias(H, -d), creado: hace(d) }))
     return id
   }
-  const f1 = fallo(lev, 1, 0, 'Fallé muchos tiros a la cabeza en los duelos de entrada', 'En progreso', v1)
-  fallo(pir, 2, 4, 'No estuve centrado en la segunda parte del scrim', 'En progreso')
-  fallo(bah, 3, 11, 'Tiré dos flashes sin avisar y cegué a Levante', 'En progreso')
-  const f4 = fallo(chi, 9, 8, 'Repetí el mismo ángulo en B tres rondas seguidas', 'Corregido')
+  const f1 = fallo(lev, 1, 0, 'Fallé muchos tiros a la cabeza en los duelos de entrada', [0], null, v1)
+  fallo(pir, 2, 4, 'No estuve centrado en la segunda parte del scrim', [1])
+  fallo(bah, 3, 11, 'Tiré dos flashes sin avisar y cegué a Levante', [2, 1])
+  const f4 = fallo(chi, 9, 8, 'Repetí el mismo ángulo en B tres rondas seguidas', [8, 7, 6], 5)
+  fallo(lev, 34, 2, 'Disparo sin parar del todo cuando entro a A', [33, 32, 30, 27, 26, 24], 23)
+  fallo(lev, 22, 7, 'Entro solo y muero sin trade', [21, 19, 18, 16, 14, 12], 11)
+  fallo(lev, 13, 5, 'Me caliento después de perder una ronda ganada', [12, 10, 9, 7, 5, 3, 2])
+  fallo(cal, 30, 12, 'Acabo las rondas con los humos sin gastar', [29, 26, 23, 19, 17], 16)
+  fallo(cal, 15, 6, 'Me callo en los clutches y nadie sabe qué pasa', [14, 11, 9, 6, 4, 1])
+  fallo(tor, 26, 10, 'No me sé ningún lineup en Summit', [25, 24, 20, 18, 13], 12)
+  fallo(tor, 10, 9, 'Roto a la primera sin tener información', [9, 6, 3])
+  fallo(pir, 20, 3, 'Llego tarde a los flicks', [19, 15])
+  fallo(moj, 18, 9, 'Me comen la espalda en los retakes', [17], 13)
   reacciona('fallo', f1, '¡Ánimo!', cal, tor)
   reacciona('fallo', f4, 'Se nota la mejora', cal, lev, bah)
   comenta('fallo', f4, cal, 5, 'Hoy no te han pillado ni una vez. Así sí.')

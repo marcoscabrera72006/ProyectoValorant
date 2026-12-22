@@ -1,11 +1,14 @@
 import type { DB, Evento, Mapa, ModoAim, Partida, Perfil, PuntuacionAim } from '../types'
 import { media } from './util'
 
-/** Eventos de hoy en adelante. Los de hoy se quitan tres horas después de empezar. */
+/** Un evento se da por pasado tres horas después de empezar. */
+export const haPasado = (e: Evento, ahora = new Date()) =>
+  new Date(`${e.fecha}T${e.hora}:00`).getTime() < ahora.getTime() - 3 * 3600e3
+
+/** Eventos de hoy en adelante, sin los que ya han pasado. */
 export function proximos(eventos: Evento[], ahora = new Date()): Evento[] {
-  const limite = ahora.getTime() - 3 * 3600e3
   return eventos
-    .filter((e) => new Date(`${e.fecha}T${e.hora}:00`).getTime() >= limite)
+    .filter((e) => !haPasado(e, ahora))
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
 }
 

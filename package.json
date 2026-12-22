@@ -17,6 +17,7 @@
     "@fontsource/teko": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.95.0",
+    "mediabunny": "^1.66.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

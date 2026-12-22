@@ -54,6 +54,21 @@ function borrarEn(d: Datos, tabla: Tabla, id: string) {
   }
 }
 
+// Los vídeos no caben en localStorage: van a IndexedDB.
+function almacenClips<T>(modo: IDBTransactionMode, pedir: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((ok, mal) => {
+    const abrir = indexedDB.open('ermelo', 1)
+    abrir.onupgradeneeded = () => abrir.result.createObjectStore('clips')
+    abrir.onerror = () => mal(abrir.error)
+    abrir.onsuccess = () => {
+      const t = abrir.result.transaction('clips', modo)
+      const r = pedir(t.objectStore('clips'))
+      t.oncomplete = () => { abrir.result.close(); ok(r.result) }
+      t.onabort = () => { abrir.result.close(); mal(t.error ?? r.error) }
+    }
+  })
+}
+
 const abiertos = () => lee<string[]>(ABIERTOS, [])
 
 export const backendLocal: Backend = {
@@ -97,9 +112,19 @@ export const backendLocal: Backend = {
     const d = datos()
     if (tabla === 'perfiles' && !abiertos().includes(id) && d.diario.some((e) => e.perfil_id === id && !e.publica))
       throw new Error('Este perfil tiene entradas privadas en su diario: solo puede borrarlo su dueño.')
+    const archivo = tabla === 'vods' && d.vods.find((v) => v.id === id)?.archivo
+    if (archivo) await this.borrarClip(archivo as string)
     borrarEn(d, tabla, id)
     escribe(DATOS, d)
   },
+
+  async subirClip(nombre, video) { await almacenClips('readwrite', (s) => s.put(video, nombre)) },
+  async verClip(nombre) {
+    const video = await almacenClips<Blob | undefined>('readonly', (s) => s.get(nombre))
+    if (!video) throw new Error('Este vídeo ya no está en este navegador.')
+    return URL.createObjectURL(video)
+  },
+  async borrarClip(nombre) { await almacenClips('readwrite', (s) => s.delete(nombre)) },
 
   async pinEstado(perfilId) {
     return { tiene_pin: perfilId in lee<Record<string, string>>(PINES, {}), abierto: abiertos().includes(perfilId) }
@@ -129,5 +154,6 @@ export const backendLocal: Backend = {
 /** Vuelve a los datos de ejemplo, o deja solo agentes y mapas para empezar de cero. */
 export function reiniciarLocal(conEjemplos: boolean) {
   for (const k of [PINES, ABIERTOS, DENTRO, 'ermelo:yo']) localStorage.removeItem(k)
+  indexedDB.deleteDatabase('ermelo')
   escribe(DATOS, ejemplo(conEjemplos))
 }

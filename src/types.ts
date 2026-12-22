@@ -39,8 +39,9 @@ export interface Evento {
   id: string; tipo: TipoEvento; titulo: string; fecha: string; hora: string; mapa_id: string | null; foco: string
 }
 export interface RSVP { id: string; evento_id: string; perfil_id: string; estado: Asistencia }
+/** O un enlace (`url`), o un vídeo subido (`archivo` y `tamano`, con `url` vacía). */
 export interface Vod {
-  id: string; titulo: string; url: string; mapa_id: string | null; jugadores: string[]
+  id: string; titulo: string; url: string; archivo?: string | null; tamano?: number | null; mapa_id: string | null; jugadores: string[]
   tipo_error: Categoria | null; notas: string; perfil_id: string | null; creado: string
 }
 export interface Partida {
@@ -99,6 +100,11 @@ export interface Backend {
   /** Inserta o actualiza según las columnas únicas indicadas. */
   guardar<T extends Tabla>(tabla: T, fila: Fila<T>, unicas: (keyof Fila<T> & string)[]): Promise<void>
   borrar(tabla: Tabla, id: string): Promise<void>
+  /** Guarda el vídeo de un clip con ese nombre. `progreso` va de 0 a 1. */
+  subirClip(nombre: string, video: Blob, progreso: (parte: number) => void): Promise<void>
+  /** Dirección para reproducir un clip subido. `otra` pide una nueva si la anterior ha caducado. */
+  verClip(nombre: string, otra?: boolean): Promise<string>
+  borrarClip(nombre: string): Promise<void>
   pinEstado(perfilId: string): Promise<EstadoPin>
   pinUsar(perfilId: string, pin: string): Promise<Resultado>
   pinCambiar(perfilId: string, pin: string): Promise<Resultado>

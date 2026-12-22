@@ -91,7 +91,7 @@ create table if not exists public.diario (
 create table if not exists public.vods (
   id         uuid primary key default gen_random_uuid(),
   titulo     text not null,
-  url        text not null check (url ~* '^https?://'),
+  url        text not null,
   mapa_id    uuid references public.mapas (id) on delete set null,
   jugadores  uuid[] not null default '{}',
   tipo_error text,
@@ -99,6 +99,13 @@ create table if not exists public.vods (
   perfil_id  uuid references public.perfiles (id) on delete set null,
   creado     timestamptz not null default now()
 );
+-- Un VOD es un enlace, o un vídeo subido al almacén "clips" (entonces `url` va vacía).
+alter table public.vods add column if not exists archivo text;
+alter table public.vods add column if not exists tamano bigint; -- lo que ocupa, en bytes
+alter table public.vods drop constraint if exists vods_url_check;
+alter table public.vods drop constraint if exists vods_origen;
+alter table public.vods add constraint vods_origen
+  check (case when archivo is null then url ~* '^https?://' else url = '' and coalesce(tamano, 0) > 0 end);
 
 create table if not exists public.fallos (
   id          uuid primary key default gen_random_uuid(),
@@ -254,6 +261,14 @@ create table if not exists privado.accesos_diario (
 create or replace function privado.es_miembro() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from privado.miembros m where m.uid = (select auth.uid()));
+$$;
+
+-- El plan gratuito de Supabase da 1 GB para archivos. Se para antes, en 900 MB,
+-- porque pasarse puede dejar sin servicio toda la web, no solo los clips.
+create or replace function privado.hay_sitio_clips() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum((o.metadata ->> 'size')::bigint), 0) < 900 * 1024 * 1024
+  from storage.objects o where o.bucket_id = 'clips';
 $$;
 
 create or replace function privado.puede_ver_diario(p_perfil uuid) returns boolean
@@ -446,10 +461,25 @@ grant select on public.cambios to authenticated;
 drop policy if exists leer on public.cambios;
 create policy leer on public.cambios for select to authenticated using ((select privado.es_miembro()));
 
+-- Clips subidos: almacén cerrado. Verlos, subirlos y borrarlos, solo con la contraseña del equipo.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('clips', 'clips', false, 50 * 1024 * 1024, array['video/mp4'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists clips_ver on storage.objects;
+create policy clips_ver on storage.objects for select to authenticated
+  using (bucket_id = 'clips' and (select privado.es_miembro()));
+drop policy if exists clips_subir on storage.objects;
+create policy clips_subir on storage.objects for insert to authenticated
+  with check (bucket_id = 'clips' and (select privado.es_miembro()) and (select privado.hay_sitio_clips()));
+drop policy if exists clips_borrar on storage.objects;
+create policy clips_borrar on storage.objects for delete to authenticated
+  using (bucket_id = 'clips' and (select privado.es_miembro()));
+
 revoke all on all tables in schema privado from public, anon, authenticated;
 revoke execute on all functions in schema privado from public, anon, authenticated;
 grant usage on schema privado to authenticated;
-grant execute on function privado.es_miembro(), privado.puede_ver_diario(uuid) to authenticated;
+grant execute on function privado.es_miembro(), privado.puede_ver_diario(uuid), privado.hay_sitio_clips() to authenticated;
 
 revoke execute on function public.soy_miembro(), public.entrar_equipo(text, text), public.pin_estado(uuid),
   public.pin_usar(uuid, text), public.pin_cambiar(uuid, text) from public, anon;

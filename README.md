@@ -84,6 +84,23 @@ Cada jugador tiene un solo DPI y una sola sensibilidad, guardados en su perfil. 
 
 Las mirillas guardadas antes conservan la sensibilidad que llevaran apuntada. Si no es la de tu perfil, sale un botón para usarla.
 
+## Rango de entreno y gráficas
+
+En **Entrenamiento > Rango y gráficas** se ve cuánto entrena cada uno, por semanas o por meses y por tipo de fallo. Arriba se elige a quién ver, o a todo el equipo. Cada tarjeta de **Equipo** enseña también el rango de entreno.
+
+El rango sube con XP, y premia más la constancia que la puntería:
+
+| Qué | XP | Tope |
+| --- | --- | --- |
+| Hacer la rutina de un fallo (botón **Hoy he hecho la rutina**) | 20 | 3 al día |
+| Corregir un fallo | 40 si se hizo su rutina 2 días o más; si no, 10 | 2 al día |
+| Entrenar con el equipo: scrim, entrenamiento o repaso de VODs del calendario, ya pasado, con dos «Voy» o más | 25 | 1 al día |
+| Partida de aim de 60 segundos | 5 | 3 al día |
+| Apuntar un fallo | 5 | 2 al día |
+| Entrenar 3 días en una semana (de lunes a domingo) | 50, o 100 si son 5 días | 1 a la semana |
+
+La XP se calcula con lo que hay apuntado, así que si se borra un fallo se pierde lo que sumó por apuntarlo y corregirlo. Sus rutinas hechas siguen contando. El diario no suma, porque las entradas privadas solo las ve su autor. Los rangos y los puntos se cambian en `src/data/niveles.ts`.
+
 ## Rango competitivo
 
 En **Equipo**, cada tarjeta enseña el rango del jugador. Se cambia con el lápiz: rango, y si quieres los RR y el pico. Quien no lo haya puesto sale como «Sin clasificar».
@@ -113,7 +130,8 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
 - `src/lib/sensibilidad.ts`: límites, lectura y eDPI. Los campos están en `src/components/Sensibilidad.tsx`.
+- `src/lib/progreso.ts`: XP, rango de entreno y cuentas de las gráficas (con [Recharts](https://recharts.org)).
 - `src/lib/rangos.ts`: orden de los rangos, tope de RR y pico.
-- `src/data/`: agentes, mapas, rangos, rutinas de entrenamiento y datos de ejemplo.
+- `src/data/`: agentes, mapas, rangos, rangos de entreno, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

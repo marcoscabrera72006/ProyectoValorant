@@ -134,6 +134,21 @@ create table if not exists public.fallos (
   vod_id      uuid references public.vods (id) on delete set null,
   creado      timestamptz not null default now()
 );
+-- Cuándo se marcó como corregido. Vacío en los que se corrigieron antes de existir la columna.
+alter table public.fallos add column if not exists corregido_en timestamptz;
+
+-- Una fila por cada día en que alguien hace la rutina de un fallo. Lleva su categoría para que
+-- siga contando en las gráficas y en el rango de entreno aunque luego se borre el fallo.
+create table if not exists public.rutinas_hechas (
+  id        uuid primary key default gen_random_uuid(),
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  fallo_id  uuid references public.fallos (id) on delete set null,
+  categoria text not null check (categoria in ('Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad')),
+  fecha     date not null default current_date,
+  creado    timestamptz not null default now(),
+  unique (fallo_id, fecha)
+);
+create index if not exists rutinas_hechas_perfil on public.rutinas_hechas (perfil_id);
 
 create table if not exists public.reacciones (
   id          uuid primary key default gen_random_uuid(),
@@ -450,7 +465,7 @@ declare
   tablas text[] := array[
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
-    'partida_stats','mirillas','puntuaciones_aim'];
+    'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;
@@ -494,6 +509,15 @@ create or replace view public.mejores_aim with (security_invoker = true) as
   order by perfil_id, modo, puntos desc, precision desc, creado;
 revoke all on public.mejores_aim from anon, authenticated;
 grant select on public.mejores_aim to authenticated;
+
+-- Días de aim, para las gráficas y el rango de entreno: cuántas partidas de 60 s hizo cada uno
+-- cada día, en hora española. Con los mismos permisos que la vista anterior.
+create or replace view public.dias_aim with (security_invoker = true) as
+  select perfil_id || '_' || dia as id, perfil_id, dia, count(*)::int as partidas
+  from (select perfil_id, (creado at time zone 'Europe/Madrid')::date as dia from public.puntuaciones_aim) p
+  group by perfil_id, dia;
+revoke all on public.dias_aim from anon, authenticated;
+grant select on public.dias_aim to authenticated;
 
 alter table public.cambios enable row level security;
 revoke all on public.cambios from anon, authenticated;

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Pencil, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Perfil } from '../types'
 import { useStore } from '../lib/store'
+import { progresoDe } from '../lib/progreso'
 import { ajustaPico } from '../lib/rangos'
 import { backend } from '../lib/supabase'
+import { InsigniaNivel } from './InsigniaNivel'
 import { InsigniaRango } from './InsigniaRango'
 import { FotoAgente } from './MediaValorant'
 import { DatosSensibilidad } from './Sensibilidad'
@@ -33,7 +36,7 @@ function RefrescarRango({ perfil }: { perfil: Perfil }) {
 }
 
 export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEditar: () => void }) {
-  const { yo, borrar } = useStore()
+  const { db, yo, borrar } = useStore()
   return (
     <li className="carta grid grid-cols-1 content-start gap-4">
       <div className="flex items-start gap-3">
@@ -61,6 +64,9 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
       <DatosSensibilidad perfil={p} />
       {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
         : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
+      <Link to={`/entrenamiento?ver=progreso&jugador=${p.id}`} className="bg-fondo px-3 py-2.5 hover:bg-alza" title="Ver su progreso entrenando">
+        <InsigniaNivel progreso={progresoDe(db, p.id)} />
+      </Link>
     </li>
   )
 }

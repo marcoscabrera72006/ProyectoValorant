@@ -99,8 +99,14 @@ export function Elegir<T extends string>({ valor, opciones, cambiar, vacio, ...r
 export function Pestanas<T extends string>({ valor, opciones, cambiar, nombre }: {
   valor: T; opciones: readonly (T | { v: T; t: string })[]; cambiar: (v: T) => void; nombre: string
 }) {
+  const caja = useRef<HTMLDivElement>(null)
+  // En el móvil no siempre caben todas: se desliza hasta la elegida para que no quede fuera.
+  useEffect(() => {
+    const elegida = caja.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (elegida) caja.current!.scrollLeft = elegida.offsetLeft - 40
+  }, [valor])
   return (
-    <div role="group" aria-label={nombre} className="flex w-fit max-w-full overflow-x-auto bg-carta p-1">
+    <div ref={caja} role="group" aria-label={nombre} className="relative flex w-fit max-w-full overflow-x-auto bg-carta p-1">
       {opciones.map((o) => {
         const { v, t } = typeof o === 'string' ? { v: o, t: o as string } : o
         return (

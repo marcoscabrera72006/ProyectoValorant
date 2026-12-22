@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ModoAim } from '../types'
 import { AL_FRENTE, disparar, girar, nuevaPartida, type DuracionAim, type PartidaAim } from './aim'
 import { dibujarSala, leerPaleta, MS_DESTELLO, type Destello } from './escenaAim'
-import { capturarRaton } from './raton'
+import { capturarRaton, escalaMovimiento } from './raton'
 import { sonar } from './sonido'
 
 type Fase = 'esperando' | 'cuenta' | 'jugando' | 'pausa'
@@ -11,8 +11,10 @@ interface Opciones {
   duracion: DuracionAim
   sensibilidad: number
   sonido: boolean
-  alTerminar: (p: PartidaAim) => void
+  alTerminar: (p: PartidaAim, sesion: SesionAim) => void
 }
+/** Cómo ha ido la partida por dentro, para saber si algo la hace sentirse lenta. */
+export interface SesionAim { directo: boolean; fps: number }
 
 const CUENTA_ATRAS = 3
 // Al soltar el ratón con Esc, Chrome no deja volver a capturarlo hasta pasados 1,25 segundos.
@@ -29,7 +31,7 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
   const [avisos, setAvisos] = useState<string[]>([])
   const [error, setError] = useState('')
   // Lo que cambia en cada fotograma va aquí: pasarlo por React solo añadiría retraso al ratón.
-  const vivo = useRef({ camara: AL_FRENTE, partida, destellos: [] as Destello[], jugado: 0, desde: 0, soltado: -MS_TRAS_ESC })
+  const vivo = useRef({ camara: AL_FRENTE, partida, destellos: [] as Destello[], jugado: 0, desde: 0, soltado: -MS_TRAS_ESC, directo: true, escala: 1, fotogramas: 0 })
   const montado = useRef(false)
   const pidiendo = useRef(false)
 
@@ -42,8 +44,9 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
       const falta = vivo.current.soltado + MS_TRAS_ESC - performance.now()
       if (falta > 0) await new Promise((ok) => setTimeout(ok, falta))
       const nuevos: string[] = []
-      if (!(await capturarRaton(caja.current!)))
-        nuevos.push('Aquí el ratón llega con la velocidad y la aceleración del sistema. En Windows, con Chrome o Edge al día, irá como en Valorant.')
+      const directo = await capturarRaton(caja.current!)
+      if (!directo)
+        nuevos.push('Aquí el ratón llega con la velocidad y la aceleración del sistema. En Windows, con Chrome, Edge, Opera o Firefox al día, irá como en Valorant.')
       // Después de capturar: la pantalla completa gasta el permiso que da el clic.
       if (montado.current && !document.fullscreenElement) {
         try { await caja.current!.requestFullscreen() } catch {
@@ -51,6 +54,8 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
         }
       }
       if (!montado.current) { soltar(null); return }
+      vivo.current.directo = directo
+      vivo.current.escala = directo ? 1 : escalaMovimiento()
       setAvisos(nuevos)
       // Puede haberse soltado mientras se ponía la pantalla completa.
       setFase(document.pointerLockElement ? 'cuenta' : 'pausa')
@@ -90,8 +95,9 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
   // mano. Por eso la cámara no se mueve hasta el segundo número de la cuenta atrás.
   const seMueve = fase === 'jugando' || (fase === 'cuenta' && cuenta < CUENTA_ATRAS)
   const alMover = useEffectEvent((e: MouseEvent) => {
+    const v = vivo.current
     if (seMueve && document.pointerLockElement === caja.current)
-      vivo.current.camara = girar(vivo.current.camara, e.movementX, e.movementY, sensibilidad)
+      v.camara = girar(v.camara, e.movementX * v.escala, e.movementY * v.escala, sensibilidad)
   })
   const alDisparar = useEffectEvent((ms: number) => {
     const v = vivo.current
@@ -102,7 +108,10 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
     if (sonido) sonar(r.bola === null ? 'fallo' : 'acierto')
     setPartida(r.partida)
   })
-  const terminar = useEffectEvent(() => alTerminar(vivo.current.partida))
+  const terminar = useEffectEvent((ms: number) => {
+    const { partida: final, directo, fotogramas } = vivo.current
+    alTerminar(final, { directo, fps: Math.round((1000 * fotogramas) / ms) })
+  })
 
   // El reloj y los disparos solo corren mientras se juega. Las pausas no cuentan.
   useEffect(() => {
@@ -118,9 +127,10 @@ export function usePartidaAim({ modo, duracion, sensibilidad, sonido, alTerminar
     }
     let id = requestAnimationFrame(function tic() {
       const queda = total - jugado()
+      v.fotogramas++
       setSegundos(Math.max(0, Math.ceil(queda / 1000)))
       if (queda > 0) id = requestAnimationFrame(tic)
-      else terminar()
+      else terminar(jugado())
     })
     document.addEventListener('mousedown', alPulsar)
     return () => {

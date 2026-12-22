@@ -86,6 +86,15 @@ alter table public.perfiles add constraint perfiles_rango check (
   rango      ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
   rango_pico ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
   rr >= 0);
+-- DPI del ratón y sensibilidad de Valorant. Es el único sitio donde se guardan los de cada jugador:
+-- Mirillas, Equipo y Entrenamiento leen y cambian estas dos columnas. El eDPI se calcula en la web.
+alter table public.perfiles add column if not exists dpi int;
+alter table public.perfiles add column if not exists sensibilidad numeric;
+alter table public.perfiles drop constraint if exists perfiles_raton;
+alter table public.perfiles add constraint perfiles_raton check (
+  dpi between 50 and 100000 and sensibilidad between 0.01 and 10);
+-- El agente que cada uno fija para la vitrina de su perfil. Vacío (null): la web lo elige sola.
+alter table public.perfiles add column if not exists agente_main text;
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),
@@ -128,6 +137,21 @@ create table if not exists public.fallos (
   vod_id      uuid references public.vods (id) on delete set null,
   creado      timestamptz not null default now()
 );
+-- Cuándo se marcó como corregido. Vacío en los que se corrigieron antes de existir la columna.
+alter table public.fallos add column if not exists corregido_en timestamptz;
+
+-- Una fila por cada día en que alguien hace la rutina de un fallo. Lleva su categoría para que
+-- siga contando en las gráficas y en el rango de entreno aunque luego se borre el fallo.
+create table if not exists public.rutinas_hechas (
+  id        uuid primary key default gen_random_uuid(),
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  fallo_id  uuid references public.fallos (id) on delete set null,
+  categoria text not null check (categoria in ('Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad')),
+  fecha     date not null default current_date,
+  creado    timestamptz not null default now(),
+  unique (fallo_id, fecha)
+);
+create index if not exists rutinas_hechas_perfil on public.rutinas_hechas (perfil_id);
 
 create table if not exists public.reacciones (
   id          uuid primary key default gen_random_uuid(),
@@ -239,8 +263,8 @@ create table if not exists public.mirillas (
   perfil_id    uuid not null references public.perfiles (id) on delete cascade,
   nombre       text not null,
   codigo       text not null,
-  sensibilidad numeric check (sensibilidad > 0),
-  dpi          int check (dpi > 0),
+  sensibilidad numeric check (sensibilidad > 0), -- estos dos son un apunte de cuando se guardó la mirilla:
+  dpi          int check (dpi > 0),              -- los del jugador están en su perfil
   notas        text not null default '',
   creado       timestamptz not null default now()
 );
@@ -525,7 +549,7 @@ declare
   tablas text[] := array[
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
-    'partida_stats','mirillas','puntuaciones_aim',
+    'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas',
     'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','duelos'];
 begin
   foreach t in array tablas loop
@@ -570,6 +594,15 @@ create or replace view public.mejores_aim with (security_invoker = true) as
   order by perfil_id, modo, puntos desc, precision desc, creado;
 revoke all on public.mejores_aim from anon, authenticated;
 grant select on public.mejores_aim to authenticated;
+
+-- Días de aim, para las gráficas y el rango de entreno: cuántas partidas de 60 s hizo cada uno
+-- cada día, en hora española. Con los mismos permisos que la vista anterior.
+create or replace view public.dias_aim with (security_invoker = true) as
+  select perfil_id || '_' || dia as id, perfil_id, dia, count(*)::int as partidas
+  from (select perfil_id, (creado at time zone 'Europe/Madrid')::date as dia from public.puntuaciones_aim) p
+  group by perfil_id, dia;
+revoke all on public.dias_aim from anon, authenticated;
+grant select on public.dias_aim to authenticated;
 
 alter table public.cambios enable row level security;
 revoke all on public.cambios from anon, authenticated;

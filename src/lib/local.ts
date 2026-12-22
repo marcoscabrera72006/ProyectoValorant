@@ -1,5 +1,6 @@
 import { TABLAS, type Backend, type DB, type Fila, type Tabla } from '../types'
 import { ejemplo } from '../data/ejemplo'
+import { aISO } from './util'
 
 /**
  * Modo local: guarda todo en localStorage, solo en este navegador.
@@ -17,6 +18,7 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['comentarios', 'perfil_id', 'borrar'], ['puntuaciones', 'perfil_id', 'borrar'], ['dominadas', 'perfil_id', 'borrar'],
     ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
     ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['puntuaciones_aim', 'perfil_id', 'borrar'],
+    ['rutinas_hechas', 'perfil_id', 'borrar'],
     ['rutinas_equipo', 'creado_por', 'vaciar'], ['sesiones_rutina', 'perfil_id', 'borrar'],
     ['objetivos', 'perfil_id', 'borrar'], ['objetivos', 'propuesto_por', 'vaciar'], ['registros_objetivo', 'perfil_id', 'borrar'],
     ['duelos', 'retador_id', 'borrar'], ['duelos', 'rival_id', 'borrar'],
@@ -31,7 +33,7 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
   partidas: [['partida_stats', 'partida_id', 'borrar']],
   vods: [['fallos', 'vod_id', 'vaciar'], ['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
   diario: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
-  fallos: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
+  fallos: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar'], ['rutinas_hechas', 'fallo_id', 'vaciar']],
   objetivos: [['registros_objetivo', 'objetivo_id', 'borrar']],
 }
 
@@ -50,6 +52,17 @@ function datos(): Datos {
   const nuevo = ejemplo(true) as unknown as Datos
   escribe(DATOS, nuevo)
   return nuevo
+}
+
+/** Lo mismo que la vista `dias_aim` de Supabase. */
+function diasAim(partidas: FilaSuelta[]): FilaSuelta[] {
+  const dias = new Map<string, FilaSuelta & { partidas: number }>()
+  for (const p of partidas) {
+    const dia = aISO(new Date(p.creado as string))
+    const id = `${p.perfil_id}_${dia}`
+    dias.set(id, { id, perfil_id: p.perfil_id, dia, partidas: (dias.get(id)?.partidas ?? 0) + 1 })
+  }
+  return [...dias.values()]
 }
 
 function borrarEn(d: Datos, tabla: Tabla, id: string) {
@@ -94,6 +107,7 @@ export const backendLocal: Backend = {
 
   async cargar<T extends Tabla>(tabla: T) {
     let filas = datos()[tabla] ?? []
+    if (tabla === 'dias_aim') filas = diasAim(datos().puntuaciones_aim)
     if (tabla === 'diario') filas = filas.filter((f) => f.publica || abiertos().includes(f.perfil_id as string))
     return filas as unknown as DB[T]
   },

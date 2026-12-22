@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react'
 export interface MediaAgente {
   icono: string
   retrato: string | null
+  /** Ilustración grande, con fondo transparente. */
+  completo: string | null
+  /** Rótulo decorativo que va detrás de la ilustración. */
+  fondo: string | null
 }
 
 export interface MediaMapa {
@@ -31,6 +35,7 @@ interface AgenteApi {
   displayIcon?: string | null
   bustPortrait?: string | null
   fullPortrait?: string | null
+  background?: string | null
 }
 
 interface MapaApi {
@@ -40,7 +45,7 @@ interface MapaApi {
   displayIcon?: string | null
 }
 
-const CLAVE_CACHE = 'er-melo:valorant-api:v1'
+const CLAVE_CACHE = 'er-melo:valorant-api:v2'
 const TTL_MS = 24 * 60 * 60 * 1000
 const URL_AGENTES = 'https://valorant-api.com/v1/agents?isPlayableCharacter=true'
 const URL_MAPAS = 'https://valorant-api.com/v1/maps'
@@ -92,6 +97,8 @@ async function descargarCatalogo(): Promise<CatalogoValorant> {
     agentes[claveValorant(a.displayName)] = {
       icono: a.displayIcon,
       retrato: a.bustPortrait ?? a.fullPortrait ?? null,
+      completo: a.fullPortrait ?? a.bustPortrait ?? null,
+      fondo: a.background ?? null,
     }
   }
 

@@ -12,7 +12,7 @@ import { Avatar } from './ui'
 const SECCIONES: [string, string, LucideIcon][] = [
   ['/', 'Inicio', House], ['/calendario', 'Calendario', CalendarDays], ['/diario', 'Diario', NotebookPen], ['/mapas', 'Mapas', Map],
   ['/entrenamiento', 'Entrenamiento', Dumbbell], ['/vods', 'VODs y clips', Clapperboard], ['/partidas', 'Partidas', Trophy],
-  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas', Crosshair], ['/sorteo', 'Sorteo', Dices],
+  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas y DPI', Crosshair], ['/sorteo', 'Sorteo', Dices],
 ]
 
 function ModoLocal() {
@@ -50,7 +50,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const usuario = (
     <div className="flex items-center gap-3 p-4">
       <Avatar perfil={yo!} />
-      <Link to="/equipo" className="min-w-0 flex-1 truncate font-semibold hover:underline">{yo!.nombre}</Link>
+      <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate font-semibold hover:underline">{yo!.nombre}</Link>
       <button className="btn-icono" onClick={() => void salir()} aria-label="Salir" title="Salir"><LogOut size={18} /></button>
     </div>
   )
@@ -65,12 +65,16 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-carta px-4 py-2.5 lg:hidden">
         <Link to="/"><Marca alto={30} /></Link>
-        <Link to="/equipo" aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>
+        <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>
       </header>
 
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-16">
         {backend.modo === 'local' && <ModoLocal />}
         {children}
+        {/* Lo pide Riot, con este texto, para usar su arte en proyectos de fans: https://www.riotgames.com/en/legal */}
+        <p lang="en" className="mt-16 max-w-[80ch] text-xs text-gris">
+          Er Melo de Cadiz was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+        </p>
       </main>
 
       {mas && (

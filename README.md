@@ -72,10 +72,42 @@ En **VODs y clips**, arrastra el vídeo a la página (o la carpeta donde guardas
 
 En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot, con un ranking del equipo para cada uno. Para pasar el enlace directo: la dirección de la web acabada en `#/entrenamiento?ver=aim`.
 
-- Pon la misma **sensibilidad** que en Valorant. Si la tienes guardada en Mirillas, se copia con un clic. El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
-- Úsalo en el ordenador, con **Chrome o Edge** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- Se juega con la **sensibilidad de tu perfil**, que tiene que ser la misma que en Valorant (ver abajo). El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
+- Úsalo en el ordenador, con **Chrome, Edge, Opera o Firefox** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- **Si se nota lento**, mira el resumen al terminar: dice cómo ha llegado el ratón y a cuántos fotogramas por segundo ha ido la imagen. Con menos de 50, quita el ahorro de batería del navegador y cierra lo que no uses.
 - **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
 - Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
+
+## DPI y sensibilidad
+
+Cada jugador tiene un solo DPI y una sola sensibilidad, guardados en su perfil. Se pueden cambiar en **Mirillas y DPI**, en **Entrenamiento** y en **Equipo** (con el lápiz), y el cambio sale en los tres sitios. El eDPI se calcula solo: DPI por sensibilidad. Vale escribir `0,35` o `0.35`.
+
+Las mirillas guardadas antes conservan la sensibilidad que llevaran apuntada. Si no es la de tu perfil, sale un botón para usarla.
+
+## Rango de entreno y gráficas
+
+En **Entrenamiento > Rango y gráficas** se ve cuánto entrena cada uno, por semanas o por meses y por tipo de fallo. Arriba se elige a quién ver, o a todo el equipo. Cada tarjeta de **Equipo** enseña también el rango de entreno.
+
+El rango sube con XP, y premia más la constancia que la puntería:
+
+| Qué | XP | Tope |
+| --- | --- | --- |
+| Hacer la rutina de un fallo (botón **Hoy he hecho la rutina**) | 20 | 3 al día |
+| Corregir un fallo | 40 si se hizo su rutina 2 días o más; si no, 10 | 2 al día |
+| Entrenar con el equipo: scrim, entrenamiento o repaso de VODs del calendario, ya pasado, con dos «Voy» o más | 25 | 1 al día |
+| Partida de aim de 60 segundos | 5 | 3 al día |
+| Apuntar un fallo | 5 | 2 al día |
+| Entrenar 3 días en una semana (de lunes a domingo) | 50, o 100 si son 5 días | 1 a la semana |
+
+La XP se calcula con lo que hay apuntado, así que si se borra un fallo se pierde lo que sumó por apuntarlo y corregirlo. Sus rutinas hechas siguen contando. El diario no suma, porque las entradas privadas solo las ve su autor. Los rangos y los puntos se cambian en `src/data/niveles.ts`.
+
+## Perfil y vitrina
+
+En **Equipo**, al pulsar una tarjeta se abre el perfil del jugador, con su agente a lo grande, su rango, sus números y sus últimas partidas. Tu nombre, abajo a la izquierda, lleva al tuyo.
+
+- **El agente de la vitrina** sale solo: el que más juega según **Partidas** y, si no tiene ninguna apuntada, el primero de su Main Pool. En **Editar mi perfil** puedes fijar otro.
+- **«Mi perfil»** es el del nombre con el que has entrado. La vitrina solo se cambia desde ahí; los demás datos los puede editar cualquiera, con el lápiz.
+- **Las imágenes de los agentes** son de Riot Games y se cargan de <https://valorant-api.com>, un servicio gratuito que no es de Riot. Si no cargan, sale el símbolo del rol. Riot permite usarlas en proyectos de fans gratuitos con el aviso que hay al pie de cada página: no lo quites. Su política no permite usarlas en juegos, así que no van en el calentamiento de aim.
 
 ## Rango competitivo
 
@@ -105,7 +137,9 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
+- `src/lib/sensibilidad.ts`: límites, lectura y eDPI. Los campos están en `src/components/Sensibilidad.tsx`.
+- `src/lib/progreso.ts`: XP, rango de entreno y cuentas de las gráficas (con [Recharts](https://recharts.org)).
 - `src/lib/rangos.ts`: orden de los rangos, tope de RR y pico.
-- `src/data/`: agentes, mapas, rangos, rutinas de entrenamiento y datos de ejemplo.
+- `src/data/`: agentes, mapas, rangos, rangos de entreno, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

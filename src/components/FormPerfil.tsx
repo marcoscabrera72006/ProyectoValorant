@@ -3,14 +3,17 @@ import type { Perfil, Rango, Rol } from '../types'
 import { useStore } from '../lib/store'
 import { RANGOS, ROLES } from '../data/juego'
 import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
+import { comoTexto, leerCampo, type TextosRaton } from '../lib/sensibilidad'
 import { buscaPerfil, uid } from '../lib/util'
+import { agenteAutomatico } from '../lib/vitrina'
 import { FotoAgente } from './MediaValorant'
+import { CamposSensibilidad } from './Sensibilidad'
 import { Campo, Elegir, Formulario, Rolito } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   perfil?: Perfil; nombreInicial?: string; cerrar: () => void; alGuardar?: (id: string) => void
 }) {
-  const { db, crear, editar, avisar } = useStore()
+  const { db, yo, crear, editar, avisar } = useStore()
   const [nombre, setNombre] = useState(perfil?.nombre ?? nombreInicial)
   const [riot, setRiot] = useState(perfil?.riot_id ?? '')
   const [rol, setRol] = useState<Rol>(perfil?.rol_principal ?? 'Duelista')
@@ -19,7 +22,15 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [rr, setRr] = useState(String(perfil?.rr ?? ''))
   const [picoElegido, setPico] = useState<Rango | ''>(perfil?.rango_pico ?? '')
   const pico = ajustaPico(picoElegido, rango)
+  // Solo lo que se toca aquí: si mientras cambia en otra página, guardar el perfil no lo pisa.
+  const [raton, setRaton] = useState<Partial<TextosRaton>>({})
   const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
+  const [mainElegido, setMain] = useState(perfil?.agente_main ?? '')
+  // La vitrina es cosa de cada uno: en los perfiles de los demás no se ofrece.
+  const mia = !!perfil && perfil.id === yo?.id
+  // Si se quita del Main Pool, deja de ser el main.
+  const main = agentes.includes(mainElegido) ? mainElegido : ''
+  const automatico = perfil && agenteAutomatico(db, { id: perfil.id, agentes })
 
   const guardar = async () => {
     const n = nombre.trim()
@@ -33,6 +44,9 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
     const datos = {
       nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes,
       rango: rango || null, rr: rango && rr ? Number(rr) : null, rango_pico: pico || null,
+      ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
+      ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
+      ...(perfil && main !== (perfil.agente_main ?? '') && { agente_main: main || null }),
     }
     const id = perfil?.id ?? uid()
     const ok = perfil ? await editar('perfiles', id, datos)
@@ -57,6 +71,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
         </Campo>
         <Campo nombre="Pico de rango (opcional)"><Elegir valor={pico} opciones={rangosDesde(rango)} cambiar={setPico} vacio="Sin indicar" /></Campo>
       </div>
+      <CamposSensibilidad cambiar={(campo, texto) => setRaton({ ...raton, [campo]: texto })}
+        textos={{ dpi: raton.dpi ?? comoTexto(perfil?.dpi), sensibilidad: raton.sensibilidad ?? comoTexto(perfil?.sensibilidad) }} />
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Main Pool <span className="font-normal text-gris">({agentes.length} elegidos)</span></legend>
         {ROLES.map((r) => (
@@ -77,6 +93,24 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
           </div>
         ))}
       </fieldset>
+      {mia && (
+        <fieldset className="grid gap-2 border-l-4 border-rojo bg-fondo p-4">
+          <legend className="sr-only">Tu vitrina</legend>
+          <h3 className="text-2xl">Tu vitrina</h3>
+          <p className="text-sm text-gris">El agente que sale a lo grande en tu perfil.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {['', ...agentes].map((a) => (
+              <button key={a} type="button" aria-pressed={main === a} onClick={() => setMain(a)}
+                className={`inline-flex min-h-9 items-center gap-2 px-3 text-sm ${main === a ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
+                {a ? <><FotoAgente nombre={a} tamano="xs" />{a}</> : automatico ? `Automático: ${automatico.nombre}` : 'Automático'}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-gris">
+            {agentes.length ? 'En automático sale el que más juegues según Partidas y, si no hay ninguna apuntada, el primero de tu Main Pool.' : 'Elige arriba tu Main Pool para poder fijar uno.'}
+          </p>
+        </fieldset>
+      )}
     </Formulario>
   )
 }

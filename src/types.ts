@@ -37,9 +37,16 @@ export interface CosmeticosPerfil {
   chapas?: string[]
   fondo_mapa?: string | null
 }
-export interface Perfil extends RangoCompetitivo {
+/**
+ * DPI del ratón y sensibilidad dentro de Valorant. Solo se guardan en el perfil: Mirillas, Equipo y
+ * Entrenamiento leen y cambian estos dos valores. Los perfiles creados antes no los traen.
+ */
+export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | null }
+export interface Perfil extends RangoCompetitivo, AjustesRaton {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
   agentes: string[]; cosmeticos?: CosmeticosPerfil | null; creado: string
+  /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
+  agente_main?: string | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string
@@ -48,6 +55,12 @@ export interface Entrada {
 export interface Fallo {
   id: string; perfil_id: string; fecha: string; categoria: Categoria; descripcion: string
   rutina: string; estado: 'En progreso' | 'Corregido'; vod_id: string | null; creado: string
+  /** Cuándo se marcó como corregido. Los que se corrigieron antes de existir esta fecha no la traen. */
+  corregido_en?: string | null
+}
+/** Un día en que se hizo la rutina de un fallo. Lleva su categoría para que cuente aunque se borre el fallo. */
+export interface RutinaHecha {
+  id: string; perfil_id: string; fallo_id: string | null; categoria: Categoria; fecha: string; creado: string
 }
 export interface Reaccion { id: string; objeto_tipo: ObjetoSocial; objeto_id: string; perfil_id: string; tipo: string }
 export interface Comentario {
@@ -79,6 +92,7 @@ export interface Partida {
 export interface Stat {
   id: string; partida_id: string; perfil_id: string; agente: string | null; k: number; d: number; a: number
 }
+/** `sensibilidad` y `dpi` son un apunte de cuando se guardó la mirilla. Los del jugador están en su perfil. */
 export interface Mirilla {
   id: string; perfil_id: string; nombre: string; codigo: string
   sensibilidad: number | null; dpi: number | null; notas: string; creado: string
@@ -88,6 +102,8 @@ export interface PuntuacionAim {
   id: string; perfil_id: string; modo: ModoAim; puntos: number; precision: number
   aciertos: number; fallos: number; sensibilidad: number; creado: string
 }
+/** Cuántas partidas de 60 s jugó alguien ese día. Solo se lee: sale de `puntuaciones_aim`. */
+export interface DiaAim { id: string; perfil_id: string; dia: string; partidas: number }
 /** Un ejercicio medible dentro de una rutina personalizada del equipo. */
 export interface EjercicioRutina {
   id: string; nombre: string; unidad: string; direccion: DireccionMetrica
@@ -146,6 +162,8 @@ export interface DB {
   partida_stats: Stat[]
   mirillas: Mirilla[]
   puntuaciones_aim: PuntuacionAim[]
+  dias_aim: DiaAim[]
+  rutinas_hechas: RutinaHecha[]
   rutinas_equipo: RutinaEquipo[]
   sesiones_rutina: SesionRutina[]
   objetivos: Objetivo[]
@@ -158,7 +176,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim',
+  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'rutinas_hechas',
   'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'duelos',
 ]
 

@@ -3,9 +3,13 @@ import { Check, Clapperboard, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalentamientoAim } from '../components/CalentamientoAim'
 import { FormFallo } from '../components/FormFallo'
+import { MiNivel } from '../components/MiNivel'
 import { PanelCompeticion } from '../components/PanelCompeticion'
 import { PanelObjetivos } from '../components/PanelObjetivos'
 import { PanelRutinas } from '../components/PanelRutinas'
+import { ProgresoEntreno } from '../components/ProgresoEntreno'
+import { DiasRutina, RutinaHoy } from '../components/RutinaHoy'
+import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
 import { CATEGORIAS } from '../data/juego'
@@ -13,19 +17,24 @@ import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
 import type { Fallo } from '../types'
 
-type SeccionEntreno = 'fallos' | 'rutinas' | 'objetivos' | 'liga' | 'aim'
+const SECCIONES = [
+  { v: 'fallos', t: 'Fallos' },
+  { v: 'rutinas', t: 'Rutinas' },
+  { v: 'objetivos', t: 'Objetivos' },
+  { v: 'liga', t: 'Liga y Progreso' },
+  { v: 'progreso', t: 'Rango y gráficas' },
+  { v: 'aim', t: 'Aim' },
+] as const
+
+type SeccionEntreno = (typeof SECCIONES)[number]['v']
 
 const TEXTOS_CABECERA: Record<SeccionEntreno, string> = {
   fallos: 'Apunta el fallo del día y sal con una rutina para corregirlo.',
-  rutinas: 'Registra tus sesiones diarias de práctica y pícate con el equipo por constancia y marcas.',
-  objetivos: 'Metas medibles en Ranked y Scrim adaptadas a tu rango y rol (datos de Valorant o Tracker).',
-  liga: 'Coronas semanales, duelos 1v1, cosméticos para tu perfil y gráficas reales de progreso.',
+  rutinas: 'Registra tus sesiones diarias de práctica y compara tu media con la del equipo.',
+  objetivos: 'Ficha de objetivos medibles en Ranked y Scrim adaptados a tu rango y rol.',
+  liga: 'Coronas semanales, duelos 1v1, cosméticos para tu perfil y analítica de entreno.',
+  progreso: 'Cada rato que entrenas suma. Mira cómo vas tú y cómo van los demás.',
   aim: 'Un minuto de aim antes de jugar, con tu sensibilidad de Valorant.',
-}
-
-function leerSeccion(param: string | null): SeccionEntreno {
-  if (param === 'rutinas' || param === 'objetivos' || param === 'liga' || param === 'aim') return param
-  return 'fallos'
 }
 
 export default function Entrenamiento() {
@@ -37,22 +46,16 @@ export default function Entrenamiento() {
   const filtrados = db.fallos.filter((f) => (!quien || f.perfil_id === quien) && (!cat || f.categoria === cat))
   const lista = filtrados.filter((f) => f.estado === estado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
 
-  // En la dirección, para poder pasar el enlace directo a cualquier pestaña (ej. #/entrenamiento?ver=objetivos)
+  // En la dirección, para poder pasar el enlace directo: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso, etc.
   const [params, setParams] = useSearchParams()
-  const seccion = leerSeccion(params.get('ver'))
+  const seccion: SeccionEntreno = SECCIONES.find((s) => s.v === params.get('ver'))?.v ?? 'fallos'
   const secciones = (
     <div className="mb-6">
       <Pestanas
         nombre="Sección"
         valor={seccion}
         cambiar={(v) => setParams(v === 'fallos' ? {} : { ver: v }, { replace: true })}
-        opciones={[
-          { v: 'fallos', t: 'Fallos' },
-          { v: 'rutinas', t: 'Rutinas' },
-          { v: 'objetivos', t: 'Objetivos' },
-          { v: 'liga', t: 'Liga y Progreso' },
-          { v: 'aim', t: 'Calentamiento de Aim' },
-        ]}
+        opciones={SECCIONES}
       />
     </div>
   )
@@ -62,7 +65,16 @@ export default function Entrenamiento() {
     <>
       <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.aim} />
       {secciones}
+      <MiNivel />
       <CalentamientoAim />
+    </>
+  )
+
+  if (seccion === 'progreso') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.progreso} />
+      {secciones}
+      <ProgresoEntreno />
     </>
   )
 
@@ -96,6 +108,8 @@ export default function Entrenamiento() {
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><Plus size={17} />Apuntar un fallo</button>
       </Cabecera>
       {secciones}
+      <MiNivel />
+      <TarjetaSensibilidad />
       <div className="mb-6 flex flex-wrap gap-3">
         <Pestanas nombre="Estado" valor={estado} cambiar={setEstado}
           opciones={[{ v: 'En progreso', t: `En progreso (${cuenta('En progreso')})` }, { v: 'Corregido', t: `Corregido (${cuenta('Corregido')})` }]} />
@@ -119,7 +133,7 @@ export default function Entrenamiento() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-gris">{db.perfiles.find((p) => p.id === f.perfil_id)?.nombre}, {fechaCorta(f.fecha)}</p>
                   <h2 className="mt-1 text-2xl break-words">{f.descripcion}</h2>
-                  <span className="ficha mt-2">{f.categoria}</span>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="ficha">{f.categoria}</span><DiasRutina fallo={f} /></p>
                 </div>
                 <div className="-mt-1 -mr-2 flex">
                   <button className="btn-icono" aria-label="Editar fallo" onClick={() => setForm(f)}><Pencil size={17} /></button>
@@ -128,9 +142,12 @@ export default function Entrenamiento() {
               </header>
               <p className="border-l-2 border-verde pl-3 break-words whitespace-pre-wrap">{f.rutina}</p>
               {vod && <Link to={`/vods?ver=${vod.id}`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Clapperboard size={15} aria-hidden />{vod.titulo}</Link>}
-              <button className={`${corregido ? 'btn-gris' : 'btn bg-verde text-fondo'} justify-self-start`} onClick={async () => {
-                if (await editar('fallos', f.id, { estado: corregido ? 'En progreso' : 'Corregido' })) avisar(corregido ? 'De vuelta a En progreso' : '¡Uno menos! Marcado como corregido')
-              }}>{corregido ? <><RotateCcw size={16} />Volver a En progreso</> : <><Check size={16} />Marcar como corregido</>}</button>
+              <div className="flex flex-wrap gap-2">
+                <RutinaHoy fallo={f} />
+                <button className={corregido ? 'btn-gris' : 'btn bg-verde text-fondo'} onClick={async () => {
+                  if (await editar('fallos', f.id, corregido ? { estado: 'En progreso', corregido_en: null } : { estado: 'Corregido', corregido_en: new Date().toISOString() })) avisar(corregido ? 'De vuelta a En progreso' : '¡Uno menos! Marcado como corregido')
+                }}>{corregido ? <><RotateCcw size={16} />Volver a En progreso</> : <><Check size={16} />Marcar como corregido</>}</button>
+              </div>
               <Social tipo="fallo" id={f.id} />
             </article>
           )

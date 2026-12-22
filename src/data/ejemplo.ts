@@ -10,7 +10,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     mapas: MAPAS.map((m) => ({ id: uid(), ...m })),
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
-    partida_stats: [], mirillas: [], puntuaciones_aim: [],
+    partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], rutinas_hechas: [],
     rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [], duelos: [],
   }
   if (!conEjemplos) return db
@@ -19,18 +19,19 @@ export function ejemplo(conEjemplos: boolean): DB {
   const hace = (dias: number, hora = '22:30') => new Date(`${sumaDias(H, -dias)}T${hora}:00`).toISOString()
   const mapa = (n: string) => db.mapas.find((m) => m.nombre === n)!.id
 
-  const gente: [string, Rol, Rol, string[], (Rango | null)?, (number | null)?, (Rango | null)?][] = [
-    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush'], 'Inmortal 1', 84, 'Inmortal 2'],
-    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks'], 'Diamante 3', 41, 'Ascendente 1'],
-    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo'], 'Ascendente 2', 17],
-    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse'], 'Platino 2', null, 'Diamante 1'],
-    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O'], 'Oro 3', 62],
-    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix'], 'Plata 1'],
-    ['Mojarrita', 'Centinela', 'Iniciador', ['Sage', 'Deadlock', 'Veto', 'Sova']],
+  const gente: [string, Rol, Rol, string[], (number | null), (number | null), (Rango | null)?, (number | null)?, (Rango | null)?][] = [
+    ['Levante', 'Duelista', 'Iniciador', ['Jett', 'Raze', 'Waylay', 'Hush'], 800, 0.32, 'Inmortal 1', 84, 'Inmortal 2'],
+    ['Caletero', 'Controlador', 'Centinela', ['Omen', 'Clove', 'Viper', 'Miks'], 1600, 0.125, 'Diamante 3', 41, 'Ascendente 1'],
+    ['Tortillita', 'Iniciador', 'Controlador', ['Sova', 'Fade', 'Tejo'], 800, 0.2, 'Ascendente 2', 17],
+    ['Chicharrón', 'Centinela', 'Controlador', ['Cypher', 'Killjoy', 'Vyse'], 400, 0.7, 'Platino 2', null, 'Diamante 1'],
+    ['Bahía', 'Iniciador', 'Duelista', ['Skye', 'Breach', 'Gekko', 'KAY/O'], null, null, 'Oro 3', 62],
+    ['Piriñaca', 'Duelista', 'Centinela', ['Neon', 'Reyna', 'Phoenix'], 800, 0.45, 'Plata 1'],
+    ['Mojarrita', 'Centinela', 'Iniciador', ['Sage', 'Deadlock', 'Veto', 'Sova'], 800, null],
   ]
-  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, rango = null, rr = null, rango_pico = null], i) => ({
-    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, rango, rr, rango_pico, creado: hace(40 - i),
+  db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango = null, rr = null, rango_pico = null], i) => ({
+    id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango, rr, rango_pico, creado: hace(40 - i),
   }))
+  db.perfiles[1].agente_main = 'Viper'
   const P = db.perfiles.map((p) => p.id)
   const [lev, cal, tor, chi, bah, pir, moj] = P
 
@@ -67,15 +68,30 @@ export function ejemplo(conEjemplos: boolean): DB {
   comenta('vod', v1, tor, 3, 'Fijaos en la altura de la mirilla al doblar la esquina.', 45)
   comenta('vod', v1, lev, 3, 'Esto es justo lo que me pasa entrando a B.', 92)
 
-  const fallo = (perfil_id: string, dias: number, r: number, descripcion: string, estado: 'En progreso' | 'Corregido', vod_id: string | null = null) => {
+  /** `hechas`: hace cuántos días se hizo la rutina. `corregido`: hace cuántos se dio por corregido. */
+  const fallo = (perfil_id: string, dias: number, r: number, descripcion: string, hechas: number[] = [], corregido: number | null = null, vod_id: string | null = null) => {
     const id = uid()
-    db.fallos.push({ id, perfil_id, fecha: sumaDias(H, -dias), categoria: RUTINAS[r].categoria, descripcion, rutina: textoRutina(RUTINAS[r]), estado, vod_id, creado: hace(dias) })
+    const { categoria } = RUTINAS[r]
+    db.fallos.push({
+      id, perfil_id, fecha: sumaDias(H, -dias), categoria, descripcion, rutina: textoRutina(RUTINAS[r]), vod_id, creado: hace(dias),
+      estado: corregido === null ? 'En progreso' : 'Corregido', corregido_en: corregido === null ? null : hace(corregido),
+    })
+    hechas.forEach((d) => db.rutinas_hechas.push({ id: uid(), perfil_id, fallo_id: id, categoria, fecha: sumaDias(H, -d), creado: hace(d) }))
     return id
   }
-  const f1 = fallo(lev, 1, 0, 'Fallé muchos tiros a la cabeza en los duelos de entrada', 'En progreso', v1)
-  fallo(pir, 2, 4, 'No estuve centrado en la segunda parte del scrim', 'En progreso')
-  fallo(bah, 3, 11, 'Tiré dos flashes sin avisar y cegué a Levante', 'En progreso')
-  const f4 = fallo(chi, 9, 8, 'Repetí el mismo ángulo en B tres rondas seguidas', 'Corregido')
+  const f1 = fallo(lev, 1, 0, 'Fallé muchos tiros a la cabeza en los duelos de entrada', [0], null, v1)
+  fallo(pir, 2, 4, 'No estuve centrado en la segunda parte del scrim', [1])
+  fallo(bah, 3, 11, 'Tiré dos flashes sin avisar y cegué a Levante', [2, 1])
+  const f4 = fallo(chi, 9, 8, 'Repetí el mismo ángulo en B tres rondas seguidas', [8, 7, 6], 5)
+  fallo(lev, 34, 2, 'Disparo sin parar del todo cuando entro a A', [33, 32, 30, 27, 26, 24], 23)
+  fallo(lev, 22, 7, 'Entro solo y muero sin trade', [21, 19, 18, 16, 14, 12], 11)
+  fallo(lev, 13, 5, 'Me caliento después de perder una ronda ganada', [12, 10, 9, 7, 5, 3, 2])
+  fallo(cal, 30, 12, 'Acabo las rondas con los humos sin gastar', [29, 26, 23, 19, 17], 16)
+  fallo(cal, 15, 6, 'Me callo en los clutches y nadie sabe qué pasa', [14, 11, 9, 6, 4, 1])
+  fallo(tor, 26, 10, 'No me sé ningún lineup en Summit', [25, 24, 20, 18, 13], 12)
+  fallo(tor, 10, 9, 'Roto a la primera sin tener información', [9, 6, 3])
+  fallo(pir, 20, 3, 'Llego tarde a los flicks', [19, 15])
+  fallo(moj, 18, 9, 'Me comen la espalda en los retakes', [17], 13)
   reacciona('fallo', f1, '¡Ánimo!', cal, tor)
   reacciona('fallo', f4, 'Se nota la mejora', cal, lev, bah)
   comenta('fallo', f4, cal, 5, 'Hoy no te han pillado ni una vez. Así sí.')
@@ -143,10 +159,11 @@ export function ejemplo(conEjemplos: boolean): DB {
   partida(13, 'Los Boquerones', 'Abyss', 'Scrim', 6, 13, [[lev, 'Jett', 12, 17, 2], [cal, 'Omen', 10, 16, 5], [tor, 'Sova', 11, 16, 6], [chi, 'Cypher', 9, 15, 3], [pir, 'Reyna', 13, 17, 1]])
 
   // Códigos publicados por jugadores profesionales (PCGamesN).
-  const mira = (perfil_id: string, nombre: string, codigo: string, sensibilidad: number, dpi: number, n: string) =>
+  // La última lleva apuntada otra sensibilidad que la del perfil, como si fuera de antes de cambiarla.
+  const mira = (perfil_id: string, nombre: string, codigo: string, sensibilidad: number | null, dpi: number | null, n: string) =>
     db.mirillas.push({ id: uid(), perfil_id, nombre, codigo, sensibilidad, dpi, notas: n, creado: hace(20) })
-  mira(lev, 'La de Cryocells', '0;P;h;0;0l;4;0o;0;0a;1;0f;0;1b;0', 0.32, 800, 'Cruz pequeña y estática')
-  mira(cal, 'La de Asuna', '0;P;o;1;0t;1;0l;2;0a;1;0f;0;1b;0', 0.25, 800, 'Muy finita, no tapa nada')
+  mira(lev, 'La de Cryocells', '0;P;h;0;0l;4;0o;0;0a;1;0f;0;1b;0', null, null, 'Cruz pequeña y estática')
+  mira(cal, 'La de Asuna', '0;P;o;1;0t;1;0l;2;0a;1;0f;0;1b;0', null, null, 'Muy finita, no tapa nada')
   mira(tor, 'La de MaKo', '0;s;1;P;c;1;o;1;f;0;0l;4;0a;1;0f;0;1b;0', 0.4, 400, 'Verde, se ve bien en todos los mapas')
 
   // Partidas de aim. Los puntos salen de la misma cuenta que en el juego: ver `disparar` en lib/aim.ts.
@@ -157,12 +174,12 @@ export function ejemplo(conEjemplos: boolean): DB {
   aim(lev, 1, 'Gridshot', 12375, 102, 9, 0.32)
   aim(lev, 6, 'Gridshot', 10355, 95, 13, 0.32)
   aim(pir, 2, 'Gridshot', 10895, 99, 13, 0.45)
-  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.4)
-  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.25)
+  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.2)
+  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.125)
   aim(moj, 5, 'Gridshot', 7125, 71, 14, 0.5)
-  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.25)
+  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.125)
   aim(lev, 2, 'Microshot', 6900, 70, 15, 0.32)
-  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.4)
+  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.2)
 
   // Rutinas del equipo y sesiones de ejemplo.
   const rPre = uid()
@@ -203,7 +220,7 @@ export function ejemplo(conEjemplos: boolean): DB {
   db.objetivos.push({
     id: obj1, perfil_id: lev, propuesto_por: null, ambito: 'Ranked', modo: 'partidas',
     metrica: 'hs', titulo: 'Subir porcentaje de Headshot', unidad: '%', direccion: 'mayor',
-    valor_meta: 24, partidas_meta: 5, rango_ref: 'Diamante 1', estado: 'Activo',
+    valor_meta: 24, partidas_meta: 5, rango_ref: 'Inmortal 1', estado: 'Activo',
     notas: 'Tomarse media décima más antes del primer tiro en duelos medios.', creado: hace(5),
   })
   const reg = (objetivo_id: string, perfil_id: string, dias: number, ambito: 'Ranked' | 'Scrim', valor: number, nota = '') =>
@@ -217,7 +234,7 @@ export function ejemplo(conEjemplos: boolean): DB {
   db.objetivos.push({
     id: obj2, perfil_id: tor, propuesto_por: cal, ambito: 'Scrim', modo: 'media',
     metrica: 'apr', titulo: 'Asistencias por ronda con iniciador', unidad: 'asist/ronda', direccion: 'mayor',
-    valor_meta: 0.35, partidas_meta: 4, rango_ref: 'Platino 3', estado: 'Activo',
+    valor_meta: 0.35, partidas_meta: 4, rango_ref: 'Ascendente 2', estado: 'Activo',
     notas: 'Cantar dardos y flashes antes de que entre Levante.', creado: hace(4),
   })
   reg(obj2, tor, 3, 'Scrim', 0.41, '8 asistencias en 19 rondas')
@@ -228,7 +245,7 @@ export function ejemplo(conEjemplos: boolean): DB {
   db.objetivos.push({
     id: obj3, perfil_id: cal, propuesto_por: null, ambito: 'Ambos', modo: 'partidas',
     metrica: 'dpr', titulo: 'Morir menos rondas como controlador', unidad: 'muertes/ronda', direccion: 'menor',
-    valor_meta: 0.65, partidas_meta: 4, rango_ref: 'Platino 2', estado: 'Activo',
+    valor_meta: 0.65, partidas_meta: 4, rango_ref: 'Diamante 3', estado: 'Activo',
     notas: 'No pelear primeros duelos si quedan humos pendientes.', creado: hace(3),
   })
   reg(obj3, cal, 2, 'Scrim', 0.59, '13 muertes en 22 rondas')

@@ -3,6 +3,7 @@ import { RSVPBotones } from '../components/RSVP'
 import { Logo } from '../components/Logo'
 import { MapaCadiz } from '../components/MapaCadiz'
 import { Marcador } from '../components/Marcador'
+import { FondoMapa } from '../components/MediaValorant'
 import { Vacio } from '../components/ui'
 import { ANIMOS } from '../data/juego'
 import { mediasMapas, proximos } from '../lib/calculos'
@@ -61,12 +62,13 @@ export default function Inicio() {
         <section>
           <h2 className="mb-3 text-3xl">El mapa que mejor llevamos</h2>
           {mejor ? (
-            <Link to={`/mapas/${mejor.mapa.id}`} className="flex items-end justify-between gap-4 bg-carta p-5 hover:bg-alza">
-              <span>
+            <Link to={`/mapas/${mejor.mapa.id}`} className="group relative flex items-end justify-between gap-4 overflow-hidden bg-carta p-5 hover:bg-alza/40">
+              <FondoMapa nombre={mejor.mapa.nombre} intenso />
+              <span className="relative">
                 <span className="block font-titulo text-6xl leading-[.8] font-semibold">{mejor.mapa.nombre}</span>
                 <span className="mt-3 block text-sm text-gris">{mejor.votos === 1 ? '1 voto' : `${mejor.votos} votos`} del equipo</span>
               </span>
-              <span className="font-titulo text-6xl leading-[.8] font-semibold text-rojo">{num(mejor.media)}</span>
+              <span className="relative font-titulo text-6xl leading-[.8] font-semibold text-rojo">{num(mejor.media)}</span>
             </Link>
           ) : <Vacio accion={<Link to="/mapas" className="btn-gris">Puntuar mapas</Link>}>Nadie ha puntuado mapas todavía.</Vacio>}
         </section>

@@ -3,6 +3,7 @@ import type { Perfil, Rol } from '../types'
 import { useStore } from '../lib/store'
 import { ROLES } from '../data/juego'
 import { buscaPerfil, uid } from '../lib/util'
+import { FotoAgente } from './MediaValorant'
 import { Campo, Elegir, Formulario, Rolito } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
@@ -51,7 +52,9 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
                 return (
                   <button key={a.id} type="button" aria-pressed={si}
                     onClick={() => setAgentes(si ? agentes.filter((x) => x !== a.nombre) : [...agentes, a.nombre])}
-                    className={`min-h-9 px-3 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>{a.nombre}</button>
+                    className={`inline-flex min-h-9 items-center gap-2 pr-3 pl-1.5 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
+                    <FotoAgente nombre={a.nombre} tamano="xs" />{a.nombre}
+                  </button>
                 )
               })}
             </div>

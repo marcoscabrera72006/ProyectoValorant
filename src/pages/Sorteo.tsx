@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dices, RefreshCw } from 'lucide-react'
+import { FondoMapa, FotoAgente } from '../components/MediaValorant'
 import { Cabecera, ElegirJugadores, Interruptor, Pestanas } from '../components/ui'
 import { useStore } from '../lib/store'
 
@@ -74,20 +75,27 @@ export default function Sorteo() {
           </div>
           <button className="btn-rojo min-h-14 justify-self-start px-8 text-lg" onClick={sortear} disabled={girando}>{hay && !girando ? <RefreshCw size={20} /> : <Dices size={20} />}{girando ? 'Sorteando…' : hay ? 'Sortear otra vez' : 'Sortear'}</button>
         </div>
-        <div className="min-h-72 bg-carta p-6 sm:p-8" aria-live={girando ? 'off' : 'polite'}>
-          {!hay && <p className="text-gris">Dale a sortear y aquí sale lo que os toca.</p>}
-          {mapa && <><p className="text-gris">Se juega en</p><p className={`font-titulo text-8xl leading-[.85] font-semibold ${girando ? 'text-gris' : 'text-rojo'}`}>{mapa}</p></>}
-          <ul className={`${mapa ? 'mt-6' : ''} divide-y divide-linea`}>
-            {db.perfiles.filter((p) => agentes[p.id]).map((p) => {
-              const a = agentes[p.id]
-              return (
-                <li key={p.id} className="flex items-baseline justify-between gap-4 py-2">
-                  <span className="font-semibold">{p.nombre}</span>
-                  <span className="text-right"><span className={`font-titulo text-3xl leading-none font-semibold ${girando ? 'text-gris' : ''}`}>{a}</span> <span className="inline-block w-24 text-sm text-gris">{db.agentes.find((x) => x.nombre === a)?.rol}</span></span>
-                </li>
-              )
-            })}
-          </ul>
+        <div className="relative min-h-72 overflow-hidden bg-carta p-6 sm:p-8" aria-live={girando ? 'off' : 'polite'}>
+          {mapa && !girando && <FondoMapa nombre={mapa} intenso />}
+          <div className="relative">
+            {!hay && <p className="text-gris">Dale a sortear y aquí sale lo que os toca.</p>}
+            {mapa && <><p className="text-gris">Se juega en</p><p className={`font-titulo text-8xl leading-[.85] font-semibold ${girando ? 'text-gris' : 'text-rojo'}`}>{mapa}</p></>}
+            <ul className={`${mapa ? 'mt-6' : ''} divide-y divide-linea`}>
+              {db.perfiles.filter((p) => agentes[p.id]).map((p) => {
+                const a = agentes[p.id]
+                return (
+                  <li key={p.id} className="flex items-center justify-between gap-4 py-2">
+                    <span className="font-semibold">{p.nombre}</span>
+                    <span className="flex items-center gap-2.5 text-right">
+                      {!girando && <FotoAgente nombre={a} tamano="sm" />}
+                      <span className={`font-titulo text-3xl leading-none font-semibold ${girando ? 'text-gris' : ''}`}>{a}</span>
+                      <span className="inline-block w-24 text-sm text-gris">{db.agentes.find((x) => x.nombre === a)?.rol}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </div>
       </div>
     </>

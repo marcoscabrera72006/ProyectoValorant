@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus } from 'lucide-react'
 import { Marcador } from '../components/Marcador'
+import { FotoAgente } from '../components/MediaValorant'
 import { Borrar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas } from '../lib/calculos'
@@ -154,7 +155,7 @@ export default function Partidas() {
                   {stats.length ? (
                     <table className="w-full max-w-xl text-sm tabular-nums">
                       <thead><tr className="text-right text-gris"><th className="text-left font-medium">Jugador</th><th className="text-left font-medium">Agente</th><th className="font-medium">K</th><th className="font-medium">D</th><th className="font-medium">A</th></tr></thead>
-                      <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="py-1 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="text-left">{s.agente ?? '–'}</td><td>{s.k}</td><td>{s.d}</td><td>{s.a}</td></tr>)}</tbody>
+                      <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="py-1 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="text-left"><span className="inline-flex items-center gap-1.5"><FotoAgente nombre={s.agente} tamano="xs" />{s.agente ?? '–'}</span></td><td>{s.k}</td><td>{s.d}</td><td>{s.a}</td></tr>)}</tbody>
                     </table>
                   ) : <p className="text-sm text-gris">Sin K/D/A apuntado.</p>}
                 </div>

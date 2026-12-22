@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, UserPlus } from 'lucide-react'
 import { FormPerfil } from '../components/FormPerfil'
+import { FotoAgente } from '../components/MediaValorant'
 import { Avatar, Borrar, Cabecera, Campo, Elegir, Formulario, Modal, Rolito } from '../components/ui'
 import { ROLES } from '../data/juego'
 import { useStore } from '../lib/store'
@@ -57,7 +58,7 @@ export default function Equipo() {
               <span className="font-semibold"><Rolito rol={p.rol_principal} /></span>
               {p.rol_secundario && <span className="text-gris"><Rolito rol={p.rol_secundario} /></span>}
             </p>
-            {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha">{a}</span>)}</div>
+            {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
               : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
           </li>
         ))}

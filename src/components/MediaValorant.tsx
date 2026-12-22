@@ -1,0 +1,127 @@
+import { useState, type ReactNode } from 'react'
+import { claveValorant, useValorantMedia } from '../lib/valorantApi'
+
+type TamanoAgente = 'xs' | 'sm' | 'md' | 'lg'
+
+const CLASES_AGENTE: Record<TamanoAgente, string> = {
+  xs: 'size-5',
+  sm: 'size-7',
+  md: 'size-11',
+  lg: 'size-14',
+}
+
+/**
+ * Retrato cuadrado del agente cargado desde valorant-api.com.
+ * Si no existe en la API (agente nuevo o sin conexión), no renderiza nada roto.
+ */
+export function FotoAgente({
+  nombre,
+  tamano = 'sm',
+  className = '',
+}: {
+  nombre: string | null | undefined
+  tamano?: TamanoAgente
+  className?: string
+}) {
+  const { agentes } = useValorantMedia()
+  const [urlFallida, setUrlFallida] = useState('')
+
+  if (!nombre) return null
+  const media = agentes[claveValorant(nombre)]
+  if (!media?.icono || urlFallida === media.icono) return null
+
+  return (
+    <img
+      src={media.icono}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      decoding="async"
+      onError={() => setUrlFallida(media.icono)}
+      className={`${CLASES_AGENTE[tamano]} shrink-0 border border-linea/70 bg-fondo object-cover select-none ${className}`}
+    />
+  )
+}
+
+/**
+ * Banner fotográfico superior para tarjetas de mapa.
+ * Muestra el splash nítido con degradado inferior hacia `bg-carta` para que el título
+ * y la nota se lean con total contraste.
+ */
+export function BannerMapa({
+  nombre,
+  children,
+}: {
+  nombre: string
+  children: ReactNode
+}) {
+  const { mapas } = useValorantMedia()
+  const [urlFallida, setUrlFallida] = useState('')
+
+  const media = mapas[claveValorant(nombre)]
+  const src = media?.splash && urlFallida !== media.splash ? media.splash : null
+
+  return (
+    <div className="relative flex min-h-32 items-end overflow-hidden bg-alza px-5 pt-10 pb-3">
+      {src && (
+        <>
+          <img
+            src={src}
+            alt=""
+            aria-hidden
+            loading="lazy"
+            decoding="async"
+            onError={() => setUrlFallida(src)}
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center transition-transform duration-500 group-hover:scale-105 select-none"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-carta via-carta/65 to-fondo/15"
+          />
+        </>
+      )}
+      <div className="relative flex w-full items-end justify-between gap-3">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * Capa de fondo táctica con el splash del mapa y degradado oscuro hacia `bg-carta`
+ * para cabeceras y tarjetas destacadas.
+ */
+export function FondoMapa({
+  nombre,
+  intenso = false,
+}: {
+  nombre: string | null | undefined
+  intenso?: boolean
+}) {
+  const { mapas } = useValorantMedia()
+  const [urlFallida, setUrlFallida] = useState('')
+
+  if (!nombre) return null
+  const media = mapas[claveValorant(nombre)]
+  if (!media?.splash || urlFallida === media.splash) return null
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden>
+      <img
+        src={media.splash}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setUrlFallida(media.splash)}
+        className={`size-full object-cover object-center transition-transform duration-500 group-hover:scale-105 ${
+          intenso ? 'opacity-55 saturate-[.95]' : 'opacity-35 saturate-[.85]'
+        }`}
+      />
+      <div
+        className={
+          intenso
+            ? 'absolute inset-0 bg-gradient-to-r from-carta via-carta/75 to-carta/25'
+            : 'absolute inset-0 bg-gradient-to-t from-carta via-carta/75 to-fondo/25'
+        }
+      />
+    </div>
+  )
+}

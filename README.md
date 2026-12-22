@@ -58,10 +58,21 @@ Desde entonces, cada cambio que llegue a la rama `main` se publica solo. Si camb
 
 Sube el logo como `public/logo.png` (mejor con fondo transparente). En GitHub: carpeta `public`, **Add file > Upload files**. Sale solo en la barra, en la pantalla de entrada y en la portada.
 
+## Subir clips
+
+En **VODs y clips**, arrastra el vídeo a la página (o la carpeta donde guardas las grabaciones, y eliges cuáles). También vale el botón **Elegir vídeo**, que es lo que hay en el móvil.
+
+- La web reduce el vídeo a 720p en tu navegador antes de subirlo. Un clip de 30 segundos se queda en unos 13 MB. Hasta que termine, no cierres la pestaña.
+- **Máximo 5 minutos por clip.** Para partidas enteras, súbelas a YouTube como «oculto» y pega el enlace.
+- Caben **900 MB** en total, unos 65 clips de 30 segundos. Al llenarse, hay que borrar alguno: al borrar el VOD se borra también su vídeo.
+- El plan gratuito de Supabase da además 5 GB de descargas al mes (y otros 5 GB si salen de su caché). Un clip de 30 segundos visto por 7 personas gasta unos 90 MB. Si os pasáis, Supabase avisa por correo a quien administra el proyecto, y si se repite puede parar la web hasta el mes siguiente.
+- Usa Chrome o Edge actualizados. Si grabas en HEVC (H.265), tu navegador tiene que poder leerlo; en H.264 no hay problema.
+
 ## Quién puede ver qué
 
 - **Sin la contraseña** no se lee ni se escribe nada. La comprueba la base de datos, no el navegador.
 - **Con la contraseña** se puede ver y editar todo lo compartido. También se puede entrar con el nombre de otro: la web se fía del equipo.
+- **Clips subidos:** los mismos permisos. El reproductor usa un enlace que caduca en 24 horas; quien lo copie puede ver ese clip hasta entonces.
 - **Entradas privadas del diario:** solo se ven con el PIN personal de su autor, que se crea la primera vez que alguien guarda algo en privado. La base de datos no se las envía a nadie más.
 - **Quien administra el proyecto de Supabase** puede leer toda la base de datos, incluidas las entradas privadas.
 - **En modo local** no hay protección real: los datos están en tu navegador.
@@ -77,6 +88,7 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 
 - `src/lib/supabase.ts`: único punto que habla con Supabase, y elige entre Supabase y modo local.
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
+- `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/data/`: agentes, mapas, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

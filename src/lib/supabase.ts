@@ -37,6 +37,9 @@ function comprueba<T>(r: { data: T; error: { message: string; code?: string } | 
 }
 
 function crearBackend(sb: SupabaseClient): Backend {
+  const clips = sb.storage.from('clips')
+  // Con la misma dirección, el navegador aprovecha lo ya descargado y se gasta menos tráfico.
+  const direcciones = new Map<string, string>()
   return {
     modo: 'supabase',
 
@@ -80,7 +83,41 @@ function crearBackend(sb: SupabaseClient): Backend {
       const { id: _id, ...resto } = fila as unknown as Record<string, unknown>
       comprueba(await sb.from(tabla).upsert(resto as never, { onConflict: unicas.join(',') }))
     },
-    async borrar(tabla, id) { comprueba(await sb.from(tabla).delete().eq('id', id)) },
+    async borrar(tabla, id) {
+      if (tabla === 'vods') {
+        // Primero el vídeo: si algo falla, la fila sigue ahí y se puede volver a intentar.
+        const fila = comprueba(await sb.from('vods').select('archivo').eq('id', id).maybeSingle())
+        if (fila?.archivo) await this.borrarClip(fila.archivo as string)
+      }
+      comprueba(await sb.from(tabla).delete().eq('id', id))
+    },
+
+    async subirClip(nombre, video, progreso) {
+      const permiso = await clips.createSignedUploadUrl(nombre)
+      if (permiso.error && /row-level security/i.test(permiso.error.message))
+        throw new Error('No queda sitio para más clips. Borra alguno antiguo y prueba otra vez.')
+      const { signedUrl } = comprueba(permiso)!
+      const cuerpo = new FormData()
+      cuerpo.append('cacheControl', '31536000')
+      cuerpo.append('', video)
+      // Con XMLHttpRequest porque la librería de Supabase no informa del progreso.
+      await new Promise<void>((ok, mal) => {
+        const x = new XMLHttpRequest()
+        x.open('PUT', signedUrl)
+        x.upload.onprogress = (e) => progreso(e.loaded / e.total)
+        x.onload = () => (x.status < 300 ? ok() : mal(new Error(`Supabase no ha aceptado el vídeo (error ${x.status}).`)))
+        x.onerror = () => mal(new Error('Se ha cortado la subida. Revisa tu internet y dale a reintentar.'))
+        x.send(cuerpo)
+      })
+    },
+    async verClip(nombre, otra) {
+      const guardada = direcciones.get(nombre)
+      if (guardada && !otra) return guardada
+      const { signedUrl } = comprueba(await clips.createSignedUrl(nombre, 24 * 3600))!
+      direcciones.set(nombre, signedUrl)
+      return signedUrl
+    },
+    async borrarClip(nombre) { comprueba(await clips.remove([nombre])) },
 
     async pinEstado(perfilId) { return comprueba(await sb.rpc('pin_estado', { p_perfil: perfilId })) as EstadoPin },
     async pinUsar(perfilId, pin) {

@@ -22,6 +22,7 @@ Respeta la estructura existente para que los cambios de distintos agentes no se 
 - `src/lib/supabase.ts` — **único punto de acceso a Supabase** y selector entre modo Supabase y modo local. **Nunca** importes `@supabase/supabase-js` directamente en componentes o páginas.
 - `src/lib/local.ts` — implementación de modo local (sin `.env`). Cualquier funcionalidad nueva de datos debe seguir funcionando en modo local sin romperse.
 - `src/lib/store.tsx` — estado global de la aplicación y persistencia.
+- `src/lib/clips.ts` y `src/lib/subidas.tsx` — preparación de los vídeos que se arrastran y cola de subidas. Los archivos van al almacén privado `clips` de Supabase (o a IndexedDB en modo local), siempre a través de `backend`.
 - `src/lib/calculos.ts` y `src/lib/util.ts` — lógica pura y utilidades (sin acoplar a la UI).
 - `src/types.ts` — tipos TypeScript compartidos del dominio.
 - `src/data/` — datos estáticos (`juego.ts`, `rutinas.ts`, `ejemplo.ts`).

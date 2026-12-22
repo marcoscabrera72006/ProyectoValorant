@@ -25,6 +25,8 @@ export interface Perfil extends RangoCompetitivo, AjustesRaton {
   agentes: string[]; creado: string
   /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
   agente_main?: string | null
+  /** Premios de aim que lleva puestos (claves de data/premios.ts). Para saber si los tiene: `equipado` en lib/semanaAim.ts. */
+  marco?: string | null; titulo?: string | null; insignia?: string | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string
@@ -83,6 +85,16 @@ export interface PuntuacionAim {
 /** Cuántas partidas de 60 s jugó alguien ese día. Solo se lee: sale de `puntuaciones_aim`. */
 export interface DiaAim { id: string; perfil_id: string; dia: string; partidas: number }
 
+/** Lo que lleva hecho alguien en una semana de aim. `semana` es su lunes. Solo se lee: sale de `puntuaciones_aim`. */
+export interface AimSemana {
+  id: string; semana: string; perfil_id: string; puntos: number; gridshot: number; microshot: number
+  precision: number; partidas: number; dias: number; logrado: string
+}
+/** Resultado de una semana ya cerrada. */
+export interface SemanaAim extends Omit<AimSemana, 'logrado'> { puesto: number }
+/** Un premio ganado. Sin `reclamado` todavía no está en el inventario. */
+export interface PremioAim { id: string; perfil_id: string; premio: string; semana: string; reclamado: string | null }
+
 export interface DB {
   agentes: Agente[]
   mapas: Mapa[]
@@ -104,6 +116,10 @@ export interface DB {
   mirillas: Mirilla[]
   puntuaciones_aim: PuntuacionAim[]
   dias_aim: DiaAim[]
+  /** Solo la semana en marcha. */
+  aim_semana: AimSemana[]
+  semanas_aim: SemanaAim[]
+  premios_aim: PremioAim[]
   rutinas_hechas: RutinaHecha[]
 }
 export type Tabla = keyof DB
@@ -112,7 +128,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'rutinas_hechas',
+  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim', 'rutinas_hechas',
 ]
 
 export interface Resultado { ok: boolean; mensaje?: string }
@@ -140,6 +156,8 @@ export interface Backend {
   pinEstado(perfilId: string): Promise<EstadoPin>
   pinUsar(perfilId: string, pin: string): Promise<Resultado>
   pinCambiar(perfilId: string, pin: string): Promise<Resultado>
+  /** Cierra las semanas de aim que ya han acabado y reparte sus premios. Devuelve cuántas ha cerrado. */
+  cerrarSemanasAim(): Promise<number>
   /** Pide el rango actual a una API externa. `null` si no hay ninguna conectada (ver docs/API_RANGOS.md). */
   refrescarRango: ((riotId: string) => Promise<RangoCompetitivo>) | null
   /** Avisa cuando otra persona cambia una tabla. `null` = refrescar todo. */

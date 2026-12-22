@@ -94,6 +94,11 @@ alter table public.perfiles add constraint perfiles_raton check (
   dpi between 50 and 100000 and sensibilidad between 0.01 and 10);
 -- El agente que cada uno fija para la vitrina de su perfil. Vacío (null): la web lo elige sola.
 alter table public.perfiles add column if not exists agente_main text;
+-- Lo que lleva puesto en la vitrina, con las claves de src/data/premios.ts. La web solo lo enseña si
+-- además lo tiene en su inventario (premios_aim).
+alter table public.perfiles add column if not exists marco text;
+alter table public.perfiles add column if not exists titulo text;
+alter table public.perfiles add column if not exists insignia text;
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),
@@ -283,6 +288,30 @@ create table if not exists public.puntuaciones_aim (
 create index if not exists puntuaciones_aim_mejores
   on public.puntuaciones_aim (perfil_id, modo, puntos desc, precision desc, creado);
 
+-- Clasificación de cada semana de aim ya cerrada. La escribe solo cerrar_semanas_aim().
+create table if not exists public.semanas_aim (
+  id         uuid primary key default gen_random_uuid(),
+  semana     date not null check (extract(isodow from semana) = 1), -- su lunes
+  perfil_id  uuid not null references public.perfiles (id) on delete cascade,
+  puesto     int not null check (puesto > 0),
+  puntos     int not null,
+  gridshot   int not null,
+  microshot  int not null,
+  precision  numeric not null,
+  partidas   int not null,
+  dias       int not null,
+  unique (semana, perfil_id)
+);
+-- Inventario de premios. También los da solo cerrar_semanas_aim(); la web únicamente los reclama.
+create table if not exists public.premios_aim (
+  id         uuid primary key default gen_random_uuid(),
+  perfil_id  uuid not null references public.perfiles (id) on delete cascade,
+  premio     text not null,
+  semana     date not null,
+  reclamado  timestamptz, -- vacío: todavía por reclamar
+  unique (perfil_id, premio, semana)
+);
+
 -- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
 -- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
 create table if not exists public.cambios (
@@ -451,6 +480,18 @@ create trigger limpiar_social after delete on public.fallos for each row execute
 drop trigger if exists limpiar_social on public.vods;
 create trigger limpiar_social after delete on public.vods for each row execute function privado.limpiar_social('vod');
 
+-- La hora de una partida de aim la pone la base de datos: decide en qué semana cuenta, y no puede
+-- depender de que el reloj de cada ordenador esté bien.
+create or replace function privado.fechar_partida_aim() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.creado := now();
+  return new;
+end $$;
+drop trigger if exists fechar_partida_aim on public.puntuaciones_aim;
+create trigger fechar_partida_aim before insert on public.puntuaciones_aim
+for each row when (auth.uid() is not null) execute function privado.fechar_partida_aim();
+
 create or replace function privado.avisar_cambio() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -467,7 +508,7 @@ declare
   tablas text[] := array[
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
-    'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas'];
+    'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas','semanas_aim','premios_aim'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;
@@ -478,8 +519,8 @@ begin
     execute format('create trigger avisar_cambio after insert or update or delete on public.%I
                     for each statement execute function privado.avisar_cambio()', t);
     execute format('drop policy if exists equipo on public.%I', t);
-    -- Todo el equipo puede ver, crear, editar y borrar. Tres tablas llevan reglas propias más abajo.
-    if t not in ('diario', 'comentarios', 'reacciones') then
+    -- Todo el equipo puede ver, crear, editar y borrar. Cinco tablas llevan reglas propias más abajo.
+    if t not in ('diario', 'comentarios', 'reacciones', 'semanas_aim', 'premios_aim') then
       execute format('create policy equipo on public.%I for all to authenticated
                       using ((select privado.es_miembro())) with check ((select privado.es_miembro()))', t);
     end if;
@@ -521,6 +562,82 @@ create or replace view public.dias_aim with (security_invoker = true) as
 revoke all on public.dias_aim from anon, authenticated;
 grant select on public.dias_aim to authenticated;
 
+-- Resultados de aim por semanas (de lunes a domingo, en hora española). Los puntos son la mejor
+-- partida de la semana en Gridshot más la mejor en Microshot. Con los permisos de quien pregunta.
+create or replace view public.aim_por_semana with (security_invoker = true) as
+  with partidas as (
+    select p.*, (p.creado at time zone 'Europe/Madrid')::date as dia,
+           date_trunc('week', p.creado at time zone 'Europe/Madrid')::date as semana
+    from public.puntuaciones_aim p
+  ), mejores as (
+    select distinct on (semana, perfil_id, modo) *
+    from partidas order by semana, perfil_id, modo, puntos desc, precision desc, creado
+  ), jugado as (
+    select semana, perfil_id, count(*)::int as partidas, count(distinct dia)::int as dias
+    from partidas group by semana, perfil_id
+  )
+  select j.perfil_id || '_' || j.semana as id, j.semana, j.perfil_id,
+         sum(m.puntos)::int as puntos,
+         coalesce(max(m.puntos) filter (where m.modo = 'Gridshot'), 0) as gridshot,
+         coalesce(max(m.puntos) filter (where m.modo = 'Microshot'), 0) as microshot,
+         coalesce(round(100.0 * sum(m.aciertos) / nullif(sum(m.aciertos + m.fallos), 0), 1), 0) as precision,
+         j.partidas, j.dias, max(m.creado) as logrado
+  from jugado j join mejores m using (semana, perfil_id)
+  group by j.semana, j.perfil_id, j.partidas, j.dias;
+
+-- Solo la semana en marcha, que es lo que se pide a menudo. Las cerradas están en semanas_aim.
+create or replace view public.aim_semana with (security_invoker = true) as
+  select * from public.aim_por_semana
+  where semana = date_trunc('week', now() at time zone 'Europe/Madrid')::date;
+revoke all on public.aim_por_semana, public.aim_semana from anon, authenticated;
+grant select on public.aim_por_semana, public.aim_semana to authenticated;
+
+-- Cierra las semanas que ya han acabado y reparte sus premios. La llama la web al abrirse, porque el
+-- plan gratuito no tiene un servidor que lo haga a su hora. Se puede llamar las veces que haga falta:
+-- lo cerrado no cambia, y si entran dos a la vez, el segundo espera y se encuentra el trabajo hecho.
+-- Las reglas son las mismas que en src/lib/semanaAim.ts.
+create or replace function public.cerrar_semanas_aim() returns int
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  nuevas date[];
+begin
+  if not privado.es_miembro() then raise exception 'No autorizado'; end if;
+  perform pg_advisory_xact_lock(hashtext('cerrar_semanas_aim'));
+
+  select array_agg(distinct a.semana) into nuevas
+  from public.aim_por_semana a
+  where a.semana < date_trunc('week', now() at time zone 'Europe/Madrid')::date
+    and not exists (select 1 from public.semanas_aim s where s.semana = a.semana);
+  if nuevas is null then return 0; end if;
+
+  insert into public.semanas_aim (semana, perfil_id, puesto, puntos, gridshot, microshot, precision, partidas, dias)
+  select a.semana, a.perfil_id,
+         row_number() over (partition by a.semana order by a.puntos desc, a.precision desc, a.logrado, a.perfil_id),
+         a.puntos, a.gridshot, a.microshot, a.precision, a.partidas, a.dias
+  from public.aim_por_semana a where a.semana = any (nuevas);
+
+  insert into public.premios_aim (perfil_id, premio, semana)
+  select s.perfil_id, p.premio, s.semana
+  from (select *, count(*) over (partition by semana) as jugadores from public.semanas_aim where semana = any (nuevas)) s
+  cross join lateral (
+    select unnest(array['marco-campeon', 'titulo-campeon']) as premio where s.puesto = 1 and s.jugadores >= 2 and s.puntos > 0
+    union all
+    select unnest(array['marco-podio', 'titulo-podio']) where s.puesto in (2, 3) and s.puntos > 0
+    union all
+    select 'insignia-constancia' where s.dias >= 3
+  ) p;
+  return cardinality(nuevas);
+end $$;
+
+-- Resultados y premios: todo el equipo los ve y nadie los escribe. Reclamar es poner la fecha.
+revoke insert, update, delete on public.semanas_aim, public.premios_aim from authenticated;
+grant update (reclamado) on public.premios_aim to authenticated;
+create policy equipo on public.semanas_aim for select to authenticated using ((select privado.es_miembro()));
+create policy equipo on public.premios_aim for select to authenticated using ((select privado.es_miembro()));
+drop policy if exists reclamar on public.premios_aim;
+create policy reclamar on public.premios_aim for update to authenticated
+  using ((select privado.es_miembro())) with check ((select privado.es_miembro()));
+
 alter table public.cambios enable row level security;
 revoke all on public.cambios from anon, authenticated;
 grant select on public.cambios to authenticated;
@@ -548,9 +665,9 @@ grant usage on schema privado to authenticated;
 grant execute on function privado.es_miembro(), privado.puede_ver_diario(uuid), privado.hay_sitio_clips() to authenticated;
 
 revoke execute on function public.soy_miembro(), public.entrar_equipo(text, text), public.pin_estado(uuid),
-  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text) from public, anon;
+  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text), public.cerrar_semanas_aim() from public, anon;
 grant execute on function public.soy_miembro(), public.entrar_equipo(text, text), public.pin_estado(uuid),
-  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text) to authenticated;
+  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text), public.cerrar_semanas_aim() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. Tiempo real

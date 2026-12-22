@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TABLAS, type DB, type Fila, type Perfil, type Tabla } from '../types'
+import { semanaDe } from './semanaAim'
 import { backend } from './supabase'
 
 type Fase = 'cargando' | 'fuera' | 'dentro' | 'error'
@@ -29,8 +30,8 @@ const Ctx = createContext<Store | null>(null)
 export const useStore = () => useContext(Ctx)!
 const VACIA = Object.fromEntries(TABLAS.map((t) => [t, []])) as unknown as DB
 // Lo que hay que volver a leer cuando cambia otra tabla: que se vea una entrada depende del
-// diario, y sus comentarios de ella; los días de aim se cuentan a partir de las partidas.
-const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim'] }
+// diario, y sus comentarios de ella; los días y la semana de aim se cuentan a partir de las partidas.
+const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim', 'aim_semana'] }
 const YO = 'ermelo:yo'
 const NOMBRE = 'ermelo:nombre'
 
@@ -95,6 +96,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
     return () => { clearTimeout(reloj); quitar() }
   }, [fase, vaciarSucias])
+
+  // El plan gratuito no tiene un servidor que cierre la semana de aim a su hora: lo pide la web al abrirse
+  // y, si se queda abierta, en cuanto cambia la semana.
+  const semanaAlDia = useRef('')
+  const cerrarSemanas = useCallback(async () => {
+    const semana = semanaDe()
+    if (semanaAlDia.current === semana) return
+    const yaEstabaAbierta = !!semanaAlDia.current
+    semanaAlDia.current = semana
+    try {
+      const cerradas = await backend.cerrarSemanasAim()
+      if (cerradas) await Promise.all([refrescar('semanas_aim'), refrescar('premios_aim')])
+      if (yaEstabaAbierta) await refrescar('aim_semana')
+    } catch (e) {
+      // No se insiste: la próxima vez que alguien abra la web se vuelve a intentar.
+      avisar(`No se ha podido cerrar la semana de aim. ${(e as Error).message}`, true)
+    }
+  }, [avisar, refrescar])
+
+  useEffect(() => {
+    if (fase !== 'dentro') { semanaAlDia.current = ''; return }
+    void cerrarSemanas()
+    const cadaMinuto = setInterval(() => void cerrarSemanas(), 60_000)
+    return () => clearInterval(cadaMinuto)
+  }, [fase, cerrarSemanas])
 
   /** Pinta el cambio al momento, lo guarda y, si falla, vuelve a la verdad y avisa. */
   const mutar = useCallback(async (tabla: Tabla, pinta: (filas: never[]) => unknown[], guarda: () => Promise<void>, conHijas = false) => {

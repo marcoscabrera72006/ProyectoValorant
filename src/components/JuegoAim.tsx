@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, type ReactNode } from 'react'
 import { LogOut, Play, Volume2, VolumeX } from 'lucide-react'
 import { precision, type PartidaAim } from '../lib/aim'
 import type { AjustesAim } from '../lib/ajustesAim'
-import { usePartidaAim } from '../lib/partidaAim'
+import { usePartidaAim, type SesionAim } from '../lib/partidaAim'
 import { num } from '../lib/util'
 import { Mira } from './Mira'
 
@@ -17,7 +17,7 @@ function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
 
 export function JuegoAim({ ajustes, sensibilidad, cambiarSonido, terminar, salir }: {
   ajustes: AjustesAim; sensibilidad: number; cambiarSonido: (v: boolean) => void
-  terminar: (p: PartidaAim) => void; salir: () => void
+  terminar: (p: PartidaAim, s: SesionAim) => void; salir: () => void
 }) {
   const { caja, lienzo, fase, cuenta, segundos, partida, avisos, error, continuar } = usePartidaAim({
     modo: ajustes.modo, duracion: ajustes.duracion, sensibilidad, sonido: ajustes.sonido, alTerminar: terminar,

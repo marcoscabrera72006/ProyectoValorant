@@ -15,7 +15,12 @@ export interface Agente { id: string; nombre: string; rol: Rol }
 export interface Mapa { id: string; nombre: string; en_rotacion: boolean; sitios: number; descripcion: string }
 /** Sin `rango` es "Sin clasificar". Todo es opcional: los perfiles creados antes no lo traen. */
 export interface RangoCompetitivo { rango?: Rango | null; rr?: number | null; rango_pico?: Rango | null }
-export interface Perfil extends RangoCompetitivo {
+/**
+ * DPI del ratón y sensibilidad dentro de Valorant. Solo se guardan en el perfil: Mirillas, Equipo y
+ * Entrenamiento leen y cambian estos dos valores. Los perfiles creados antes no los traen.
+ */
+export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | null }
+export interface Perfil extends RangoCompetitivo, AjustesRaton {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
   agentes: string[]; creado: string
 }
@@ -57,6 +62,7 @@ export interface Partida {
 export interface Stat {
   id: string; partida_id: string; perfil_id: string; agente: string | null; k: number; d: number; a: number
 }
+/** `sensibilidad` y `dpi` son un apunte de cuando se guardó la mirilla. Los del jugador están en su perfil. */
 export interface Mirilla {
   id: string; perfil_id: string; nombre: string; codigo: string
   sensibilidad: number | null; dpi: number | null; notas: string; creado: string

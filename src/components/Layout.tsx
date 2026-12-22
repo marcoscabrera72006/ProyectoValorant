@@ -12,7 +12,7 @@ import { Avatar } from './ui'
 const SECCIONES: [string, string, LucideIcon][] = [
   ['/', 'Inicio', House], ['/calendario', 'Calendario', CalendarDays], ['/diario', 'Diario', NotebookPen], ['/mapas', 'Mapas', Map],
   ['/entrenamiento', 'Entrenamiento', Dumbbell], ['/vods', 'VODs y clips', Clapperboard], ['/partidas', 'Partidas', Trophy],
-  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas', Crosshair], ['/sorteo', 'Sorteo', Dices],
+  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas y DPI', Crosshair], ['/sorteo', 'Sorteo', Dices],
 ]
 
 function ModoLocal() {

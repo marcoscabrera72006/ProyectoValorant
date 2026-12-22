@@ -32,3 +32,14 @@ export async function capturarRaton(el: HTMLElement): Promise<boolean> {
     return false
   }
 }
+
+/**
+ * Sin lectura directa, el movimiento llega en píxeles de la web y no en pasos del ratón: con la
+ * pantalla de Windows al 150 % se queda en dos tercios y todo va más lento. Esto lo deshace.
+ * El zoom de la página no cuenta, y a pantalla completa es justo outerWidth / innerWidth.
+ */
+export function escalaMovimiento(): number {
+  // En Mac el sistema ya mueve el puntero en píxeles de la web.
+  if (/Mac/.test(navigator.userAgent)) return 1
+  return document.fullscreenElement ? (devicePixelRatio * innerWidth) / outerWidth : devicePixelRatio
+}

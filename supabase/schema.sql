@@ -85,6 +85,13 @@ alter table public.perfiles add constraint perfiles_rango check (
   rango      ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
   rango_pico ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
   rr >= 0);
+-- DPI del ratón y sensibilidad de Valorant. Es el único sitio donde se guardan los de cada jugador:
+-- Mirillas, Equipo y Entrenamiento leen y cambian estas dos columnas. El eDPI se calcula en la web.
+alter table public.perfiles add column if not exists dpi int;
+alter table public.perfiles add column if not exists sensibilidad numeric;
+alter table public.perfiles drop constraint if exists perfiles_raton;
+alter table public.perfiles add constraint perfiles_raton check (
+  dpi between 50 and 100000 and sensibilidad between 0.01 and 10);
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),
@@ -238,8 +245,8 @@ create table if not exists public.mirillas (
   perfil_id    uuid not null references public.perfiles (id) on delete cascade,
   nombre       text not null,
   codigo       text not null,
-  sensibilidad numeric check (sensibilidad > 0),
-  dpi          int check (dpi > 0),
+  sensibilidad numeric check (sensibilidad > 0), -- estos dos son un apunte de cuando se guardó la mirilla:
+  dpi          int check (dpi > 0),              -- los del jugador están en su perfil
   notas        text not null default '',
   creado       timestamptz not null default now()
 );

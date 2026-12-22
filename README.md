@@ -72,10 +72,17 @@ En **VODs y clips**, arrastra el vídeo a la página (o la carpeta donde guardas
 
 En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot, con un ranking del equipo para cada uno. Para pasar el enlace directo: la dirección de la web acabada en `#/entrenamiento?ver=aim`.
 
-- Pon la misma **sensibilidad** que en Valorant. Si la tienes guardada en Mirillas, se copia con un clic. El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
-- Úsalo en el ordenador, con **Chrome o Edge** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- Se juega con la **sensibilidad de tu perfil**, que tiene que ser la misma que en Valorant (ver abajo). El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
+- Úsalo en el ordenador, con **Chrome, Edge, Opera o Firefox** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- **Si se nota lento**, mira el resumen al terminar: dice cómo ha llegado el ratón y a cuántos fotogramas por segundo ha ido la imagen. Con menos de 50, quita el ahorro de batería del navegador y cierra lo que no uses.
 - **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
 - Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
+
+## DPI y sensibilidad
+
+Cada jugador tiene un solo DPI y una sola sensibilidad, guardados en su perfil. Se pueden cambiar en **Mirillas y DPI**, en **Entrenamiento** y en **Equipo** (con el lápiz), y el cambio sale en los tres sitios. El eDPI se calcula solo: DPI por sensibilidad. Vale escribir `0,35` o `0.35`.
+
+Las mirillas guardadas antes conservan la sensibilidad que llevaran apuntada. Si no es la de tu perfil, sale un botón para usarla.
 
 ## Rango competitivo
 
@@ -105,6 +112,7 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
 - `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
+- `src/lib/sensibilidad.ts`: límites, lectura y eDPI. Los campos están en `src/components/Sensibilidad.tsx`.
 - `src/lib/rangos.ts`: orden de los rangos, tope de RR y pico.
 - `src/data/`: agentes, mapas, rangos, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.

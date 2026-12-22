@@ -3,6 +3,7 @@ import { Check, Clapperboard, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalentamientoAim } from '../components/CalentamientoAim'
 import { FormFallo } from '../components/FormFallo'
+import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
 import { CATEGORIAS } from '../data/juego'
@@ -42,6 +43,7 @@ export default function Entrenamiento() {
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><Plus size={17} />Apuntar un fallo</button>
       </Cabecera>
       {secciones}
+      <TarjetaSensibilidad />
       <div className="mb-6 flex flex-wrap gap-3">
         <Pestanas nombre="Estado" valor={estado} cambiar={setEstado}
           opciones={[{ v: 'En progreso', t: `En progreso (${cuenta('En progreso')})` }, { v: 'Corregido', t: `Corregido (${cuenta('Corregido')})` }]} />

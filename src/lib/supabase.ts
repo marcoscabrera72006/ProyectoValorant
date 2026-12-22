@@ -1,0 +1,117 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Backend, DB, EstadoPin, Resultado, Tabla } from '../types'
+import { backendLocal } from './local'
+
+/**
+ * ÚNICO punto de contacto con Supabase. El resto de la web usa `backend` sin saber qué hay detrás.
+ *   - Con VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env  -> Supabase, sincronizado para todo el equipo.
+ *   - Sin ellas                                              -> localStorage con datos de ejemplo.
+ */
+const URL_SUPABASE = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
+const CLAVE_PUBLICA = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+
+/** Aviso si el .env está a medias, para no caer en modo local sin que nadie se entere. */
+export const errorConfig: string | null =
+  !URL_SUPABASE !== !CLAVE_PUBLICA
+    ? 'Falta una de las dos claves de Supabase. Revisa VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.'
+    : URL_SUPABASE && !/^https?:\/\/[^/]+\/?$/.test(URL_SUPABASE)
+      ? 'VITE_SUPABASE_URL no parece correcta. Tiene que ser como https://tuproyecto.supabase.co'
+      : CLAVE_PUBLICA.startsWith('sb_secret_')
+        ? 'Has pegado la clave SECRETA de Supabase. Quítala de aquí, cámbiala en Supabase y usa la "Publishable key".'
+        : null
+
+function mensaje(e: { message: string; code?: string }): string {
+  if (/anonymous sign-ins are disabled/i.test(e.message))
+    return 'Falta activar "Allow anonymous sign-ins" en Supabase (Authentication > Sign In / Providers).'
+  if (/failed to fetch|network|load failed/i.test(e.message)) return 'No hay conexión con la base de datos. Revisa tu internet.'
+  if (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01')
+    return 'Faltan las tablas en Supabase. Ejecuta supabase/schema.sql en el SQL Editor.'
+  if (e.code === '23505') return 'Ya existe uno igual.'
+  if (e.code === '42501') return 'No tienes permiso para hacer eso. Prueba a salir y volver a entrar.'
+  if (/rate limit/i.test(e.message)) return 'Demasiadas entradas seguidas desde esta conexión. Espera un rato.'
+  return e.message
+}
+function comprueba<T>(r: { data: T; error: { message: string; code?: string } | null }): T {
+  if (r.error) throw new Error(mensaje(r.error))
+  return r.data
+}
+
+function crearBackend(sb: SupabaseClient): Backend {
+  return {
+    modo: 'supabase',
+
+    async entrar(nombre, clave) {
+      const { data } = await sb.auth.getSession()
+      if (!data.session) {
+        const r = await sb.auth.signInAnonymously()
+        if (r.error) throw new Error(mensaje(r.error))
+      }
+      return comprueba(await sb.rpc('entrar_equipo', { p_clave: clave, p_nombre: nombre })) as Resultado
+    },
+    async reanudar() {
+      const { data } = await sb.auth.getSession()
+      if (!data.session) return false
+      const r = await sb.rpc('soy_miembro')
+      // Si el usuario ya no existe en Supabase, la sesión guardada no sirve.
+      if (r.error && (r.status === 401 || r.status === 403)) {
+        await sb.auth.signOut({ scope: 'local' })
+        return false
+      }
+      return comprueba(r) as boolean
+    },
+    async salir() { await sb.auth.signOut({ scope: 'local' }) },
+
+    async cargar<T extends Tabla>(tabla: T) {
+      const PAGINA = 1000 // máximo de filas por petición en Supabase
+      const todo: unknown[] = []
+      for (let i = 0; ; i += PAGINA) {
+        const filas = comprueba(await sb.from(tabla).select('*').order('id').range(i, i + PAGINA - 1)) as unknown[]
+        todo.push(...filas)
+        if (filas.length < PAGINA) return todo as unknown as DB[T]
+      }
+    },
+    async insertar(tabla, filas) { comprueba(await sb.from(tabla).insert(filas as never)) },
+    async actualizar(tabla, id, cambios) {
+      const r = comprueba(await sb.from(tabla).update(cambios as never).eq('id', id).select('id')) as unknown[]
+      if (!r.length) throw new Error('Alguien lo ha borrado mientras lo editabas.')
+    },
+    async guardar(tabla, fila, unicas) {
+      // El id lo decide la base de datos: si ya existe la fila, conserva el suyo.
+      const { id: _id, ...resto } = fila as unknown as Record<string, unknown>
+      comprueba(await sb.from(tabla).upsert(resto as never, { onConflict: unicas.join(',') }))
+    },
+    async borrar(tabla, id) { comprueba(await sb.from(tabla).delete().eq('id', id)) },
+
+    async pinEstado(perfilId) { return comprueba(await sb.rpc('pin_estado', { p_perfil: perfilId })) as EstadoPin },
+    async pinUsar(perfilId, pin) {
+      return comprueba(await sb.rpc('pin_usar', { p_perfil: perfilId, p_pin: pin })) as Resultado
+    },
+    async pinCambiar(perfilId, pin) {
+      return comprueba(await sb.rpc('pin_cambiar', { p_perfil: perfilId, p_pin: pin })) as Resultado
+    },
+
+    suscribir(alCambiar) {
+      let conectado = false
+      const canal = sb
+        .channel('cambios-equipo')
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'cambios' }, (p) =>
+          alCambiar((p.new as { tabla: Tabla }).tabla))
+        .subscribe((estado) => {
+          conectado = estado === 'SUBSCRIBED'
+          if (conectado) alCambiar(null) // recupera lo que pasó mientras no había conexión
+        })
+      // Red de seguridad: al volver a la pestaña, y cada minuto si el tiempo real está caído.
+      const alVolver = () => { if (document.visibilityState === 'visible') alCambiar(null) }
+      document.addEventListener('visibilitychange', alVolver)
+      const reloj = setInterval(() => { if (!conectado) alVolver() }, 60_000)
+      return () => {
+        clearInterval(reloj)
+        document.removeEventListener('visibilitychange', alVolver)
+        void sb.removeChannel(canal)
+      }
+    },
+  }
+}
+
+export const backend: Backend =
+  URL_SUPABASE && CLAVE_PUBLICA && !errorConfig ? crearBackend(createClient(URL_SUPABASE, CLAVE_PUBLICA)) : backendLocal

@@ -1,0 +1,537 @@
+-- ============================================================================
+--  ER MELO DE CADIZ · Base de datos (Supabase / PostgreSQL)
+--  Cómo usarlo: Supabase > SQL Editor > New query > pega TODO este archivo,
+--  cambia ESCRIBE_AQUI_LA_CONTRASEÑA (está un poco más abajo) por la de tu equipo > Run.
+--  Cámbiala solo allí, en Supabase: este archivo está en un repositorio público.
+--  Se puede ejecutar más de una vez sin perder datos.
+--
+--  ANTES: activa "Allow anonymous sign-ins" en Authentication > Sign In / Providers.
+--  (Cada navegador recibe una identidad invisible; sin la contraseña del equipo
+--   esa identidad no puede leer ni escribir nada.)
+-- ============================================================================
+
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+-- ---------------------------------------------------------------------------
+-- 1. Zona privada: contraseña, miembros y PIN. La web NO puede leer este esquema.
+-- ---------------------------------------------------------------------------
+create schema if not exists privado;
+revoke all on schema privado from public;
+
+create table if not exists privado.config (
+  id         boolean primary key default true check (id),
+  clave_hash text not null
+);
+
+-- >>> CONTRASEÑA DEL EQUIPO: escríbela entre los $clave$, en lugar de ESCRIBE_AQUI_LA_CONTRASEÑA. <<<
+-- Solo se usa la primera vez. Al final del archivo se explica cómo cambiarla después.
+do $$
+declare
+  clave text := $clave$ESCRIBE_AQUI_LA_CONTRASEÑA$clave$;
+begin
+  if exists (select 1 from privado.config) then return; end if;
+  if trim(clave) = '' or clave like 'ESCRIBE_AQUI%' then
+    raise exception 'Falta escribir la contraseña del equipo. Está al principio de este archivo, entre los $clave$. Cámbiala y vuelve a pulsar Run.';
+  end if;
+  insert into privado.config (clave_hash) values (extensions.crypt(trim(clave), extensions.gen_salt('bf', 10)));
+end $$;
+
+create table if not exists privado.miembros (
+  uid    uuid primary key references auth.users (id) on delete cascade,
+  nombre text not null,
+  desde  timestamptz not null default now()
+);
+
+create table if not exists privado.intentos (
+  uid    uuid primary key references auth.users (id) on delete cascade,
+  fallos int not null default 0,
+  desde  timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- 2. Tablas de la web
+-- ---------------------------------------------------------------------------
+create table if not exists public.agentes (
+  id     uuid primary key default gen_random_uuid(),
+  nombre text not null unique,
+  rol    text not null check (rol in ('Duelista', 'Iniciador', 'Controlador', 'Centinela'))
+);
+
+create table if not exists public.mapas (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null unique,
+  en_rotacion boolean not null default false,
+  sitios      int not null default 2 check (sitios between 1 and 4),
+  descripcion text not null default ''
+);
+
+create table if not exists public.perfiles (
+  id             uuid primary key default gen_random_uuid(),
+  nombre         text not null check (length(trim(nombre)) between 1 and 40),
+  riot_id        text not null default '',
+  rol_principal  text not null check (rol_principal in ('Duelista', 'Iniciador', 'Controlador', 'Centinela')),
+  rol_secundario text check (rol_secundario in ('Duelista', 'Iniciador', 'Controlador', 'Centinela')),
+  agentes        text[] not null default '{}',
+  creado         timestamptz not null default now()
+);
+create unique index if not exists perfiles_nombre_unico on public.perfiles (lower(trim(nombre)));
+
+create table if not exists public.diario (
+  id        uuid primary key default gen_random_uuid(),
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  fecha     date not null default current_date,
+  titulo    text not null,
+  texto     text not null default '',
+  animo     int not null default 3 check (animo between 1 and 5),
+  publica   boolean not null default false,
+  creado    timestamptz not null default now()
+);
+
+create table if not exists public.vods (
+  id         uuid primary key default gen_random_uuid(),
+  titulo     text not null,
+  url        text not null check (url ~* '^https?://'),
+  mapa_id    uuid references public.mapas (id) on delete set null,
+  jugadores  uuid[] not null default '{}',
+  tipo_error text,
+  notas      text not null default '',
+  perfil_id  uuid references public.perfiles (id) on delete set null,
+  creado     timestamptz not null default now()
+);
+
+create table if not exists public.fallos (
+  id          uuid primary key default gen_random_uuid(),
+  perfil_id   uuid not null references public.perfiles (id) on delete cascade,
+  fecha       date not null default current_date,
+  categoria   text not null check (categoria in ('Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad')),
+  descripcion text not null,
+  rutina      text not null default '',
+  estado      text not null default 'En progreso' check (estado in ('En progreso', 'Corregido')),
+  vod_id      uuid references public.vods (id) on delete set null,
+  creado      timestamptz not null default now()
+);
+
+create table if not exists public.reacciones (
+  id          uuid primary key default gen_random_uuid(),
+  objeto_tipo text not null check (objeto_tipo in ('diario', 'fallo', 'vod')),
+  objeto_id   uuid not null,
+  perfil_id   uuid not null references public.perfiles (id) on delete cascade,
+  tipo        text not null,
+  unique (objeto_tipo, objeto_id, perfil_id, tipo)
+);
+
+create table if not exists public.comentarios (
+  id          uuid primary key default gen_random_uuid(),
+  objeto_tipo text not null check (objeto_tipo in ('diario', 'fallo', 'vod')),
+  objeto_id   uuid not null,
+  perfil_id   uuid not null references public.perfiles (id) on delete cascade,
+  texto       text not null,
+  segundo     int check (segundo >= 0),
+  creado      timestamptz not null default now()
+);
+
+create table if not exists public.puntuaciones (
+  id         uuid primary key default gen_random_uuid(),
+  mapa_id    uuid not null references public.mapas (id) on delete cascade,
+  perfil_id  uuid not null references public.perfiles (id) on delete cascade,
+  nota       int not null check (nota between 1 and 10),
+  comentario text not null default '',
+  unique (mapa_id, perfil_id)
+);
+
+create table if not exists public.composiciones (
+  id      uuid primary key default gen_random_uuid(),
+  mapa_id uuid not null references public.mapas (id) on delete cascade,
+  nombre  text not null,
+  huecos  jsonb not null default '[]', -- [{ "agente": "Jett", "perfil_id": "…" }, …] (5)
+  notas   text not null default '',
+  creado  timestamptz not null default now()
+);
+
+create table if not exists public.tacticas (
+  id          uuid primary key default gen_random_uuid(),
+  mapa_id     uuid not null references public.mapas (id) on delete cascade,
+  lado        text not null check (lado in ('Ataque', 'Defensa')),
+  tipo        text not null check (tipo in ('Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco')),
+  titulo      text not null,
+  descripcion text not null default '',
+  claves      text not null default '',
+  creado      timestamptz not null default now()
+);
+
+create table if not exists public.dominadas (
+  id         uuid primary key default gen_random_uuid(),
+  tactica_id uuid not null references public.tacticas (id) on delete cascade,
+  perfil_id  uuid not null references public.perfiles (id) on delete cascade,
+  unique (tactica_id, perfil_id)
+);
+
+create table if not exists public.disponibilidad (
+  id        uuid primary key default gen_random_uuid(),
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  semana    date not null,               -- lunes de esa semana
+  huecos    text[] not null default '{}', -- '0-Tarde' = lunes tarde … '6-Late' = domingo late
+  unique (perfil_id, semana)
+);
+
+create table if not exists public.eventos (
+  id      uuid primary key default gen_random_uuid(),
+  tipo    text not null check (tipo in ('Scrim', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs')),
+  titulo  text not null,
+  fecha   date not null,
+  hora    text not null check (hora ~ '^\d{2}:\d{2}$'),
+  mapa_id uuid references public.mapas (id) on delete set null,
+  foco    text not null default ''
+);
+
+create table if not exists public.asistencias (
+  id        uuid primary key default gen_random_uuid(),
+  evento_id uuid not null references public.eventos (id) on delete cascade,
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  estado    text not null check (estado in ('Voy', 'En duda', 'No puedo')),
+  unique (evento_id, perfil_id)
+);
+
+create table if not exists public.partidas (
+  id      uuid primary key default gen_random_uuid(),
+  fecha   date not null default current_date,
+  rival   text not null,
+  mapa_id uuid references public.mapas (id) on delete set null,
+  tipo    text not null check (tipo in ('Scrim', 'Ranked', 'Torneo', 'Amistoso')),
+  favor   int not null check (favor >= 0),
+  contra  int not null check (contra >= 0),
+  ot      boolean not null default false,
+  notas   text not null default '',
+  creado  timestamptz not null default now()
+);
+
+create table if not exists public.partida_stats (
+  id         uuid primary key default gen_random_uuid(),
+  partida_id uuid not null references public.partidas (id) on delete cascade,
+  perfil_id  uuid not null references public.perfiles (id) on delete cascade,
+  agente     text,
+  k          int not null default 0 check (k >= 0),
+  d          int not null default 0 check (d >= 0),
+  a          int not null default 0 check (a >= 0),
+  unique (partida_id, perfil_id)
+);
+
+create table if not exists public.mirillas (
+  id           uuid primary key default gen_random_uuid(),
+  perfil_id    uuid not null references public.perfiles (id) on delete cascade,
+  nombre       text not null,
+  codigo       text not null,
+  sensibilidad numeric check (sensibilidad > 0),
+  dpi          int check (dpi > 0),
+  notas        text not null default '',
+  creado       timestamptz not null default now()
+);
+
+-- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
+-- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
+create table if not exists public.cambios (
+  tabla text primary key,
+  n     bigint not null default 0
+);
+
+-- PIN personal que protege las entradas privadas del diario.
+create table if not exists privado.pines (
+  perfil_id uuid primary key references public.perfiles (id) on delete cascade,
+  pin_hash  text not null,
+  fallos    int not null default 0,
+  bloqueado_hasta timestamptz
+);
+create table if not exists privado.accesos_diario (
+  uid       uuid not null references auth.users (id) on delete cascade,
+  perfil_id uuid not null references public.perfiles (id) on delete cascade,
+  primary key (uid, perfil_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. Funciones
+-- ---------------------------------------------------------------------------
+create or replace function privado.es_miembro() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from privado.miembros m where m.uid = (select auth.uid()));
+$$;
+
+create or replace function privado.puede_ver_diario(p_perfil uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from privado.accesos_diario a
+                 where a.uid = (select auth.uid()) and a.perfil_id = p_perfil);
+$$;
+
+create or replace function public.soy_miembro() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select privado.es_miembro();
+$$;
+
+-- Entrada con la contraseña del equipo: se comprueba aquí, nunca en el navegador.
+create or replace function public.entrar_equipo(p_clave text, p_nombre text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  yo uuid := auth.uid();
+  t  privado.intentos;
+begin
+  if yo is null then
+    return jsonb_build_object('ok', false, 'mensaje', 'No hay sesión. Recarga la página y prueba otra vez.');
+  end if;
+
+  insert into privado.intentos (uid) values (yo) on conflict (uid) do nothing;
+  select * into t from privado.intentos where uid = yo for update;
+  if t.desde < now() - interval '10 minutes' then
+    update privado.intentos set fallos = 0, desde = now() where uid = yo;
+    t.fallos := 0;
+  end if;
+  if t.fallos >= 8 then
+    return jsonb_build_object('ok', false, 'mensaje', 'Demasiados intentos. Espera 10 minutos.');
+  end if;
+
+  if not exists (select 1 from privado.config c
+                 where c.clave_hash = extensions.crypt(coalesce(p_clave, ''), c.clave_hash)) then
+    update privado.intentos set fallos = fallos + 1 where uid = yo;
+    return jsonb_build_object('ok', false, 'mensaje', 'Esa no es la contraseña del equipo.');
+  end if;
+
+  delete from privado.intentos where uid = yo;
+  insert into privado.miembros (uid, nombre) values (yo, left(trim(p_nombre), 40))
+  on conflict (uid) do update set nombre = excluded.nombre;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pin_estado(p_perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not privado.es_miembro() then raise exception 'No autorizado'; end if;
+  return jsonb_build_object(
+    'tiene_pin', exists (select 1 from privado.pines where perfil_id = p_perfil),
+    'abierto', privado.puede_ver_diario(p_perfil));
+end $$;
+
+-- Si el perfil no tiene PIN lo crea; si lo tiene, lo comprueba y abre el diario en este dispositivo.
+create or replace function public.pin_usar(p_perfil uuid, p_pin text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  p privado.pines;
+begin
+  if not privado.es_miembro() then raise exception 'No autorizado'; end if;
+  if p_pin is null or p_pin !~ '^\d{6,12}$' then
+    return jsonb_build_object('ok', false, 'mensaje', 'El PIN tiene que ser de 6 a 12 números.');
+  end if;
+
+  insert into privado.pines (perfil_id, pin_hash)
+  values (p_perfil, extensions.crypt(p_pin, extensions.gen_salt('bf', 10)))
+  on conflict (perfil_id) do nothing;
+
+  select * into p from privado.pines where perfil_id = p_perfil for update;
+  if p.bloqueado_hasta > now() then
+    return jsonb_build_object('ok', false, 'mensaje', 'Demasiados intentos con este PIN. Prueba en 15 minutos.');
+  end if;
+  if p.pin_hash <> extensions.crypt(p_pin, p.pin_hash) then
+    update privado.pines
+       set fallos = case when p.fallos + 1 >= 5 then 0 else p.fallos + 1 end,
+           bloqueado_hasta = case when p.fallos + 1 >= 5 then now() + interval '15 minutes' end
+     where perfil_id = p_perfil;
+    return jsonb_build_object('ok', false, 'mensaje', 'Ese no es el PIN de este perfil.');
+  end if;
+
+  update privado.pines set fallos = 0, bloqueado_hasta = null where perfil_id = p_perfil;
+  insert into privado.accesos_diario (uid, perfil_id) values (auth.uid(), p_perfil) on conflict do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Cambiar el PIN: solo desde un dispositivo ya abierto. Cierra los demás dispositivos.
+create or replace function public.pin_cambiar(p_perfil uuid, p_pin text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if not privado.es_miembro() or not privado.puede_ver_diario(p_perfil) then
+    raise exception 'No autorizado';
+  end if;
+  if p_pin is null or p_pin !~ '^\d{6,12}$' then
+    return jsonb_build_object('ok', false, 'mensaje', 'El PIN tiene que ser de 6 a 12 números.');
+  end if;
+  update privado.pines
+     set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf', 10)), fallos = 0, bloqueado_hasta = null
+   where perfil_id = p_perfil;
+  delete from privado.accesos_diario where perfil_id = p_perfil and uid <> auth.uid();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Nadie puede cargarse el diario privado de otro borrando su perfil.
+create or replace function privado.proteger_perfil() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null
+     and exists (select 1 from public.diario d where d.perfil_id = old.id and not d.publica)
+     and not privado.puede_ver_diario(old.id) then
+    raise exception 'Este perfil tiene entradas privadas en su diario: solo puede borrarlo su dueño.';
+  end if;
+  return old;
+end $$;
+drop trigger if exists proteger_perfil on public.perfiles;
+create trigger proteger_perfil before delete on public.perfiles
+for each row execute function privado.proteger_perfil();
+
+-- Al borrar una entrada, un fallo o un VOD se van sus comentarios y reacciones.
+create or replace function privado.limpiar_social() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.comentarios where objeto_tipo = tg_argv[0] and objeto_id = old.id;
+  delete from public.reacciones  where objeto_tipo = tg_argv[0] and objeto_id = old.id;
+  return old;
+end $$;
+drop trigger if exists limpiar_social on public.diario;
+create trigger limpiar_social after delete on public.diario for each row execute function privado.limpiar_social('diario');
+drop trigger if exists limpiar_social on public.fallos;
+create trigger limpiar_social after delete on public.fallos for each row execute function privado.limpiar_social('fallo');
+drop trigger if exists limpiar_social on public.vods;
+create trigger limpiar_social after delete on public.vods for each row execute function privado.limpiar_social('vod');
+
+create or replace function privado.avisar_cambio() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.cambios set n = n + 1 where tabla = tg_table_name;
+  return null;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 4. Permisos (Row Level Security)
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  t text;
+  tablas text[] := array[
+    'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
+    'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
+    'partida_stats','mirillas'];
+begin
+  foreach t in array tablas loop
+    insert into public.cambios (tabla) values (t) on conflict do nothing;
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    execute format('drop trigger if exists avisar_cambio on public.%I', t);
+    execute format('create trigger avisar_cambio after insert or update or delete on public.%I
+                    for each statement execute function privado.avisar_cambio()', t);
+    execute format('drop policy if exists equipo on public.%I', t);
+    -- Todo el equipo puede ver, crear, editar y borrar. Tres tablas llevan reglas propias más abajo.
+    if t not in ('diario', 'comentarios', 'reacciones') then
+      execute format('create policy equipo on public.%I for all to authenticated
+                      using ((select privado.es_miembro())) with check ((select privado.es_miembro()))', t);
+    end if;
+  end loop;
+end $$;
+
+-- Diario: lo público, para el equipo. Lo privado, solo con el PIN de su autor.
+create policy equipo on public.diario for all to authenticated
+  using      ((select privado.es_miembro()) and (publica or privado.puede_ver_diario(perfil_id)))
+  with check ((select privado.es_miembro()) and (publica or privado.puede_ver_diario(perfil_id)));
+
+-- Comentarios y reacciones de una entrada privada: igual de privados que la entrada.
+create policy equipo on public.comentarios for all to authenticated
+  using ((select privado.es_miembro())
+         and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)))
+  with check ((select privado.es_miembro())
+         and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)));
+create policy equipo on public.reacciones for all to authenticated
+  using ((select privado.es_miembro())
+         and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)))
+  with check ((select privado.es_miembro())
+         and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)));
+
+alter table public.cambios enable row level security;
+revoke all on public.cambios from anon, authenticated;
+grant select on public.cambios to authenticated;
+drop policy if exists leer on public.cambios;
+create policy leer on public.cambios for select to authenticated using ((select privado.es_miembro()));
+
+revoke all on all tables in schema privado from public, anon, authenticated;
+revoke execute on all functions in schema privado from public, anon, authenticated;
+grant usage on schema privado to authenticated;
+grant execute on function privado.es_miembro(), privado.puede_ver_diario(uuid) to authenticated;
+
+revoke execute on function public.soy_miembro(), public.entrar_equipo(text, text), public.pin_estado(uuid),
+  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text) from public, anon;
+grant execute on function public.soy_miembro(), public.entrar_equipo(text, text), public.pin_estado(uuid),
+  public.pin_usar(uuid, text), public.pin_cambiar(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. Tiempo real
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'cambios') then
+    alter publication supabase_realtime add table public.cambios;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 6. Datos de partida: 30 agentes y 13 mapas (parche 13.11, diciembre de 2026)
+-- ---------------------------------------------------------------------------
+insert into public.agentes (nombre, rol) values
+  ('Hush', 'Duelista'),
+  ('Iso', 'Duelista'),
+  ('Jett', 'Duelista'),
+  ('Neon', 'Duelista'),
+  ('Phoenix', 'Duelista'),
+  ('Raze', 'Duelista'),
+  ('Reyna', 'Duelista'),
+  ('Waylay', 'Duelista'),
+  ('Yoru', 'Duelista'),
+  ('Breach', 'Iniciador'),
+  ('Fade', 'Iniciador'),
+  ('Gekko', 'Iniciador'),
+  ('KAY/O', 'Iniciador'),
+  ('Skye', 'Iniciador'),
+  ('Sova', 'Iniciador'),
+  ('Tejo', 'Iniciador'),
+  ('Astra', 'Controlador'),
+  ('Brimstone', 'Controlador'),
+  ('Clove', 'Controlador'),
+  ('Harbor', 'Controlador'),
+  ('Miks', 'Controlador'),
+  ('Omen', 'Controlador'),
+  ('Viper', 'Controlador'),
+  ('Chamber', 'Centinela'),
+  ('Cypher', 'Centinela'),
+  ('Deadlock', 'Centinela'),
+  ('Killjoy', 'Centinela'),
+  ('Sage', 'Centinela'),
+  ('Veto', 'Centinela'),
+  ('Vyse', 'Centinela')
+on conflict (nombre) do nothing;
+
+insert into public.mapas (nombre, en_rotacion, sitios, descripcion) values
+  ('Abyss', true, 2, 'Sin muros exteriores: un mal salto y te caes al vacío.'),
+  ('Bind', true, 2, 'Sin medio y con dos teletransportadores de un solo sentido.'),
+  ('Corrode', true, 2, 'Fortaleza de sal con tres líneas y sin mecánicas raras.'),
+  ('Haven', true, 3, 'Tres sites: la defensa va estirada y las rotaciones mandan.'),
+  ('Lotus', true, 3, 'Tres sites, puertas giratorias y una pared que se rompe.'),
+  ('Summit', true, 2, 'Tres muros que caen al disparar su interruptor, en A, medio y B.'),
+  ('Sunset', true, 2, 'Tres líneas; el control de medio y Market decide B.'),
+  ('Ascent', false, 2, 'Medio abierto y puertas que se cierran en los dos sites.'),
+  ('Breeze', false, 2, 'Sites anchos y líneas de tiro muy largas.'),
+  ('Fracture', false, 2, 'El ataque entra por los dos lados y la defensa sale del centro.'),
+  ('Icebox', false, 2, 'Contenedores, cuerdas y mucha pelea en vertical.'),
+  ('Pearl', false, 2, 'Bajo el agua: medio estrecho y dos líneas largas.'),
+  ('Split', false, 2, 'Cuerdas, pasillos estrechos y pelea por los Rafters.')
+on conflict (nombre) do nothing;
+
+-- La API se entera de las tablas nuevas al momento.
+notify pgrst, 'reload schema';
+
+-- ============================================================================
+--  CHULETA PARA EL ADMIN (ejecuta solo lo que necesites, sin los guiones)
+-- ============================================================================
+-- Cambiar la contraseña del equipo y obligar a todos a entrar otra vez:
+--   update privado.config set clave_hash = extensions.crypt('NUEVA_CLAVE', extensions.gen_salt('bf', 10));
+--   delete from privado.miembros;
+--
+-- Alguien ha olvidado su PIN del diario (después, que cree uno nuevo cuanto antes):
+--   delete from privado.accesos_diario where perfil_id = (select id from public.perfiles where nombre = 'NOMBRE');
+--   delete from privado.pines          where perfil_id = (select id from public.perfiles where nombre = 'NOMBRE');

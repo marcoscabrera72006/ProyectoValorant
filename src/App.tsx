@@ -1,0 +1,59 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { Marca } from './components/Logo'
+import { Avisos } from './components/ui'
+import { useStore } from './lib/store'
+import { errorConfig } from './lib/supabase'
+import Entrada, { QuienEres } from './pages/Entrada'
+import Inicio from './pages/Inicio'
+import Equipo from './pages/Equipo'
+import Diario from './pages/Diario'
+import Entrenamiento from './pages/Entrenamiento'
+import Mapas from './pages/Mapas'
+import MapaDetalle from './pages/MapaDetalle'
+import Calendario from './pages/Calendario'
+import Vods from './pages/Vods'
+import Partidas from './pages/Partidas'
+import Mirillas from './pages/Mirillas'
+import Sorteo from './pages/Sorteo'
+
+function Aparte({ titulo, texto, boton }: { titulo: string; texto: string; boton?: () => void }) {
+  return (
+    <main className="mx-auto grid min-h-dvh max-w-lg content-center justify-items-start gap-5 p-6">
+      <Marca />
+      <h1 className="text-4xl">{titulo}</h1>
+      <p className="text-gris">{texto}</p>
+      {boton && <button className="btn-rojo" onClick={boton}>Reintentar</button>}
+    </main>
+  )
+}
+
+export default function App() {
+  const { fase, error, yo, reintentar } = useStore()
+  if (errorConfig) return <Aparte titulo="Falta un paso en la configuración" texto={errorConfig} />
+  if (fase === 'cargando') return <main className="grid min-h-dvh place-items-center" aria-busy><Marca alto={48} /></main>
+  if (fase === 'error') return <Aparte titulo="No se han podido cargar los datos" texto={error} boton={reintentar} />
+  return (
+    <>
+      {fase === 'fuera' ? <Entrada /> : !yo ? <QuienEres /> : (
+        <Layout>
+          <Routes>
+            <Route path="/" element={<Inicio />} />
+            <Route path="/equipo" element={<Equipo />} />
+            <Route path="/diario" element={<Diario />} />
+            <Route path="/entrenamiento" element={<Entrenamiento />} />
+            <Route path="/mapas" element={<Mapas />} />
+            <Route path="/mapas/:id" element={<MapaDetalle />} />
+            <Route path="/calendario" element={<Calendario />} />
+            <Route path="/vods" element={<Vods />} />
+            <Route path="/partidas" element={<Partidas />} />
+            <Route path="/mirillas" element={<Mirillas />} />
+            <Route path="/sorteo" element={<Sorteo />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Layout>
+      )}
+      <Avisos />
+    </>
+  )
+}

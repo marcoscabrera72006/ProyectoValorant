@@ -1,0 +1,204 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Crosshair, Eye, Shield, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
+import type { Perfil, Rol } from '../types'
+import { useStore } from '../lib/store'
+
+export const ICONO_ROL: Record<Rol, LucideIcon> = { Duelista: Crosshair, Iniciador: Eye, Controlador: Wind, Centinela: Shield }
+
+export function Rolito({ rol }: { rol: Rol }) {
+  const I = ICONO_ROL[rol]
+  return <span className="inline-flex items-center gap-1.5"><I size={15} className="text-gris" aria-hidden />{rol}</span>
+}
+
+export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div>
+        <h1 className="text-5xl">{titulo}</h1>
+        {texto && <p className="max-w-[65ch] text-gris">{texto}</p>}
+      </div>
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    </header>
+  )
+}
+
+export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  useEffect(() => {
+    const d = ref.current!
+    if (!d.open) d.showModal()
+    return () => d.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={(e) => { e.preventDefault(); cerrar() }}
+      className="max-h-[92dvh] w-[min(40rem,calc(100vw-1.5rem))] overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-black/70 sm:p-7"
+    >
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <h2 id={id} className="text-3xl">{titulo}</h2>
+        <button type="button" className="btn-icono -mr-2 -mt-2" onClick={cerrar} aria-label="Cerrar"><X size={20} /></button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+/** Formulario dentro de un modal: evita el doble envío y solo se cierra si se ha guardado. */
+export function Formulario({ guardar, cerrar, boton, children }: {
+  guardar: () => Promise<boolean>; cerrar: () => void; boton: string; children: ReactNode
+}) {
+  const [ocupado, setOcupado] = useState(false)
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (ocupado) return
+        setOcupado(true)
+        const ok = await guardar()
+        setOcupado(false)
+        if (ok) cerrar()
+      }}
+    >
+      {children}
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" className="btn-gris" onClick={cerrar}>Cancelar</button>
+        <button className="btn-rojo" disabled={ocupado}>{boton}</button>
+      </div>
+    </form>
+  )
+}
+
+export function Campo({ nombre, ayuda, children }: { nombre: string; ayuda?: string; children: ReactNode }) {
+  return (
+    <label className="grid content-start gap-1.5 text-sm font-medium">
+      {nombre}
+      {children}
+      {ayuda && <span className="font-normal text-gris">{ayuda}</span>}
+    </label>
+  )
+}
+
+export function Elegir<T extends string>({ valor, opciones, cambiar, vacio, ...resto }: {
+  valor: T | ''; opciones: readonly (T | { v: T; t: string })[]; cambiar: (v: T) => void; vacio?: string; 'aria-label'?: string; required?: boolean
+}) {
+  return (
+    <select className="campo" value={valor} onChange={(e) => cambiar(e.target.value as T)} {...resto}>
+      {vacio !== undefined && <option value="">{vacio}</option>}
+      {opciones.map((o) => {
+        const { v, t } = typeof o === 'string' ? { v: o, t: o as string } : o
+        return <option key={v} value={v}>{t}</option>
+      })}
+    </select>
+  )
+}
+
+export function Pestanas<T extends string>({ valor, opciones, cambiar, nombre }: {
+  valor: T; opciones: readonly (T | { v: T; t: string })[]; cambiar: (v: T) => void; nombre: string
+}) {
+  return (
+    <div role="group" aria-label={nombre} className="flex w-fit max-w-full overflow-x-auto bg-carta p-1">
+      {opciones.map((o) => {
+        const { v, t } = typeof o === 'string' ? { v: o, t: o as string } : o
+        return (
+          <button key={v} type="button" aria-pressed={v === valor} onClick={() => cambiar(v)}
+            className={`min-h-9 px-3.5 text-sm font-medium whitespace-nowrap ${v === valor ? 'bg-hueso text-fondo' : 'text-gris hover:text-hueso'}`}>
+            {t}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Interruptor({ activo, cambiar, children }: { activo: boolean; cambiar: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={activo} onClick={() => cambiar(!activo)}
+      className="inline-flex min-h-10 items-center gap-2.5 text-left text-sm font-medium">
+      <span className={`relative h-6 w-11 shrink-0 transition-colors ${activo ? 'bg-verde' : 'bg-linea'}`}>
+        <span className={`absolute top-1 left-1 size-4 bg-fondo transition-transform ${activo ? 'translate-x-5' : ''}`} />
+      </span>
+      {children}
+    </button>
+  )
+}
+
+/** Borrar en dos toques, sin ventanas emergentes. */
+export function Borrar({ que, alBorrar }: { que: string; alBorrar: () => unknown }) {
+  const [seguro, setSeguro] = useState(false)
+  useEffect(() => {
+    if (!seguro) return
+    const t = setTimeout(() => setSeguro(false), 4000)
+    return () => clearTimeout(t)
+  }, [seguro])
+  return seguro ? (
+    <button type="button" className="btn min-h-10 bg-rojo px-3 text-fondo" onClick={() => alBorrar()}>¿Borrar?</button>
+  ) : (
+    <button type="button" className="btn-icono" aria-label={`Borrar ${que}`} title={`Borrar ${que}`} onClick={() => setSeguro(true)}>
+      <Trash2 size={17} />
+    </button>
+  )
+}
+
+export function Vacio({ children, accion }: { children: ReactNode; accion?: ReactNode }) {
+  return (
+    <div className="grid justify-items-start gap-4 border border-dashed border-linea p-6 text-gris">
+      <p className="max-w-[60ch]">{children}</p>
+      {accion}
+    </div>
+  )
+}
+
+export function Avatar({ perfil, grande }: { perfil: Perfil | undefined; grande?: boolean }) {
+  return (
+    <span aria-hidden className={`corte inline-grid shrink-0 place-items-center bg-alza pt-1 font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}>
+      {perfil?.nombre.slice(0, 2) ?? '?'}
+    </span>
+  )
+}
+
+export function ElegirJugadores({ valor, cambiar }: { valor: string[]; cambiar: (v: string[]) => void }) {
+  const { db } = useStore()
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {db.perfiles.map((p) => {
+        const si = valor.includes(p.id)
+        return (
+          <button key={p.id} type="button" aria-pressed={si}
+            onClick={() => cambiar(si ? valor.filter((x) => x !== p.id) : [...valor, p.id])}
+            className={`min-h-9 px-3 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
+            {p.nombre}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Avisos() {
+  const { avisos } = useStore()
+  // Como "popover" para que se vea también por encima de los modales.
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d?.showPopover) return
+    if (d.matches(':popover-open')) d.hidePopover()
+    if (avisos.length) d.showPopover()
+  }, [avisos])
+  return (
+    <div ref={ref} popover="manual" role="status" aria-live="polite"
+      className="fixed inset-auto right-4 bottom-20 left-4 m-0 bg-transparent p-0 text-hueso sm:left-auto sm:w-96 lg:bottom-4">
+      <div className="grid gap-2">
+        {avisos.map((a) => (
+          <p key={a.id} className={`border-l-4 bg-alza px-4 py-3 text-sm ${a.malo ? 'border-rojo' : 'border-verde'}`}>{a.texto}</p>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export const cuentaNombres = (ids: string[], perfiles: Perfil[]) =>
+  ids.map((id) => perfiles.find((p) => p.id === id)?.nombre).filter(Boolean).join(', ')

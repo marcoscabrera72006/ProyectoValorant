@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import type { Perfil, Rol } from '../types'
+import { useStore } from '../lib/store'
+import { ROLES } from '../data/juego'
+import { buscaPerfil, uid } from '../lib/util'
+import { Campo, Elegir, Formulario, Rolito } from './ui'
+
+export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
+  perfil?: Perfil; nombreInicial?: string; cerrar: () => void; alGuardar?: (id: string) => void
+}) {
+  const { db, crear, editar, avisar } = useStore()
+  const [nombre, setNombre] = useState(perfil?.nombre ?? nombreInicial)
+  const [riot, setRiot] = useState(perfil?.riot_id ?? '')
+  const [rol, setRol] = useState<Rol>(perfil?.rol_principal ?? 'Duelista')
+  const [rol2, setRol2] = useState<Rol | ''>(perfil?.rol_secundario ?? '')
+  const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
+
+  const guardar = async () => {
+    const n = nombre.trim()
+    const otro = buscaPerfil(db.perfiles, n)
+    if (!n) { avisar('Ponle un nombre al perfil.', true); return false }
+    if (otro && otro.id !== perfil?.id) { avisar(`Ya hay un perfil que se llama ${otro.nombre}.`, true); return false }
+    if (riot.trim() && !/^.{3,16}#[\p{L}\p{N}]{3,5}$/u.test(riot.trim())) {
+      avisar('El Riot ID va como Nombre#TAG, por ejemplo Levante#CADIZ.', true)
+      return false
+    }
+    const datos = { nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes }
+    const id = perfil?.id ?? uid()
+    const ok = perfil ? await editar('perfiles', id, datos)
+      : await crear('perfiles', { id, ...datos, creado: new Date().toISOString() })
+    if (ok) { avisar('Perfil guardado'); alGuardar?.(id) }
+    return ok
+  }
+
+  return (
+    <Formulario guardar={guardar} cerrar={cerrar} boton="Guardar perfil">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo nombre="Nombre o apodo"><input className="campo" required maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Campo>
+        <Campo nombre="Riot ID"><input className="campo" value={riot} onChange={(e) => setRiot(e.target.value)} placeholder="Nombre#TAG" /></Campo>
+        <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES} cambiar={setRol} /></Campo>
+        <Campo nombre="Rol secundario"><Elegir valor={rol2} opciones={ROLES.filter((r) => r !== rol)} cambiar={setRol2} vacio="Ninguno" /></Campo>
+      </div>
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 text-sm font-medium">Main Pool <span className="font-normal text-gris">({agentes.length} elegidos)</span></legend>
+        {ROLES.map((r) => (
+          <div key={r} className="grid gap-1.5">
+            <span className="text-sm text-gris"><Rolito rol={r} /></span>
+            <div className="flex flex-wrap gap-1.5">
+              {db.agentes.filter((a) => a.rol === r).sort((a, b) => a.nombre.localeCompare(b.nombre)).map((a) => {
+                const si = agentes.includes(a.nombre)
+                return (
+                  <button key={a.id} type="button" aria-pressed={si}
+                    onClick={() => setAgentes(si ? agentes.filter((x) => x !== a.nombre) : [...agentes, a.nombre])}
+                    className={`min-h-9 px-3 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>{a.nombre}</button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+    </Formulario>
+  )
+}

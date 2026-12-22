@@ -1,0 +1,133 @@
+import type { Backend, DB, Fila, Tabla } from '../types'
+import { ejemplo } from '../data/ejemplo'
+
+/**
+ * Modo local: guarda todo en localStorage, solo en este navegador.
+ * Imita las mismas reglas que la base de datos real para que la web se comporte igual.
+ */
+const DATOS = 'ermelo:datos'
+const PINES = 'ermelo:pines'
+const ABIERTOS = 'ermelo:abiertos'
+const DENTRO = 'ermelo:dentro'
+
+// Qué se borra (o se vacía) al borrar una fila, igual que las claves ajenas del SQL.
+const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
+  perfiles: [
+    ['diario', 'perfil_id', 'borrar'], ['fallos', 'perfil_id', 'borrar'], ['reacciones', 'perfil_id', 'borrar'],
+    ['comentarios', 'perfil_id', 'borrar'], ['puntuaciones', 'perfil_id', 'borrar'], ['dominadas', 'perfil_id', 'borrar'],
+    ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
+    ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['vods', 'perfil_id', 'vaciar'],
+  ],
+  mapas: [
+    ['puntuaciones', 'mapa_id', 'borrar'], ['composiciones', 'mapa_id', 'borrar'], ['tacticas', 'mapa_id', 'borrar'],
+    ['eventos', 'mapa_id', 'vaciar'], ['vods', 'mapa_id', 'vaciar'], ['partidas', 'mapa_id', 'vaciar'],
+  ],
+  tacticas: [['dominadas', 'tactica_id', 'borrar']],
+  eventos: [['asistencias', 'evento_id', 'borrar']],
+  partidas: [['partida_stats', 'partida_id', 'borrar']],
+  vods: [['fallos', 'vod_id', 'vaciar'], ['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
+  diario: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
+  fallos: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
+}
+
+type FilaSuelta = Record<string, unknown> & { id: string }
+type Datos = Record<Tabla, FilaSuelta[]>
+
+const lee = <T,>(k: string, defecto: T): T => {
+  try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return defecto }
+}
+const escribe = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v))
+
+function datos(): Datos {
+  const d = lee<Datos | null>(DATOS, null)
+  if (d?.perfiles) return d
+  const nuevo = ejemplo(true) as unknown as Datos
+  escribe(DATOS, nuevo)
+  return nuevo
+}
+
+function borrarEn(d: Datos, tabla: Tabla, id: string) {
+  d[tabla] = d[tabla].filter((f) => f.id !== id)
+  for (const [hija, col, accion] of HIJOS[tabla] ?? []) {
+    if (accion === 'vaciar') d[hija] = d[hija].map((f) => (f[col] === id ? { ...f, [col]: null } : f))
+    else for (const f of d[hija].filter((x) => x[col] === id)) borrarEn(d, hija, f.id)
+  }
+}
+
+const abiertos = () => lee<string[]>(ABIERTOS, [])
+
+export const backendLocal: Backend = {
+  modo: 'local',
+
+  // Aquí solo hay datos de este navegador: vale cualquier contraseña. La de verdad la comprueba Supabase.
+  async entrar() {
+    escribe(DENTRO, true)
+    return { ok: true }
+  },
+  async reanudar() { return lee(DENTRO, false) },
+  async salir() {
+    localStorage.removeItem(DENTRO)
+    localStorage.removeItem(ABIERTOS)
+  },
+
+  async cargar<T extends Tabla>(tabla: T) {
+    let filas = datos()[tabla] ?? []
+    if (tabla === 'diario') filas = filas.filter((f) => f.publica || abiertos().includes(f.perfil_id as string))
+    return filas as unknown as DB[T]
+  },
+  async insertar(tabla, filas) {
+    const d = datos()
+    d[tabla].push(...(filas as unknown as FilaSuelta[]))
+    escribe(DATOS, d)
+  },
+  async actualizar(tabla, id, cambios) {
+    const d = datos()
+    d[tabla] = d[tabla].map((f) => (f.id === id ? { ...f, ...cambios } : f))
+    escribe(DATOS, d)
+  },
+  async guardar<T extends Tabla>(tabla: T, fila: Fila<T>, unicas: string[]) {
+    const d = datos()
+    const nueva = fila as unknown as FilaSuelta
+    const vieja = d[tabla].find((f) => unicas.every((c) => f[c] === nueva[c]))
+    if (vieja) Object.assign(vieja, nueva, { id: vieja.id })
+    else d[tabla].push(nueva)
+    escribe(DATOS, d)
+  },
+  async borrar(tabla, id) {
+    const d = datos()
+    if (tabla === 'perfiles' && !abiertos().includes(id) && d.diario.some((e) => e.perfil_id === id && !e.publica))
+      throw new Error('Este perfil tiene entradas privadas en su diario: solo puede borrarlo su dueño.')
+    borrarEn(d, tabla, id)
+    escribe(DATOS, d)
+  },
+
+  async pinEstado(perfilId) {
+    return { tiene_pin: perfilId in lee<Record<string, string>>(PINES, {}), abierto: abiertos().includes(perfilId) }
+  },
+  async pinUsar(perfilId, pin) {
+    if (!/^\d{6,12}$/.test(pin)) return { ok: false, mensaje: 'El PIN tiene que ser de 6 a 12 números.' }
+    const pines = lee<Record<string, string>>(PINES, {})
+    if (perfilId in pines && pines[perfilId] !== pin) return { ok: false, mensaje: 'Ese no es el PIN de este perfil.' }
+    escribe(PINES, { ...pines, [perfilId]: pin })
+    escribe(ABIERTOS, [...new Set([...abiertos(), perfilId])])
+    return { ok: true }
+  },
+  async pinCambiar(perfilId, pin) {
+    if (!/^\d{6,12}$/.test(pin)) return { ok: false, mensaje: 'El PIN tiene que ser de 6 a 12 números.' }
+    escribe(PINES, { ...lee<Record<string, string>>(PINES, {}), [perfilId]: pin })
+    return { ok: true }
+  },
+
+  suscribir(alCambiar) {
+    // Sincroniza entre pestañas del mismo navegador.
+    const f = (e: StorageEvent) => { if (e.key === DATOS || e.key === null) alCambiar(null) }
+    window.addEventListener('storage', f)
+    return () => window.removeEventListener('storage', f)
+  },
+}
+
+/** Vuelve a los datos de ejemplo, o deja solo agentes y mapas para empezar de cero. */
+export function reiniciarLocal(conEjemplos: boolean) {
+  for (const k of [PINES, ABIERTOS, DENTRO, 'ermelo:yo']) localStorage.removeItem(k)
+  escribe(DATOS, ejemplo(conEjemplos))
+}

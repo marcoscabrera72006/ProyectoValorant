@@ -235,6 +235,21 @@ create table if not exists public.mirillas (
   creado       timestamptz not null default now()
 );
 
+-- Calentamiento de aim. Solo se guardan las partidas de 60 s: son las que cuentan para el ranking.
+create table if not exists public.puntuaciones_aim (
+  id           uuid primary key default gen_random_uuid(),
+  perfil_id    uuid not null references public.perfiles (id) on delete cascade,
+  modo         text not null check (modo in ('Gridshot', 'Microshot')),
+  puntos       int not null check (puntos >= 0),
+  precision    numeric not null check (precision between 0 and 100), -- en %
+  aciertos     int not null check (aciertos >= 0),
+  fallos       int not null check (fallos >= 0),
+  sensibilidad numeric not null check (sensibilidad > 0),
+  creado       timestamptz not null default now()
+);
+create index if not exists puntuaciones_aim_mejores
+  on public.puntuaciones_aim (perfil_id, modo, puntos desc, precision desc, creado);
+
 -- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
 -- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
 create table if not exists public.cambios (
@@ -419,7 +434,7 @@ declare
   tablas text[] := array[
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
-    'partida_stats','mirillas'];
+    'partida_stats','mirillas','puntuaciones_aim'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;
@@ -454,6 +469,15 @@ create policy equipo on public.reacciones for all to authenticated
          and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)))
   with check ((select privado.es_miembro())
          and (objeto_tipo <> 'diario' or exists (select 1 from public.diario d where d.id = objeto_id)));
+
+-- Ranking de aim: la mejor marca de cada jugador en cada modo. Se mira con los permisos de quien
+-- pregunta (security_invoker), así que sin la contraseña del equipo sale vacía.
+create or replace view public.mejores_aim with (security_invoker = true) as
+  select distinct on (perfil_id, modo) *
+  from public.puntuaciones_aim
+  order by perfil_id, modo, puntos desc, precision desc, creado;
+revoke all on public.mejores_aim from anon, authenticated;
+grant select on public.mejores_aim to authenticated;
 
 alter table public.cambios enable row level security;
 revoke all on public.cambios from anon, authenticated;

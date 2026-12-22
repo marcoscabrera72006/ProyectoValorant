@@ -23,6 +23,7 @@ Respeta la estructura existente para que los cambios de distintos agentes no se 
 - `src/lib/local.ts` — implementación de modo local (sin `.env`). Cualquier funcionalidad nueva de datos debe seguir funcionando en modo local sin romperse.
 - `src/lib/store.tsx` — estado global de la aplicación y persistencia.
 - `src/lib/clips.ts` y `src/lib/subidas.tsx` — preparación de los vídeos que se arrastran y cola de subidas. Los archivos van al almacén privado `clips` de Supabase (o a IndexedDB en modo local), siempre a través de `backend`.
+- `src/lib/aim.ts` — lógica pura del calentamiento de aim (cámara, sensibilidad, aciertos y puntos). `src/lib/partidaAim.ts` la conecta con el ratón, el reloj y el dibujo (`escenaAim.ts`, `raton.ts`, `sonido.ts`). El ranking se lee de la vista `mejores_aim`, no de la tabla entera, para no gastar el tráfico gratuito de Supabase.
 - `src/lib/calculos.ts` y `src/lib/util.ts` — lógica pura y utilidades (sin acoplar a la UI).
 - `src/types.ts` — tipos TypeScript compartidos del dominio.
 - `src/data/` — datos estáticos (`juego.ts`, `rutinas.ts`, `ejemplo.ts`).

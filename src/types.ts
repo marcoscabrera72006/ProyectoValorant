@@ -6,6 +6,7 @@ export type TipoEvento = 'Scrim' | 'Entrenamiento' | 'Ranked 5-stack' | 'Repaso 
 export type Asistencia = 'Voy' | 'En duda' | 'No puedo'
 export type TipoPartida = 'Scrim' | 'Ranked' | 'Torneo' | 'Amistoso'
 export type ObjetoSocial = 'diario' | 'fallo' | 'vod'
+export type ModoAim = 'Gridshot' | 'Microshot'
 
 export interface Agente { id: string; nombre: string; rol: Rol }
 export interface Mapa { id: string; nombre: string; en_rotacion: boolean; sitios: number; descripcion: string }
@@ -55,6 +56,11 @@ export interface Mirilla {
   id: string; perfil_id: string; nombre: string; codigo: string
   sensibilidad: number | null; dpi: number | null; notas: string; creado: string
 }
+/** Una partida de 60 s del calentamiento de aim. Las de 30 s no se guardan. `precision` va de 0 a 100. */
+export interface PuntuacionAim {
+  id: string; perfil_id: string; modo: ModoAim; puntos: number; precision: number
+  aciertos: number; fallos: number; sensibilidad: number; creado: string
+}
 
 export interface DB {
   agentes: Agente[]
@@ -75,6 +81,7 @@ export interface DB {
   partidas: Partida[]
   partida_stats: Stat[]
   mirillas: Mirilla[]
+  puntuaciones_aim: PuntuacionAim[]
 }
 export type Tabla = keyof DB
 export type Fila<T extends Tabla> = DB[T][number]
@@ -82,7 +89,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas',
+  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim',
 ]
 
 export interface Resultado { ok: boolean; mensaje?: string }
@@ -91,6 +98,8 @@ export interface EstadoPin { tiene_pin: boolean; abierto: boolean }
 /** Lo que cualquier origen de datos (Supabase o localStorage) tiene que saber hacer. */
 export interface Backend {
   modo: 'supabase' | 'local'
+  /** Tablas que esta versión de la web usa y que todavía no se han creado en la base de datos. */
+  pendientes: ReadonlySet<Tabla>
   entrar(nombre: string, clave: string): Promise<Resultado>
   reanudar(): Promise<boolean>
   salir(): Promise<void>

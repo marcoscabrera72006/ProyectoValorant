@@ -68,6 +68,15 @@ En **VODs y clips**, arrastra el vídeo a la página (o la carpeta donde guardas
 - El plan gratuito de Supabase da además 5 GB de descargas al mes (y otros 5 GB si salen de su caché). Un clip de 30 segundos visto por 7 personas gasta unos 90 MB. Si os pasáis, Supabase avisa por correo a quien administra el proyecto, y si se repite puede parar la web hasta el mes siguiente.
 - Usa Chrome o Edge actualizados. Si grabas en HEVC (H.265), tu navegador tiene que poder leerlo; en H.264 no hay problema.
 
+## Calentamiento de aim
+
+En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot, con un ranking del equipo para cada uno. Para pasar el enlace directo: la dirección de la web acabada en `#/entrenamiento?ver=aim`.
+
+- Pon la misma **sensibilidad** que en Valorant. Si la tienes guardada en Mirillas, se copia con un clic. El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
+- Úsalo en el ordenador, con **Chrome o Edge** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
+- Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
+
 ## Quién puede ver qué
 
 - **Sin la contraseña** no se lee ni se escribe nada. La comprueba la base de datos, no el navegador.
@@ -89,6 +98,7 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/supabase.ts`: único punto que habla con Supabase, y elige entre Supabase y modo local.
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
+- `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
 - `src/data/`: agentes, mapas, rutinas de entrenamiento y datos de ejemplo.
 - `src/pages/`: una página por sección. `src/index.css`: colores y tipografías.
 - `npm run build` comprueba los tipos y compila en `dist/`. `npm run demo` genera un único archivo HTML en `demo/`.

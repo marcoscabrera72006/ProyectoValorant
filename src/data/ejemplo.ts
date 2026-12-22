@@ -1,4 +1,4 @@
-import type { Asistencia, DB, Hueco, Rol } from '../types'
+import type { Asistencia, DB, Hueco, ModoAim, Rol } from '../types'
 import { hoy, lunesDe, sumaDias, uid } from '../lib/util'
 import { AGENTES, MAPAS, ROLES } from './juego'
 import { RUTINAS, textoRutina } from './rutinas'
@@ -10,7 +10,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     mapas: MAPAS.map((m) => ({ id: uid(), ...m })),
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
-    partida_stats: [], mirillas: [],
+    partida_stats: [], mirillas: [], puntuaciones_aim: [],
   }
   if (!conEjemplos) return db
 
@@ -147,5 +147,20 @@ export function ejemplo(conEjemplos: boolean): DB {
   mira(lev, 'La de Cryocells', '0;P;h;0;0l;4;0o;0;0a;1;0f;0;1b;0', 0.32, 800, 'Cruz pequeña y estática')
   mira(cal, 'La de Asuna', '0;P;o;1;0t;1;0l;2;0a;1;0f;0;1b;0', 0.25, 800, 'Muy finita, no tapa nada')
   mira(tor, 'La de MaKo', '0;s;1;P;c;1;o;1;f;0;0l;4;0a;1;0f;0;1b;0', 0.4, 400, 'Verde, se ve bien en todos los mapas')
+
+  // Partidas de aim. Los puntos salen de la misma cuenta que en el juego: ver `disparar` en lib/aim.ts.
+  const aim = (perfil_id: string, dias: number, modo: ModoAim, puntos: number, aciertos: number, fallos: number, sensibilidad: number) =>
+    db.puntuaciones_aim.push({
+      id: uid(), perfil_id, modo, puntos, precision: Math.round((1000 * aciertos) / (aciertos + fallos)) / 10, aciertos, fallos, sensibilidad, creado: hace(dias, '21:05'),
+    })
+  aim(lev, 1, 'Gridshot', 12375, 102, 9, 0.32)
+  aim(lev, 6, 'Gridshot', 10355, 95, 13, 0.32)
+  aim(pir, 2, 'Gridshot', 10895, 99, 13, 0.45)
+  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.4)
+  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.25)
+  aim(moj, 5, 'Gridshot', 7125, 71, 14, 0.5)
+  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.25)
+  aim(lev, 2, 'Microshot', 6900, 70, 15, 0.32)
+  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.4)
   return db
 }

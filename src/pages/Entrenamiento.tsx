@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Clapperboard, Pencil, Plus, RotateCcw } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CalentamientoAim } from '../components/CalentamientoAim'
 import { FormFallo } from '../components/FormFallo'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
@@ -17,13 +18,30 @@ export default function Entrenamiento() {
   const [form, setForm] = useState<Fallo | 'nuevo' | null>(null)
   const filtrados = db.fallos.filter((f) => (!quien || f.perfil_id === quien) && (!cat || f.categoria === cat))
   const lista = filtrados.filter((f) => f.estado === estado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
+  // En la dirección, para poder pasar el enlace directo al ranking: #/entrenamiento?ver=aim
+  const [params, setParams] = useSearchParams()
+  const seccion = params.get('ver') === 'aim' ? 'aim' : 'fallos'
+  const secciones = (
+    <div className="mb-6">
+      <Pestanas nombre="Sección" valor={seccion} cambiar={(v) => setParams(v === 'aim' ? { ver: 'aim' } : {}, { replace: true })}
+        opciones={[{ v: 'fallos', t: 'Fallos y rutinas' }, { v: 'aim', t: 'Calentamiento de Aim' }]} />
+    </div>
+  )
   const cuenta = (e: Fallo['estado']) => filtrados.filter((f) => f.estado === e).length
 
+  if (seccion === 'aim') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto="Un minuto de aim antes de jugar, con tu sensibilidad de Valorant." />
+      {secciones}
+      <CalentamientoAim />
+    </>
+  )
   return (
     <>
       <Cabecera titulo="Entrenamiento" texto="Apunta el fallo del día y sal con una rutina para corregirlo.">
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><Plus size={17} />Apuntar un fallo</button>
       </Cabecera>
+      {secciones}
       <div className="mb-6 flex flex-wrap gap-3">
         <Pestanas nombre="Estado" valor={estado} cambiar={setEstado}
           opciones={[{ v: 'En progreso', t: `En progreso (${cuenta('En progreso')})` }, { v: 'Corregido', t: `Corregido (${cuenta('Corregido')})` }]} />

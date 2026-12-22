@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react'
+
+export interface MediaAgente {
+  icono: string
+  retrato: string | null
+}
+
+export interface MediaMapa {
+  splash: string
+  tira: string | null
+  minimapa: string | null
+}
+
+export interface CatalogoValorant {
+  agentes: Record<string, MediaAgente>
+  mapas: Record<string, MediaMapa>
+}
+
+interface CacheValorant {
+  guardado: number
+  datos: CatalogoValorant
+}
+
+interface RespuestaApi<T> {
+  status: number
+  data?: T[]
+}
+
+interface AgenteApi {
+  displayName?: string
+  displayIcon?: string | null
+  bustPortrait?: string | null
+  fullPortrait?: string | null
+}
+
+interface MapaApi {
+  displayName?: string
+  splash?: string | null
+  listViewIcon?: string | null
+  displayIcon?: string | null
+}
+
+const CLAVE_CACHE = 'er-melo:valorant-api:v1'
+const TTL_MS = 24 * 60 * 60 * 1000
+const URL_AGENTES = 'https://valorant-api.com/v1/agents?isPlayableCharacter=true'
+const URL_MAPAS = 'https://valorant-api.com/v1/maps'
+
+const VACIO: CatalogoValorant = { agentes: {}, mapas: {} }
+
+let memoria: CatalogoValorant | null = null
+let peticionEnCurso: Promise<CatalogoValorant> | null = null
+
+/** Normaliza nombres de agentes y mapas (ej. "KAY/O" -> "kayo"). */
+export function claveValorant(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
+
+function leerCache(): CatalogoValorant | null {
+  try {
+    const crudo = localStorage.getItem(CLAVE_CACHE)
+    if (!crudo) return null
+    const parsed = JSON.parse(crudo) as CacheValorant
+    if (!parsed?.datos || Date.now() - parsed.guardado > TTL_MS) return null
+    return parsed.datos
+  } catch {
+    return null
+  }
+}
+
+function guardarCache(datos: CatalogoValorant): void {
+  try {
+    const payload: CacheValorant = { guardado: Date.now(), datos }
+    localStorage.setItem(CLAVE_CACHE, JSON.stringify(payload))
+  } catch {
+    // Si localStorage está lleno o bloqueado, seguimos con caché en memoria.
+  }
+}
+
+async function descargarCatalogo(): Promise<CatalogoValorant> {
+  const [resAgentes, resMapas] = await Promise.all([
+    fetch(URL_AGENTES).then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<AgenteApi>>) : null)),
+    fetch(URL_MAPAS).then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<MapaApi>>) : null)),
+  ])
+
+  const agentes: Record<string, MediaAgente> = {}
+  for (const a of resAgentes?.data ?? []) {
+    if (!a.displayName || !a.displayIcon) continue
+    agentes[claveValorant(a.displayName)] = {
+      icono: a.displayIcon,
+      retrato: a.bustPortrait ?? a.fullPortrait ?? null,
+    }
+  }
+
+  const mapas: Record<string, MediaMapa> = {}
+  for (const m of resMapas?.data ?? []) {
+    if (!m.displayName || !m.splash) continue
+    const clave = claveValorant(m.displayName)
+    // Prioriza entradas con minimapa si la API devuelve variantes duplicadas del mismo mapa.
+    if (mapas[clave] && !m.displayIcon) continue
+    mapas[clave] = {
+      splash: m.splash,
+      tira: m.listViewIcon ?? null,
+      minimapa: m.displayIcon ?? null,
+    }
+  }
+
+  const datos: CatalogoValorant = { agentes, mapas }
+  if (Object.keys(agentes).length || Object.keys(mapas).length) {
+    memoria = datos
+    guardarCache(datos)
+  }
+  return datos
+}
+
+export function obtenerCatalogoValorant(): Promise<CatalogoValorant> {
+  if (memoria) return Promise.resolve(memoria)
+  const enCache = leerCache()
+  if (enCache) {
+    memoria = enCache
+    return Promise.resolve(enCache)
+  }
+  if (!peticionEnCurso) {
+    peticionEnCurso = descargarCatalogo()
+      .catch(() => VACIO)
+      .finally(() => {
+        peticionEnCurso = null
+      })
+  }
+  return peticionEnCurso
+}
+
+export function useValorantMedia(): CatalogoValorant {
+  const [catalogo, setCatalogo] = useState<CatalogoValorant>(() => memoria ?? leerCache() ?? VACIO)
+
+  useEffect(() => {
+    if (memoria) return
+    let activo = true
+    void obtenerCatalogoValorant().then((datos) => {
+      if (activo && (Object.keys(datos.agentes).length || Object.keys(datos.mapas).length)) {
+        setCatalogo(datos)
+      }
+    })
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  return catalogo
+}

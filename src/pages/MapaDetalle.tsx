@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, Pencil, Plus, Star, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Check, Pencil, Plus, Star } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Balance, FormCompo } from '../components/FormCompo'
 import { FormMapa } from '../components/FormMapa'
-import { Avatar, Borrar, Campo, Elegir, Formulario, ICONO_ROL, Interruptor, Modal, Pestanas, Vacio, cuentaNombres } from '../components/ui'
-import { ROLES, TIPOS_TACTICA } from '../data/juego'
+import { FondoMapa, FotoAgente } from '../components/MediaValorant'
+import { Avatar, Borrar, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio, cuentaNombres } from '../components/ui'
+import { TIPOS_TACTICA } from '../data/juego'
 import { useStore } from '../lib/store'
 import { media, num, uid } from '../lib/util'
-import type { Composicion, Hueco, Lado, Mapa, Rol, Tactica, TipoTactica } from '../types'
+import type { Composicion, Lado, Mapa, Tactica, TipoTactica } from '../types'
 
 // ── Puntuaciones ────────────────────────────────────────────────────────────
 function Puntuaciones({ mapa }: { mapa: Mapa }) {
@@ -58,77 +60,6 @@ function Puntuaciones({ mapa }: { mapa: Mapa }) {
 }
 
 // ── Composiciones ───────────────────────────────────────────────────────────
-function Balance({ huecos }: { huecos: Hueco[] }) {
-  const { db } = useStore()
-  const roles = huecos.map((h) => db.agentes.find((a) => a.nombre === h.agente)?.rol).filter(Boolean) as Rol[]
-  const faltan = ROLES.filter((r) => !roles.includes(r))
-  return (
-    <div className="grid gap-1.5 text-sm">
-      <div className="flex flex-wrap gap-1.5">
-        {ROLES.map((r) => {
-          const n = roles.filter((x) => x === r).length
-          const I = ICONO_ROL[r]
-          return <span key={r} className={`ficha ${n ? '' : 'opacity-50'}`}><I size={14} aria-hidden />{r} {n}</span>
-        })}
-      </div>
-      {roles.length === 5 && (faltan.length
-        ? <p className="flex items-center gap-1.5 text-ambar"><TriangleAlert size={15} aria-hidden />Falta {faltan.join(' y ').toLowerCase()}</p>
-        : <p className="flex items-center gap-1.5 text-verde"><Check size={15} aria-hidden />Todos los roles cubiertos</p>)}
-    </div>
-  )
-}
-
-function FormCompo({ mapa, compo, cerrar }: { mapa: Mapa; compo?: Composicion; cerrar: () => void }) {
-  const { db, crear, editar, avisar } = useStore()
-  const [nombre, setNombre] = useState(compo?.nombre ?? '')
-  const [notas, setNotas] = useState(compo?.notas ?? '')
-  const [huecos, setHuecos] = useState<Hueco[]>(() => Array.from({ length: 5 }, (_, i) => compo?.huecos[i] ?? { agente: null, perfil_id: null }))
-  const pon = (i: number, h: Partial<Hueco>) => setHuecos(huecos.map((x, j) => (j === i ? { ...x, ...h } : x)))
-  return (
-    <Modal titulo={compo ? 'Editar composición' : `Nueva composición para ${mapa.nombre}`} cerrar={cerrar}>
-      <Formulario cerrar={cerrar} boton="Guardar composición" guardar={async () => {
-        if (huecos.some((h) => !h.agente)) { avisar('Elige los cinco agentes.', true); return false }
-        const datos = { nombre: nombre.trim(), notas: notas.trim(), huecos }
-        const ok = compo ? await editar('composiciones', compo.id, datos)
-          : await crear('composiciones', { id: uid(), mapa_id: mapa.id, creado: new Date().toISOString(), ...datos })
-        if (ok) avisar('Composición guardada')
-        return ok
-      }}>
-        <Campo nombre="Nombre"><input className="campo" required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Doble iniciador" /></Campo>
-        <div className="grid gap-2">
-          {huecos.map((h, i) => {
-            const jug = db.perfiles.find((p) => p.id === h.perfil_id)
-            const main = jug && h.agente && jug.agentes.includes(h.agente)
-            return (
-              <div key={i} className="grid grid-cols-2 gap-2">
-                <select className="campo" aria-label={`Agente ${i + 1}`} value={h.agente ?? ''} onChange={(e) => pon(i, { agente: e.target.value || null })}>
-                  <option value="">Agente {i + 1}</option>
-                  {ROLES.map((r) => (
-                    <optgroup key={r} label={r}>
-                      {db.agentes.filter((a) => a.rol === r && (a.nombre === h.agente || !huecos.some((x) => x.agente === a.nombre))).map((a) => <option key={a.id}>{a.nombre}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                <div>
-                  <select className="campo" aria-label={`Jugador ${i + 1}`} value={jug?.id ?? ''} onChange={(e) => pon(i, { perfil_id: e.target.value || null })}>
-                    <option value="">Sin asignar</option>
-                    {db.perfiles.filter((p) => p.id === h.perfil_id || !huecos.some((x) => x.perfil_id === p.id)).map((p) => (
-                      <option key={p.id} value={p.id}>{p.nombre}{h.agente && p.agentes.includes(h.agente) ? ' ★' : ''}</option>
-                    ))}
-                  </select>
-                  {jug && h.agente && <p className={`mt-1 text-xs ${main ? 'text-verde' : 'text-ambar'}`}>{main ? 'Está en su Main Pool' : 'Fuera de su Main Pool'}</p>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <Balance huecos={huecos} />
-        <Campo nombre="Notas"><textarea className="campo" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Quién ancla, quién entra…" /></Campo>
-      </Formulario>
-    </Modal>
-  )
-}
-
 function Composiciones({ mapa }: { mapa: Mapa }) {
   const { db, borrar } = useStore()
   const [form, setForm] = useState<Composicion | 'nueva' | null>(null)
@@ -153,8 +84,13 @@ function Composiciones({ mapa }: { mapa: Mapa }) {
               const main = !!jug && !!h.agente && jug.agentes.includes(h.agente)
               return (
                 <li key={i} className={`border-t-4 bg-alza p-3 ${!jug ? 'border-linea' : main ? 'border-verde' : 'border-ambar'}`}>
-                  <p className="font-titulo text-3xl leading-none font-semibold">{h.agente}</p>
-                  <p className="text-xs text-gris">{rol}</p>
+                  <div className="flex items-center gap-2.5">
+                    <FotoAgente nombre={h.agente} tamano="md" />
+                    <div className="min-w-0">
+                      <p className="truncate font-titulo text-3xl leading-none font-semibold">{h.agente}</p>
+                      <p className="text-xs text-gris">{rol}</p>
+                    </div>
+                  </div>
                   <p className="mt-2 font-semibold">{jug?.nombre ?? 'Sin asignar'}</p>
                   {jug && <p className={`flex items-center gap-1 text-xs ${main ? 'text-verde' : 'text-ambar'}`}>{main ? <><Star size={12} aria-hidden />Main Pool</> : 'Fuera de su pool'}</p>}
                 </li>
@@ -261,12 +197,13 @@ export default function MapaDetalle() {
   return (
     <>
       <Link to="/mapas" className="mb-4 inline-flex items-center gap-2 text-sm text-gris hover:text-hueso"><ArrowLeft size={16} aria-hidden />Todos los mapas</Link>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header className="relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden border-l-4 border-rojo bg-carta p-5 sm:p-6">
+        <FondoMapa nombre={mapa.nombre} intenso />
+        <div className="relative">
           <h1 className="text-7xl">{mapa.nombre}</h1>
           <p className="text-gris">{mapa.descripcion}</p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="relative flex items-center gap-1">
           <Interruptor activo={mapa.en_rotacion} cambiar={(en_rotacion) => void editar('mapas', mapa.id, { en_rotacion })}>En rotación</Interruptor>
           <button className="btn-icono ml-2" aria-label="Editar mapa" onClick={() => setEdita(true)}><Pencil size={17} /></button>
           <Borrar que="mapa con sus tácticas y composiciones" alBorrar={async () => { if (await borrar('mapas', mapa.id)) ir('/mapas') }} />

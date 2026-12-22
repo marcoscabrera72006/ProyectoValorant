@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FormMapa } from '../components/FormMapa'
+import { BannerMapa } from '../components/MediaValorant'
 import { Cabecera, Interruptor } from '../components/ui'
 import { useStore } from '../lib/store'
 import { media, num } from '../lib/util'
@@ -21,17 +22,19 @@ export default function Mapas() {
           const comps = db.composiciones.filter((c) => c.mapa_id === m.id).length
           const tacs = db.tacticas.filter((t) => t.mapa_id === m.id).length
           return (
-            <li key={m.id} className="flex flex-col bg-carta">
-              <Link to={`/mapas/${m.id}`} className="grid flex-1 content-start gap-2 p-5 hover:bg-alza">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="pt-1 font-titulo text-4xl leading-none font-semibold">{m.nombre}</span>
+            <li key={m.id} className="group flex flex-col overflow-hidden bg-carta">
+              <Link to={`/mapas/${m.id}`} className="flex flex-1 flex-col hover:bg-alza/40">
+                <BannerMapa nombre={m.nombre}>
+                  <span className="pt-1 font-titulo text-4xl leading-none font-semibold [text-shadow:0_2px_12px_var(--color-fondo)]">{m.nombre}</span>
                   <span className="text-right">
-                    <span className={`block pt-1 font-titulo text-4xl leading-none font-semibold ${med === null ? 'text-gris' : ''}`}>{med === null ? '–' : num(med)}</span>
+                    <span className={`block pt-1 font-titulo text-4xl leading-none font-semibold [text-shadow:0_2px_12px_var(--color-fondo)] ${med === null ? 'text-gris' : ''}`}>{med === null ? '–' : num(med)}</span>
                     <span className="text-xs text-gris">{med === null ? 'sin votos' : mia ? `la tuya: ${mia.nota}` : 'falta tu nota'}</span>
                   </span>
+                </BannerMapa>
+                <span className="grid flex-1 content-start gap-2 px-5 pt-3 pb-4">
+                  <span className="text-sm text-gris">{m.descripcion}</span>
+                  <span className="text-sm">{comps === 1 ? '1 composición' : `${comps} composiciones`} y {tacs === 1 ? '1 táctica' : `${tacs} tácticas`}</span>
                 </span>
-                <span className="text-sm text-gris">{m.descripcion}</span>
-                <span className="text-sm">{comps === 1 ? '1 composición' : `${comps} composiciones`} y {tacs === 1 ? '1 táctica' : `${tacs} tácticas`}</span>
               </Link>
               <div className="border-t border-linea px-5 py-1.5">
                 <Interruptor activo={m.en_rotacion} cambiar={(en_rotacion) => void editar('mapas', m.id, { en_rotacion })}>En rotación<span className="sr-only"> ({m.nombre})</span></Interruptor>

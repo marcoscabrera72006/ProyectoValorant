@@ -22,7 +22,7 @@ export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: 
   )
 }
 
-export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
+export function Modal({ titulo, cerrar, grande, children }: { titulo: string; cerrar: () => void; grande?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -35,7 +35,7 @@ export function Modal({ titulo, cerrar, children }: { titulo: string; cerrar: ()
       ref={ref}
       aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); cerrar() }}
-      className="max-h-[92dvh] w-[min(40rem,calc(100vw-1.5rem))] overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-black/70 sm:p-7"
+      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-black/70 sm:p-7`}
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <h2 id={id} className="text-3xl">{titulo}</h2>

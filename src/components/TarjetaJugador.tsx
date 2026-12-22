@@ -5,6 +5,7 @@ import { useStore } from '../lib/store'
 import { ajustaPico } from '../lib/rangos'
 import { backend } from '../lib/supabase'
 import { InsigniaRango } from './InsigniaRango'
+import { FotoAgente } from './MediaValorant'
 import { Avatar, Borrar, Rolito } from './ui'
 
 /** Solo aparece si hay una API de rangos conectada y el jugador tiene Riot ID. */
@@ -56,7 +57,7 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
           <RefrescarRango perfil={p} />
         </div>
       </div>
-      {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha">{a}</span>)}</div>
+      {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
         : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
     </li>
   )

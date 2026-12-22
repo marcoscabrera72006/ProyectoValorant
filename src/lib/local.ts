@@ -1,4 +1,4 @@
-import type { Backend, DB, Fila, Tabla } from '../types'
+import { TABLAS, type Backend, type DB, type Fila, type Tabla } from '../types'
 import { ejemplo } from '../data/ejemplo'
 
 /**
@@ -16,7 +16,8 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['diario', 'perfil_id', 'borrar'], ['fallos', 'perfil_id', 'borrar'], ['reacciones', 'perfil_id', 'borrar'],
     ['comentarios', 'perfil_id', 'borrar'], ['puntuaciones', 'perfil_id', 'borrar'], ['dominadas', 'perfil_id', 'borrar'],
     ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
-    ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['vods', 'perfil_id', 'vaciar'],
+    ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['puntuaciones_aim', 'perfil_id', 'borrar'],
+    ['vods', 'perfil_id', 'vaciar'],
   ],
   mapas: [
     ['puntuaciones', 'mapa_id', 'borrar'], ['composiciones', 'mapa_id', 'borrar'], ['tacticas', 'mapa_id', 'borrar'],
@@ -40,7 +41,8 @@ const escribe = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringif
 
 function datos(): Datos {
   const d = lee<Datos | null>(DATOS, null)
-  if (d?.perfiles) return d
+  // Los datos guardados con una versión anterior de la web no traen las tablas nuevas.
+  if (d?.perfiles) return { ...(Object.fromEntries(TABLAS.map((t) => [t, []])) as unknown as Datos), ...d }
   const nuevo = ejemplo(true) as unknown as Datos
   escribe(DATOS, nuevo)
   return nuevo
@@ -73,6 +75,7 @@ const abiertos = () => lee<string[]>(ABIERTOS, [])
 
 export const backendLocal: Backend = {
   modo: 'local',
+  pendientes: new Set(),
 
   // Aquí solo hay datos de este navegador: vale cualquier contraseña. La de verdad la comprueba Supabase.
   async entrar() {

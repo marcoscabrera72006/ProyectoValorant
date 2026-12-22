@@ -24,7 +24,7 @@ function mensaje(e: { message: string; code?: string }): string {
   if (/anonymous sign-ins are disabled/i.test(e.message))
     return 'Falta activar "Allow anonymous sign-ins" en Supabase (Authentication > Sign In / Providers).'
   if (/failed to fetch|network|load failed/i.test(e.message)) return 'No hay conexión con la base de datos. Revisa tu internet.'
-  if (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01')
+  if (e.code === 'PGRST202' || faltaTabla(e.code))
     return 'Faltan las tablas en Supabase. Ejecuta supabase/schema.sql en el SQL Editor.'
   if (e.code === '23505') return 'Ya existe uno igual.'
   if (e.code === '42501') return 'No tienes permiso para hacer eso. Prueba a salir y volver a entrar.'
@@ -36,12 +36,24 @@ function comprueba<T>(r: { data: T; error: { message: string; code?: string } | 
   return r.data
 }
 
+const faltaTabla = (codigo?: string) => codigo === 'PGRST205' || codigo === '42P01'
+
+// Tablas añadidas con la web ya en marcha. Si aún no se ha ejecutado su SQL, solo se queda
+// sin datos su sección: sin esto, no cargaría ninguna página.
+const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>(['puntuaciones_aim'])
+
+// La tabla crece con cada partida y se vuelve a pedir en cada cambio. Para el ranking basta la
+// mejor marca de cada jugador, así que se lee de una vista y no se gasta el tráfico gratuito.
+const VISTAS: Partial<Record<Tabla, string>> = { puntuaciones_aim: 'mejores_aim' }
+
 function crearBackend(sb: SupabaseClient): Backend {
   const clips = sb.storage.from('clips')
   // Con la misma dirección, el navegador aprovecha lo ya descargado y se gasta menos tráfico.
   const direcciones = new Map<string, string>()
+  const pendientes = new Set<Tabla>()
   return {
     modo: 'supabase',
+    pendientes,
 
     async entrar(nombre, clave) {
       const { data } = await sb.auth.getSession()
@@ -68,7 +80,13 @@ function crearBackend(sb: SupabaseClient): Backend {
       const PAGINA = 1000 // máximo de filas por petición en Supabase
       const todo: unknown[] = []
       for (let i = 0; ; i += PAGINA) {
-        const filas = comprueba(await sb.from(tabla).select('*').order('id').range(i, i + PAGINA - 1)) as unknown[]
+        const r = await sb.from(VISTAS[tabla] ?? tabla).select('*').order('id').range(i, i + PAGINA - 1)
+        if (PUEDEN_FALTAR.has(tabla) && faltaTabla(r.error?.code)) {
+          pendientes.add(tabla)
+          return [] as unknown as DB[T]
+        }
+        const filas = comprueba(r) as unknown[]
+        pendientes.delete(tabla)
         todo.push(...filas)
         if (filas.length < PAGINA) return todo as unknown as DB[T]
       }

@@ -1,4 +1,4 @@
-import type { DB, Evento, Mapa, Partida } from '../types'
+import type { DB, Evento, Mapa, ModoAim, Partida, Perfil, PuntuacionAim } from '../types'
 import { media } from './util'
 
 /** Eventos de hoy en adelante. Los de hoy se quitan tres horas después de empezar. */
@@ -45,3 +45,26 @@ export function estadisticas(db: DB, partidas: Partida[]) {
   return { total: balance(partidas), mapas, mejor: mapas.length > 1 ? mapas[0] : null, peor: mapas.length > 1 ? mapas.at(-1)! : null, jugadores }
 }
 
+/** Primero más puntos, luego más precisión y, si siguen empatados, quien lo hizo antes. */
+const compararAim = (a: PuntuacionAim, b: PuntuacionAim) =>
+  b.puntos - a.puntos || b.precision - a.precision || Date.parse(a.creado) - Date.parse(b.creado)
+
+/** La mejor marca de cada jugador en ese modo, de mayor a menor. */
+export function rankingAim(db: DB, modo: ModoAim): { perfil: Perfil; marca: PuntuacionAim }[] {
+  const marcas = db.puntuaciones_aim.filter((p) => p.modo === modo)
+  return db.perfiles
+    .flatMap((perfil) => {
+      const [marca] = marcas.filter((p) => p.perfil_id === perfil.id).sort(compararAim)
+      return marca ? [{ perfil, marca }] : []
+    })
+    .sort((a, b) => compararAim(a.marca, b.marca))
+}
+
+/** Qué récord bate `nueva` frente a las marcas anteriores. Igualar una marca no es batirla. */
+export function recordAim(anteriores: PuntuacionAim[], nueva: PuntuacionAim): 'equipo' | 'personal' | null {
+  const supera = (ps: PuntuacionAim[]) => ps.every((p) => nueva.puntos > p.puntos)
+  const delModo = anteriores.filter((p) => p.modo === nueva.modo)
+  if (nueva.puntos <= 0) return null
+  if (supera(delModo)) return 'equipo'
+  return supera(delModo.filter((p) => p.perfil_id === nueva.perfil_id)) ? 'personal' : null
+}

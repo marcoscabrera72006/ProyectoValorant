@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import type { Perfil, Rol } from '../types'
+import type { Perfil, Rango, Rol } from '../types'
 import { useStore } from '../lib/store'
-import { ROLES } from '../data/juego'
+import { RANGOS, ROLES } from '../data/juego'
+import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
 import { buscaPerfil, uid } from '../lib/util'
 import { FotoAgente } from './MediaValorant'
 import { Campo, Elegir, Formulario, Rolito } from './ui'
@@ -14,6 +15,10 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [riot, setRiot] = useState(perfil?.riot_id ?? '')
   const [rol, setRol] = useState<Rol>(perfil?.rol_principal ?? 'Duelista')
   const [rol2, setRol2] = useState<Rol | ''>(perfil?.rol_secundario ?? '')
+  const [rango, setRango] = useState<Rango | ''>(perfil?.rango ?? '')
+  const [rr, setRr] = useState(String(perfil?.rr ?? ''))
+  const [picoElegido, setPico] = useState<Rango | ''>(perfil?.rango_pico ?? '')
+  const pico = ajustaPico(picoElegido, rango)
   const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
 
   const guardar = async () => {
@@ -25,7 +30,10 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       avisar('El Riot ID va como Nombre#TAG, por ejemplo Levante#CADIZ.', true)
       return false
     }
-    const datos = { nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes }
+    const datos = {
+      nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes,
+      rango: rango || null, rr: rango && rr ? Number(rr) : null, rango_pico: pico || null,
+    }
     const id = perfil?.id ?? uid()
     const ok = perfil ? await editar('perfiles', id, datos)
       : await crear('perfiles', { id, ...datos, creado: new Date().toISOString() })
@@ -40,6 +48,14 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
         <Campo nombre="Riot ID"><input className="campo" value={riot} onChange={(e) => setRiot(e.target.value)} placeholder="Nombre#TAG" /></Campo>
         <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES} cambiar={setRol} /></Campo>
         <Campo nombre="Rol secundario"><Elegir valor={rol2} opciones={ROLES.filter((r) => r !== rol)} cambiar={setRol2} vacio="Ninguno" /></Campo>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Campo nombre="Rango competitivo"><Elegir valor={rango} opciones={RANGOS} cambiar={setRango} vacio="Sin clasificar" /></Campo>
+        <Campo nombre="RR (opcional)">
+          <input type="number" min={0} max={rango ? topeRR(rango) : undefined} className="campo disabled:opacity-50" disabled={!rango}
+            value={rango ? rr : ''} onChange={(e) => setRr(e.target.value)} placeholder={rango ? '45' : ''} />
+        </Campo>
+        <Campo nombre="Pico de rango (opcional)"><Elegir valor={pico} opciones={rangosDesde(rango)} cambiar={setPico} vacio="Sin indicar" /></Campo>
       </div>
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Main Pool <span className="font-normal text-gris">({agentes.length} elegidos)</span></legend>

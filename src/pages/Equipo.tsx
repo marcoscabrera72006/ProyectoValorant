@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Pencil, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { FormPerfil } from '../components/FormPerfil'
-import { FotoAgente } from '../components/MediaValorant'
-import { Avatar, Borrar, Cabecera, Campo, Elegir, Formulario, Modal, Rolito } from '../components/ui'
+import { TarjetaJugador } from '../components/TarjetaJugador'
+import { Cabecera, Campo, Elegir, Formulario, Modal } from '../components/ui'
 import { ROLES } from '../data/juego'
 import { useStore } from '../lib/store'
 import { normaliza, uid } from '../lib/util'
@@ -31,7 +31,7 @@ function NuevoAgente({ cerrar }: { cerrar: () => void }) {
 }
 
 export default function Equipo() {
-  const { db, yo, borrar } = useStore()
+  const { db } = useStore()
   const [form, setForm] = useState<Perfil | 'nuevo' | null>(null)
   const [agente, setAgente] = useState(false)
   return (
@@ -42,25 +42,7 @@ export default function Equipo() {
       </Cabecera>
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (
-          <li key={p.id} className="carta grid content-start gap-4">
-            <div className="flex items-start gap-3">
-              <Avatar perfil={p} grande />
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate pt-1 text-3xl">{p.nombre}</h2>
-                <p className="truncate text-sm text-gris">{p.riot_id || 'Sin Riot ID'}</p>
-              </div>
-              <div className="-mt-2 -mr-2 flex">
-                <button className="btn-icono" aria-label={`Editar a ${p.nombre}`} onClick={() => setForm(p)}><Pencil size={17} /></button>
-                {p.id !== yo!.id && <Borrar que={`a ${p.nombre}`} alBorrar={() => borrar('perfiles', p.id)} />}
-              </div>
-            </div>
-            <p className="flex flex-wrap gap-x-4">
-              <span className="font-semibold"><Rolito rol={p.rol_principal} /></span>
-              {p.rol_secundario && <span className="text-gris"><Rolito rol={p.rol_secundario} /></span>}
-            </p>
-            {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
-              : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
-          </li>
+          <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
         ))}
       </ul>
       {form && (

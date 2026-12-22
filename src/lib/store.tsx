@@ -28,6 +28,9 @@ interface Store {
 const Ctx = createContext<Store | null>(null)
 export const useStore = () => useContext(Ctx)!
 const VACIA = Object.fromEntries(TABLAS.map((t) => [t, []])) as unknown as DB
+// Lo que hay que volver a leer cuando cambia otra tabla: que se vea una entrada depende del
+// diario, y sus comentarios de ella; los días de aim se cuentan a partir de las partidas.
+const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim'] }
 const YO = 'ermelo:yo'
 const NOMBRE = 'ermelo:nombre'
 
@@ -86,8 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let reloj: ReturnType<typeof setTimeout>
     const quitar = backend.suscribir((tabla) => {
       for (const t of tabla ? [tabla] : TABLAS) sucias.current.add(t)
-      // Que se vea una entrada depende del diario, y sus comentarios de ella.
-      if (tabla === 'diario') { sucias.current.add('comentarios'); sucias.current.add('reacciones') }
+      if (tabla) ARRASTRA[tabla]?.forEach((t) => sucias.current.add(t))
       clearTimeout(reloj)
       reloj = setTimeout(() => void vaciarSucias(), 200)
     })
@@ -105,6 +107,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       avisar((e as Error).message, true)
     }
     enVuelo.current--
+    ARRASTRA[tabla]?.forEach((t) => sucias.current.add(t))
     if (conHijas) TABLAS.forEach((t) => sucias.current.add(t))
     await vaciarSucias()
     return ok

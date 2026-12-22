@@ -30,6 +30,18 @@
   --color-rango-ascendente: #58cc7d;
   --color-rango-inmortal: #f0708f;
   --color-rango-radiante: #fff0a8;
+  /* Rangos de entreno (data/niveles.ts): emblema y barra de progreso. */
+  --color-nivel-1: #b9c2c9;
+  --color-nivel-2: #f7b39b;
+  --color-nivel-3: #e0a33e;
+  --color-nivel-4: #a3d65c;
+  --color-nivel-5: #4fb8e8;
+  --color-nivel-6: #d884f0;
+  --color-nivel-7: #3fd0c9;
+  --color-nivel-8: var(--color-rojo);
+  /* Gráficas de entrenamiento. Comprobados para daltonismo sobre `carta`: no los cambies a ojo. */
+  --color-sesiones: #338ced;
+  --color-objetivos: #d28e05;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-titulo: 'Teko', 'Arial Narrow', sans-serif;
 }

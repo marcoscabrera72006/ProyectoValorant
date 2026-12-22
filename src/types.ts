@@ -7,6 +7,21 @@ export type Asistencia = 'Voy' | 'En duda' | 'No puedo'
 export type TipoPartida = 'Scrim' | 'Ranked' | 'Torneo' | 'Amistoso'
 export type ObjetoSocial = 'diario' | 'fallo' | 'vod'
 export type ModoAim = 'Gridshot' | 'Microshot'
+export type DireccionMetrica = 'mayor' | 'menor'
+export type AmbitoObjetivo = 'Ranked' | 'Scrim' | 'Ambos'
+export type ModoObjetivo = 'partidas' | 'media'
+export type MetricaObjetivo =
+  | 'hs'
+  | 'adr'
+  | 'acs'
+  | 'kast'
+  | 'apr'
+  | 'kd'
+  | 'fk'
+  | 'dpr'
+  | 'utilidad'
+  | 'muertes_utilidad'
+  | 'personalizada'
 export type Liga = 'Hierro' | 'Bronce' | 'Plata' | 'Oro' | 'Platino' | 'Diamante' | 'Ascendente' | 'Inmortal' | 'Radiante'
 /** "Oro 2". Radiante es el único sin divisiones. */
 export type Rango = `${Exclude<Liga, 'Radiante'>} ${1 | 2 | 3}` | 'Radiante'
@@ -15,9 +30,16 @@ export interface Agente { id: string; nombre: string; rol: Rol }
 export interface Mapa { id: string; nombre: string; en_rotacion: boolean; sitios: number; descripcion: string }
 /** Sin `rango` es "Sin clasificar". Todo es opcional: los perfiles creados antes no lo traen. */
 export interface RangoCompetitivo { rango?: Rango | null; rr?: number | null; rango_pico?: Rango | null }
+export type MarcoPerfil = 'ninguno' | 'oro' | 'rojo' | 'verde' | 'diamante'
+export interface CosmeticosPerfil {
+  titulo?: string | null
+  marco?: MarcoPerfil | null
+  chapas?: string[]
+  fondo_mapa?: string | null
+}
 export interface Perfil extends RangoCompetitivo {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
-  agentes: string[]; creado: string
+  agentes: string[]; cosmeticos?: CosmeticosPerfil | null; creado: string
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string
@@ -66,6 +88,43 @@ export interface PuntuacionAim {
   id: string; perfil_id: string; modo: ModoAim; puntos: number; precision: number
   aciertos: number; fallos: number; sensibilidad: number; creado: string
 }
+/** Un ejercicio medible dentro de una rutina personalizada del equipo. */
+export interface EjercicioRutina {
+  id: string; nombre: string; unidad: string; direccion: DireccionMetrica
+}
+/** Plantilla de rutina compartida creada por el equipo (se suma al catálogo base). */
+export interface RutinaEquipo {
+  id: string; nombre: string; categoria: Categoria; pasos: string; minutos: number | null
+  tiene_marca: boolean; unidad: string; direccion: DireccionMetrica
+  ejercicios?: EjercicioRutina[]
+  creado_por: string | null; creado: string
+}
+/** Registro de una sesión completada de rutina (de catálogo, de equipo o libre). */
+export interface SesionRutina {
+  id: string; perfil_id: string; rutina_id: string | null; nombre_rutina: string; fecha: string
+  minutos: number | null; marca: number | null; unidad: string; direccion: DireccionMetrica
+  /** Puntuaciones por ejercicio cuando la rutina tiene varios bloques (`{ [ejercicioId]: valor }`). */
+  marcas?: Record<string, number>
+  notas: string; creado: string
+}
+/** Objetivo cuantificable en Ranked y/o Scrim, propio o propuesto por un compañero. */
+export interface Objetivo {
+  id: string; perfil_id: string; propuesto_por: string | null; ambito: AmbitoObjetivo; modo: ModoObjetivo
+  metrica: MetricaObjetivo; titulo: string; unidad: string; direccion: DireccionMetrica
+  valor_meta: number; partidas_meta: number; rango_ref: Rango | null; estado: 'Activo' | 'Completado'
+  notas: string; creado: string
+}
+/** Resultado de una partida registrado contra un objetivo concreto. */
+export interface RegistroObjetivo {
+  id: string; objetivo_id: string; perfil_id: string; fecha: string; ambito: 'Ranked' | 'Scrim'
+  valor: number; nota: string; creado: string
+}
+/** Reto 1v1 entre dos compañeros con fecha límite. */
+export interface Duelo {
+  id: string; retador_id: string; rival_id: string; titulo: string; unidad: string
+  direccion: DireccionMetrica; valor_retador: number | null; valor_rival: number | null
+  fecha_limite: string; estado: 'Activo' | 'Cerrado'; creado: string
+}
 
 export interface DB {
   agentes: Agente[]
@@ -87,6 +146,11 @@ export interface DB {
   partida_stats: Stat[]
   mirillas: Mirilla[]
   puntuaciones_aim: PuntuacionAim[]
+  rutinas_equipo: RutinaEquipo[]
+  sesiones_rutina: SesionRutina[]
+  objetivos: Objetivo[]
+  registros_objetivo: RegistroObjetivo[]
+  duelos: Duelo[]
 }
 export type Tabla = keyof DB
 export type Fila<T extends Tabla> = DB[T][number]
@@ -95,6 +159,7 @@ export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
   'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim',
+  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'duelos',
 ]
 
 export interface Resultado { ok: boolean; mensaje?: string }

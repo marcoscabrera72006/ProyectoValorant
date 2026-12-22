@@ -80,6 +80,7 @@ create unique index if not exists perfiles_nombre_unico on public.perfiles (lowe
 alter table public.perfiles add column if not exists rango text;
 alter table public.perfiles add column if not exists rr int;
 alter table public.perfiles add column if not exists rango_pico text;
+alter table public.perfiles add column if not exists cosmeticos jsonb not null default '{}';
 alter table public.perfiles drop constraint if exists perfiles_rango;
 alter table public.perfiles add constraint perfiles_rango check (
   rango      ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$' and
@@ -258,6 +259,87 @@ create table if not exists public.puntuaciones_aim (
 );
 create index if not exists puntuaciones_aim_mejores
   on public.puntuaciones_aim (perfil_id, modo, puntos desc, precision desc, creado);
+
+-- Plantillas de rutinas compartidas creadas por el equipo (se suman al catálogo base).
+create table if not exists public.rutinas_equipo (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null check (length(trim(nombre)) between 1 and 80),
+  categoria   text not null check (categoria in ('Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad')),
+  pasos       text not null default '',
+  minutos     int check (minutos > 0),
+  tiene_marca boolean not null default false,
+  unidad      text not null default '',
+  direccion   text not null default 'mayor' check (direccion in ('mayor', 'menor')),
+  ejercicios  jsonb not null default '[]', -- [{ "id": "…", "nombre": "30 bots", "unidad": "bots", "direccion": "mayor" }]
+  creado_por  uuid references public.perfiles (id) on delete set null,
+  creado      timestamptz not null default now()
+);
+alter table public.rutinas_equipo add column if not exists ejercicios jsonb not null default '[]';
+
+-- Sesiones de entrenamiento registradas (de catálogo base, de rutinas_equipo o libres).
+create table if not exists public.sesiones_rutina (
+  id            uuid primary key default gen_random_uuid(),
+  perfil_id     uuid not null references public.perfiles (id) on delete cascade,
+  rutina_id     text,
+  nombre_rutina text not null check (length(trim(nombre_rutina)) between 1 and 80),
+  fecha         date not null default current_date,
+  minutos       int check (minutos > 0),
+  marca         numeric,
+  unidad        text not null default '',
+  direccion     text not null default 'mayor' check (direccion in ('mayor', 'menor')),
+  marcas        jsonb not null default '{}', -- { "<ejercicio_id>": valor }
+  notas         text not null default '',
+  creado        timestamptz not null default now()
+);
+alter table public.sesiones_rutina add column if not exists marcas jsonb not null default '{}';
+create index if not exists sesiones_rutina_fecha on public.sesiones_rutina (fecha desc, creado desc);
+
+-- Objetivos cuantificables en partida (Ranked y/o Scrim), propios o propuestos por un compañero.
+create table if not exists public.objetivos (
+  id            uuid primary key default gen_random_uuid(),
+  perfil_id     uuid not null references public.perfiles (id) on delete cascade,
+  propuesto_por uuid references public.perfiles (id) on delete set null,
+  ambito        text not null check (ambito in ('Ranked', 'Scrim', 'Ambos')),
+  modo          text not null check (modo in ('partidas', 'media')),
+  metrica       text not null check (metrica in ('hs','adr','acs','kast','apr','kd','fk','dpr','utilidad','muertes_utilidad','personalizada')),
+  titulo        text not null check (length(trim(titulo)) between 1 and 90),
+  unidad        text not null default '',
+  direccion     text not null default 'mayor' check (direccion in ('mayor', 'menor')),
+  valor_meta    numeric not null,
+  partidas_meta int not null default 5 check (partidas_meta between 1 and 50),
+  rango_ref     text,
+  estado        text not null default 'Activo' check (estado in ('Activo', 'Completado')),
+  notas         text not null default '',
+  creado        timestamptz not null default now()
+);
+
+-- Resultados de partidas registrados contra un objetivo concreto.
+create table if not exists public.registros_objetivo (
+  id          uuid primary key default gen_random_uuid(),
+  objetivo_id uuid not null references public.objetivos (id) on delete cascade,
+  perfil_id   uuid not null references public.perfiles (id) on delete cascade,
+  fecha       date not null default current_date,
+  ambito      text not null check (ambito in ('Ranked', 'Scrim')),
+  valor       numeric not null,
+  nota        text not null default '',
+  creado      timestamptz not null default now()
+);
+create index if not exists registros_objetivo_obj on public.registros_objetivo (objetivo_id, fecha desc, creado desc);
+
+-- Duelos 1v1 entre compañeros («Te pico»).
+create table if not exists public.duelos (
+  id            uuid primary key default gen_random_uuid(),
+  retador_id    uuid not null references public.perfiles (id) on delete cascade,
+  rival_id      uuid not null references public.perfiles (id) on delete cascade,
+  titulo        text not null check (length(trim(titulo)) between 1 and 90),
+  unidad        text not null default '',
+  direccion     text not null default 'mayor' check (direccion in ('mayor', 'menor')),
+  valor_retador numeric,
+  valor_rival   numeric,
+  fecha_limite  date not null,
+  estado        text not null default 'Activo' check (estado in ('Activo', 'Cerrado')),
+  creado        timestamptz not null default now()
+);
 
 -- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
 -- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
@@ -443,7 +525,8 @@ declare
   tablas text[] := array[
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
-    'partida_stats','mirillas','puntuaciones_aim'];
+    'partida_stats','mirillas','puntuaciones_aim',
+    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','duelos'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;

@@ -11,6 +11,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
     partida_stats: [], mirillas: [], puntuaciones_aim: [],
+    rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [], duelos: [],
   }
   if (!conEjemplos) return db
 
@@ -162,5 +163,91 @@ export function ejemplo(conEjemplos: boolean): DB {
   aim(cal, 1, 'Microshot', 8750, 67, 4, 0.25)
   aim(lev, 2, 'Microshot', 6900, 70, 15, 0.32)
   aim(tor, 3, 'Microshot', 6790, 60, 7, 0.4)
+
+  // Rutinas del equipo y sesiones de ejemplo.
+  const rPre = uid()
+  const ej1 = 'ej-bots-dif'
+  const ej2 = 'ej-50-strafe'
+  const ej3 = 'ej-dm'
+  db.rutinas_equipo.push({
+    id: rPre, nombre: 'Pre-scrim Er Melo', categoria: 'Mecánica/Aim',
+    pasos: 'Bloque rápido antes de entrar a scrim: 30 bots en Difícil, 50 bots con strafe y 1 Deathmatch.',
+    minutos: 20, tiene_marca: true, unidad: '', direccion: 'mayor',
+    ejercicios: [
+      { id: ej1, nombre: '30 bots en Difícil', unidad: 'bots', direccion: 'mayor' },
+      { id: ej2, nombre: '50 bots con strafe', unidad: 's', direccion: 'menor' },
+      { id: ej3, nombre: 'Deathmatch', unidad: 'bajas', direccion: 'mayor' },
+    ],
+    creado_por: cal, creado: hace(12),
+  })
+  const sesion = (
+    perfil_id: string, dias: number, rutina_id: string | null, nombre_rutina: string,
+    minutos: number | null, marca: number | null, unidad = '', direccion: 'mayor' | 'menor' = 'mayor', notas = '',
+    marcas?: Record<string, number>,
+  ) => db.sesiones_rutina.push({
+    id: uid(), perfil_id, rutina_id, nombre_rutina, fecha: sumaDias(H, -dias),
+    minutos, marca, unidad, direccion, marcas, notas, creado: hace(dias, '20:40'),
+  })
+  sesion(lev, 0, 'base-bots-dificil', '30 bots en Difícil', 10, 19, 'bots', 'mayor', 'Récord personal con Vandal')
+  sesion(pir, 1, 'base-bots-dificil', '30 bots en Difícil', 10, 17, 'bots', 'mayor', 'Me faltaron dos al final')
+  sesion(cal, 1, 'base-bots-dificil', '30 bots en Difícil', 10, 15, 'bots', 'mayor')
+  sesion(lev, 1, 'base-100-bots', '100 bots con strafe', 8, 94, 's', 'menor', 'Parando bien antes de tirar')
+  sesion(tor, 0, 'base-100-bots', '100 bots con strafe', 9, 102, 's', 'menor')
+  sesion(lev, 0, rPre, 'Pre-scrim Er Melo', 20, null, '', 'mayor', 'Fino antes del scrim', { [ej1]: 21, [ej2]: 49, [ej3]: 37 })
+  sesion(cal, 0, rPre, 'Pre-scrim Er Melo', 20, null, '', 'mayor', 'Listo para el scrim', { [ej1]: 16, [ej2]: 54, [ej3]: 32 })
+  sesion(tor, 2, rPre, 'Pre-scrim Er Melo', 20, null, '', 'mayor', '', { [ej1]: 17, [ej2]: 52, [ej3]: 34 })
+  sesion(bah, 1, 'base-deathmatch', 'Deathmatch', 10, 34, 'bajas', 'mayor', 'Buen calentamiento con Vandal')
+
+  // Objetivos cuantificables en Ranked y Scrim de ejemplo.
+  const obj1 = uid()
+  db.objetivos.push({
+    id: obj1, perfil_id: lev, propuesto_por: null, ambito: 'Ranked', modo: 'partidas',
+    metrica: 'hs', titulo: 'Subir porcentaje de Headshot', unidad: '%', direccion: 'mayor',
+    valor_meta: 24, partidas_meta: 5, rango_ref: 'Diamante 1', estado: 'Activo',
+    notas: 'Tomarse media décima más antes del primer tiro en duelos medios.', creado: hace(5),
+  })
+  const reg = (objetivo_id: string, perfil_id: string, dias: number, ambito: 'Ranked' | 'Scrim', valor: number, nota = '') =>
+    db.registros_objetivo.push({ id: uid(), objetivo_id, perfil_id, fecha: sumaDias(H, -dias), ambito, valor, nota, creado: hace(dias, '23:15') })
+  reg(obj1, lev, 4, 'Ranked', 26, 'Jett en Haven, muy fino')
+  reg(obj1, lev, 3, 'Ranked', 21, 'Mucho spray en B')
+  reg(obj1, lev, 2, 'Ranked', 25, 'Buen preaim en Lotus')
+  reg(obj1, lev, 1, 'Ranked', 28, 'Partidazo con Vandal')
+
+  const obj2 = uid()
+  db.objetivos.push({
+    id: obj2, perfil_id: tor, propuesto_por: cal, ambito: 'Scrim', modo: 'media',
+    metrica: 'apr', titulo: 'Asistencias por ronda con iniciador', unidad: 'asist/ronda', direccion: 'mayor',
+    valor_meta: 0.35, partidas_meta: 4, rango_ref: 'Platino 3', estado: 'Activo',
+    notas: 'Cantar dardos y flashes antes de que entre Levante.', creado: hace(4),
+  })
+  reg(obj2, tor, 3, 'Scrim', 0.41, '8 asistencias en 19 rondas')
+  reg(obj2, tor, 2, 'Scrim', 0.32, 'Nos costó coordinar en Bind')
+  reg(obj2, tor, 1, 'Scrim', 0.45, '10 asistencias en Haven')
+
+  const obj3 = uid()
+  db.objetivos.push({
+    id: obj3, perfil_id: cal, propuesto_por: null, ambito: 'Ambos', modo: 'partidas',
+    metrica: 'dpr', titulo: 'Morir menos rondas como controlador', unidad: 'muertes/ronda', direccion: 'menor',
+    valor_meta: 0.65, partidas_meta: 4, rango_ref: 'Platino 2', estado: 'Activo',
+    notas: 'No pelear primeros duelos si quedan humos pendientes.', creado: hace(3),
+  })
+  reg(obj3, cal, 2, 'Scrim', 0.59, '13 muertes en 22 rondas')
+  reg(obj3, cal, 1, 'Ranked', 0.62, 'Muy disciplinado en post-plant')
+
+  // Duelos 1v1 de ejemplo y algún cosmético equipado.
+  db.duelos.push(
+    {
+      id: uid(), retador_id: lev, rival_id: pir, titulo: '30 bots en Difícil',
+      unidad: 'bots', direccion: 'mayor', valor_retador: 19, valor_rival: 17,
+      fecha_limite: sumaDias(H, 4), estado: 'Activo', creado: hace(2),
+    },
+    {
+      id: uid(), retador_id: cal, rival_id: tor, titulo: '50 bots con strafe',
+      unidad: 's', direccion: 'menor', valor_retador: 54, valor_rival: 52,
+      fecha_limite: sumaDias(H, -1), estado: 'Cerrado', creado: hace(6),
+    },
+  )
+  db.perfiles[0].cosmeticos = { titulo: 'rey-aim', marco: 'oro', chapas: ['corona', 'mira', 'tactica'], fondo_mapa: 'Haven' }
+  db.perfiles[1].cosmeticos = { titulo: 'currela', marco: 'verde', chapas: ['llama', 'escudo'], fondo_mapa: 'Lotus' }
   return db
 }

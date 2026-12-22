@@ -27,6 +27,7 @@ Respeta la estructura existente para que los cambios de distintos agentes no se 
 - `src/lib/sensibilidad.ts` — lógica pura de DPI, sensibilidad y eDPI. Los del jugador se guardan **solo** en `perfiles` (`dpi`, `sensibilidad`) y se editan siempre con los campos de `src/components/Sensibilidad.tsx`. Los de `mirillas` son un apunte antiguo de cada mirilla: no los uses como si fueran los del jugador.
 - `src/lib/progreso.ts` — lógica pura del rango de entreno (XP) y de las gráficas de Entrenamiento. La XP no se guarda: se calcula con lo que ya hay apuntado. Los rangos, sus frases y lo que vale cada cosa están en `src/data/niveles.ts`, y **no pueden usar nombres de rangos de Valorant**. Los días de aim se leen de la vista `dias_aim`.
 - `src/lib/rangos.ts` — lógica pura del rango competitivo. Un perfil sin `rango` es «Sin clasificar». Para conectar una API de rangos: `docs/API_RANGOS.md`.
+- `src/lib/vitrina.ts` — lógica pura del perfil (`/equipo/:id`): qué agente luce cada jugador y sus números. El agente fijado va en `perfiles.agente_main`; sin él, la web elige el más jugado en Partidas o el primero del Main Pool.
 - `src/lib/calculos.ts` y `src/lib/util.ts` — lógica pura y utilidades (sin acoplar a la UI).
 - `src/types.ts` — tipos TypeScript compartidos del dominio.
 - `src/data/` — datos estáticos (`juego.ts`, `rutinas.ts`, `ejemplo.ts`).

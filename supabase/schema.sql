@@ -92,6 +92,8 @@ alter table public.perfiles add column if not exists sensibilidad numeric;
 alter table public.perfiles drop constraint if exists perfiles_raton;
 alter table public.perfiles add constraint perfiles_raton check (
   dpi between 50 and 100000 and sensibilidad between 0.01 and 10);
+-- El agente que cada uno fija para la vitrina de su perfil. Vacío (null): la web lo elige sola.
+alter table public.perfiles add column if not exists agente_main text;
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),

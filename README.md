@@ -101,6 +101,14 @@ El rango sube con XP, y premia más la constancia que la puntería:
 
 La XP se calcula con lo que hay apuntado, así que si se borra un fallo se pierde lo que sumó por apuntarlo y corregirlo. Sus rutinas hechas siguen contando. El diario no suma, porque las entradas privadas solo las ve su autor. Los rangos y los puntos se cambian en `src/data/niveles.ts`.
 
+## Perfil y vitrina
+
+En **Equipo**, al pulsar una tarjeta se abre el perfil del jugador, con su agente a lo grande, su rango, sus números y sus últimas partidas. Tu nombre, abajo a la izquierda, lleva al tuyo.
+
+- **El agente de la vitrina** sale solo: el que más juega según **Partidas** y, si no tiene ninguna apuntada, el primero de su Main Pool. En **Editar mi perfil** puedes fijar otro.
+- **«Mi perfil»** es el del nombre con el que has entrado. La vitrina solo se cambia desde ahí; los demás datos los puede editar cualquiera, con el lápiz.
+- **Las imágenes de los agentes** son de Riot Games y se cargan de <https://valorant-api.com>, un servicio gratuito que no es de Riot. Si no cargan, sale el símbolo del rol. Riot permite usarlas en proyectos de fans gratuitos con el aviso que hay al pie de cada página: no lo quites. Su política no permite usarlas en juegos, así que no van en el calentamiento de aim.
+
 ## Rango competitivo
 
 En **Equipo**, cada tarjeta enseña el rango del jugador. Se cambia con el lápiz: rango, y si quieres los RR y el pico. Quien no lo haya puesto sale como «Sin clasificar».

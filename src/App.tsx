@@ -7,6 +7,7 @@ import { errorConfig } from './lib/supabase'
 import Entrada, { QuienEres } from './pages/Entrada'
 import Inicio from './pages/Inicio'
 import Equipo from './pages/Equipo'
+import Perfil from './pages/Perfil'
 import Diario from './pages/Diario'
 import Entrenamiento from './pages/Entrenamiento'
 import Mapas from './pages/Mapas'
@@ -40,6 +41,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Inicio />} />
             <Route path="/equipo" element={<Equipo />} />
+            <Route path="/equipo/:id" element={<Perfil />} />
             <Route path="/diario" element={<Diario />} />
             <Route path="/entrenamiento" element={<Entrenamiento />} />
             <Route path="/mapas" element={<Mapas />} />

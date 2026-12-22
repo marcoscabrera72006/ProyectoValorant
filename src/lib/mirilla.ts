@@ -1,4 +1,4 @@
-export type EstiloMirilla = 'Punto' | 'Cruz' | 'Clásica'
+export type EstiloMirilla = 'Punto' | 'Cruz' | 'Clásica' | 'Especial'
 
 export interface LineasMirilla {
   activas: boolean

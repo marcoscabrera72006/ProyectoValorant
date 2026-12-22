@@ -19,7 +19,7 @@ function RefrescarRango({ perfil }: { perfil: Perfil }) {
   const pedir = backend.refrescarRango
   if (!pedir || !perfil.riot_id) return null
   return (
-    <button className="btn-icono -my-2" disabled={ocupado} aria-label={`Actualizar el rango de ${perfil.nombre}`} title="Actualizar el rango"
+    <button className="btn-icono relative z-10 -my-2" disabled={ocupado} aria-label={`Actualizar el rango de ${perfil.nombre}`} title="Actualizar el rango"
       onClick={async () => {
         setOcupado(true)
         try {
@@ -38,14 +38,15 @@ function RefrescarRango({ perfil }: { perfil: Perfil }) {
 export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEditar: () => void }) {
   const { db, yo, borrar } = useStore()
   return (
-    <li className="carta grid grid-cols-1 content-start gap-4">
+    <li className="carta relative grid grid-cols-1 content-start gap-4 hover:bg-alza/60">
       <div className="flex items-start gap-3">
         <Avatar perfil={p} grande />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate pt-1 text-3xl">{p.nombre}</h2>
+          {/* El enlace ocupa toda la tarjeta; los botones van por encima (z-10). */}
+          <h2 className="truncate pt-1 text-3xl"><Link to={`/equipo/${p.id}`} className="after:absolute after:inset-0 hover:underline">{p.nombre}</Link></h2>
           <p className="truncate text-sm text-gris">{p.riot_id || 'Sin Riot ID'}</p>
         </div>
-        <div className="-mt-2 -mr-2 flex">
+        <div className="relative z-10 -mt-2 -mr-2 flex">
           <button className="btn-icono" aria-label={`Editar a ${p.nombre}`} onClick={alEditar}><Pencil size={17} /></button>
           {p.id !== yo!.id && <Borrar que={`a ${p.nombre}`} alBorrar={() => borrar('perfiles', p.id)} />}
         </div>
@@ -64,7 +65,7 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
       <DatosSensibilidad perfil={p} />
       {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
         : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
-      <Link to={`/entrenamiento?ver=progreso&jugador=${p.id}`} className="bg-fondo px-3 py-2.5 hover:bg-alza" title="Ver su progreso entrenando">
+      <Link to={`/entrenamiento?ver=progreso&jugador=${p.id}`} className="relative z-10 bg-fondo px-3 py-2.5 hover:bg-alza" title="Ver su progreso entrenando">
         <InsigniaNivel progreso={progresoDe(db, p.id)} />
       </Link>
     </li>

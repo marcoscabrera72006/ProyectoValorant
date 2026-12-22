@@ -30,6 +30,7 @@ export function ejemplo(conEjemplos: boolean): DB {
   db.perfiles = gente.map(([nombre, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango = null, rr = null, rango_pico = null], i) => ({
     id: uid(), nombre, riot_id: `${nombre}#DEMO`, rol_principal, rol_secundario, agentes, dpi, sensibilidad, rango, rr, rango_pico, creado: hace(40 - i),
   }))
+  db.perfiles[1].agente_main = 'Viper'
   const P = db.perfiles.map((p) => p.id)
   const [lev, cal, tor, chi, bah, pir, moj] = P
 

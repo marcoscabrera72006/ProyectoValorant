@@ -36,7 +36,7 @@ export default function Equipo() {
   const [agente, setAgente] = useState(false)
   return (
     <>
-      <Cabecera titulo="Equipo" texto={`${db.perfiles.length === 1 ? '1 jugador' : `${db.perfiles.length} jugadores`} en la plantilla. Cualquiera puede añadir o editar perfiles.`}>
+      <Cabecera titulo="Equipo" texto={`${db.perfiles.length === 1 ? '1 jugador' : `${db.perfiles.length} jugadores`} en la plantilla. Entra en cada uno para ver su vitrina.`}>
         <button className="btn-gris" onClick={() => setAgente(true)}>Añadir agente nuevo</button>
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><UserPlus size={17} />Añadir jugador</button>
       </Cabecera>

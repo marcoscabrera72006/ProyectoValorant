@@ -23,6 +23,8 @@ export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | nul
 export interface Perfil extends RangoCompetitivo, AjustesRaton {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
   agentes: string[]; creado: string
+  /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
+  agente_main?: string | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string

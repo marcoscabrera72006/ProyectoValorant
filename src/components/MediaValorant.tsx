@@ -125,3 +125,29 @@ export function FondoMapa({
     </div>
   )
 }
+
+/**
+ * Ilustración grande del agente para la vitrina del perfil, con su rótulo detrás. Si falta o falla,
+ * se queda `alternativa`.
+ */
+export function ArteAgente({ nombre, alternativa }: { nombre: string; alternativa: ReactNode }) {
+  const { agentes } = useValorantMedia()
+  const [urlsFallidas, setUrlsFallidas] = useState<readonly string[]>([])
+  const falla = (url: string) => setUrlsFallidas((u) => [...u, url])
+
+  const media = agentes[claveValorant(nombre)]
+  const fondo = media?.fondo && !urlsFallidas.includes(media.fondo) ? media.fondo : null
+  const completo = media?.completo && !urlsFallidas.includes(media.completo) ? media.completo : null
+  if (!completo) return alternativa
+
+  return (
+    <>
+      {fondo && (
+        <img src={fondo} alt="" aria-hidden decoding="async" onError={() => falla(fondo)}
+          className="absolute inset-y-0 right-0 h-full w-full object-contain object-right opacity-20 select-none" />
+      )}
+      <img src={completo} alt="" aria-hidden decoding="async" onError={() => falla(completo)}
+        className="absolute inset-x-0 top-0 h-[135%] w-full object-contain object-top select-none" />
+    </>
+  )
+}

@@ -1,13 +1,62 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Crosshair, Eye, Shield, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
-import type { Perfil, Rol } from '../types'
+import { Crosshair, Eye, Shield, Shuffle, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
+import type { Perfil, RolJugador } from '../types'
+import { agenteDeAvatar } from '../lib/avatar'
 import { useStore } from '../lib/store'
+import { claveValorant, useValorantMedia } from '../lib/valorantApi'
 
-export const ICONO_ROL: Record<Rol, LucideIcon> = { Duelista: Crosshair, Iniciador: Eye, Controlador: Wind, Centinela: Shield }
+export const ICONO_ROL: Record<RolJugador, LucideIcon> = {
+  Duelista: Crosshair,
+  Iniciador: Eye,
+  Controlador: Wind,
+  Centinela: Shield,
+  Flex: Shuffle,
+}
 
-export function Rolito({ rol }: { rol: Rol }) {
+/** Icono oficial de Valorant para los 4 roles clásicos y Shuffle para Flex (con fallback a Lucide si no carga). */
+export function IconoRol({
+  rol,
+  size = 15,
+  className = '',
+  oscuro = false,
+}: {
+  rol: RolJugador
+  size?: number
+  className?: string
+  /** Pone el icono oficial en oscuro para fondos claros/coloreados. */
+  oscuro?: boolean
+}) {
+  const { roles } = useValorantMedia()
+  const [fallo, setFallo] = useState(false)
+  const src = rol === 'Flex' ? null : roles?.[rol] ?? null
+  useEffect(() => { setFallo(false) }, [src])
+
+  if (src && !fallo) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        width={size}
+        height={size}
+        loading="lazy"
+        onError={() => setFallo(true)}
+        style={{ width: size, height: size }}
+        className={`inline-block shrink-0 object-contain select-none ${oscuro ? 'brightness-0 opacity-85' : 'opacity-80'} ${className}`}
+      />
+    )
+  }
   const I = ICONO_ROL[rol]
-  return <span className="inline-flex items-center gap-1.5"><I size={15} className="text-gris" aria-hidden />{rol}</span>
+  return <I size={size} className={`shrink-0 ${className}`} aria-hidden />
+}
+
+export function Rolito({ rol }: { rol: RolJugador }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <IconoRol rol={rol} size={14} className="text-gris" />
+      {rol}
+    </span>
+  )
 }
 
 export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
@@ -159,9 +208,30 @@ export function Vacio({ children, accion }: { children: ReactNode; accion?: Reac
 }
 
 export function Avatar({ perfil, grande }: { perfil: Perfil | undefined; grande?: boolean }) {
+  const { agentes } = useValorantMedia()
+  const [fallo, setFallo] = useState(false)
+  const avatar = perfil?.avatar ?? null
+  useEffect(() => { setFallo(false) }, [avatar])
+
+  const nombreAgente = agenteDeAvatar(avatar)
+  const src = nombreAgente ? agentes[claveValorant(nombreAgente)]?.icono ?? null : avatar
+
   return (
-    <span aria-hidden className={`corte inline-grid shrink-0 place-items-center bg-alza pt-1 font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}>
-      {perfil?.nombre.slice(0, 2) ?? '?'}
+    <span
+      aria-hidden
+      className={`corte inline-grid shrink-0 place-items-center overflow-hidden bg-alza font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}
+    >
+      {src && !fallo ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={() => setFallo(true)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <span className="pt-1">{perfil?.nombre.slice(0, 2) ?? '?'}</span>
+      )}
     </span>
   )
 }

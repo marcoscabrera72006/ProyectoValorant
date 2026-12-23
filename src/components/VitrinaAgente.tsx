@@ -1,4 +1,4 @@
-import type { Perfil, Rol } from '../types'
+import type { Perfil, RolJugador } from '../types'
 import { equipado } from '../lib/semanaAim'
 import { useStore } from '../lib/store'
 import { num } from '../lib/util'
@@ -6,11 +6,11 @@ import { agentePrincipal, agentesJugados, resumenJugador, type AgentePrincipal }
 import { InsigniaRango } from './InsigniaRango'
 import { ArteAgente } from './MediaValorant'
 import { InsigniaPremio, MarcoVitrina, TituloPremio } from './Premio'
-import { ICONO_ROL, Rolito } from './ui'
+import { ICONO_ROL, IconoRol, Rolito } from './ui'
 
 /** Color de cada rol, como texto: el fondo y la insignia lo toman con `current`. */
-const TONO_ROL: Record<Rol, string> = {
-  Duelista: 'text-rojo', Iniciador: 'text-ambar', Controlador: 'text-gris', Centinela: 'text-verde',
+const TONO_ROL: Record<RolJugador, string> = {
+  Duelista: 'text-rojo', Iniciador: 'text-ambar', Controlador: 'text-gris', Centinela: 'text-verde', Flex: 'text-hueso',
 }
 
 function porQue(origen: AgentePrincipal['origen'], partidas: number) {
@@ -24,7 +24,7 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
   const { db } = useStore()
   const agente = agentePrincipal(db, p)
   const rol = agente?.rol ?? p.rol_principal
-  const IconoRol = ICONO_ROL[rol]
+  const SiluetaRol = ICONO_ROL[rol]
   const { jugadas, kd, winrate, aim } = resumenJugador(db, p.id)
   const { marco, titulo, insignia } = equipado(db, p)
   const cifras: [string, string][] = [
@@ -33,7 +33,7 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
     ...(aim.Gridshot ? [['Récord Gridshot', num(aim.Gridshot.puntos, 0)] as [string, string]] : []),
     ...(aim.Microshot ? [['Récord Microshot', num(aim.Microshot.puntos, 0)] as [string, string]] : []),
   ]
-  const silueta = <IconoRol className="absolute top-1/2 right-[8%] size-56 -translate-y-1/2 opacity-15 lg:size-96" strokeWidth={1} aria-hidden />
+  const silueta = <SiluetaRol className="absolute top-1/2 right-[8%] size-56 -translate-y-1/2 opacity-15 lg:size-96" strokeWidth={1} aria-hidden />
 
   return (
     <MarcoVitrina marco={marco}>
@@ -67,7 +67,7 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
             {agente ? (
               <div className="flex items-center gap-3">
                 <span className={`corte grid size-14 shrink-0 place-items-center bg-current ${TONO_ROL[rol]}`} title={agente.rol ?? undefined}>
-                  <IconoRol size={30} className="text-fondo" aria-hidden />
+                  <IconoRol rol={rol} size={28} oscuro className="text-fondo" />
                 </span>
                 <div className="min-w-0">
                   <h2 className="pt-1 text-5xl leading-[.8] break-words">{agente.nombre}</h2>

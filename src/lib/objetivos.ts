@@ -7,7 +7,7 @@ import type {
   Perfil,
   Rango,
   RegistroObjetivo,
-  Rol,
+  RolJugador,
 } from '../types'
 import { ligaDe } from './rangos'
 
@@ -127,7 +127,7 @@ export function sugerirObjetivosParaPerfil(perfil: Perfil): SugerenciaObjetivo[]
     return { metrica, titulo, ambito, modo, valor_meta, partidas_meta, unidad: def.unidad, direccion: def.direccion, motivo }
   }
 
-  const porRol: Record<Rol, SugerenciaObjetivo[]> = {
+  const porRol: Record<RolJugador, SugerenciaObjetivo[]> = {
     Duelista: [
       construir('hs', 'Consistencia de Headshot', 'Ranked', 'partidas', hs, 5, 'Mide la calma en el primer tiro sin abusar del spray.'),
       construir('adr', 'Daño constante como entry', 'Ambos', 'media', adrDuelista, 5, 'Asegura impacto real incluso en rondas donde no rematas la baja.'),
@@ -151,6 +151,12 @@ export function sugerirObjetivosParaPerfil(perfil: Perfil): SugerenciaObjetivo[]
       construir('dpr', 'Morir menos aguantando ángulos', 'Scrim', 'media', dprSeguro, 4, 'Jugar a sacar información y retrasar sin regalar la primera muerte.'),
       construir('adr', 'Daño sosteniendo el site', 'Ranked', 'media', adrGeneral, 5, 'Castigar entradas rivales con setups y buena colocación.'),
       construir('hs', 'Precisión en duelos de ancla', 'Ranked', 'partidas', hs, 5, 'Ganar el primer contacto cuando entran a tu site.'),
+    ],
+    Flex: [
+      construir('kast', 'Impacto regular en cualquier rol (KAST)', 'Ambos', 'media', kast, 5, 'Un buen flex mantiene impacto alto cambie el agente que cambie.'),
+      construir('hs', 'Consistencia de Headshot', 'Ranked', 'partidas', hs, 5, 'Base mecánica fiable independientemente del rol que toque cubrir.'),
+      construir('adr', 'Daño constante por ronda', 'Ambos', 'media', adrGeneral, 5, 'Asegura presencia real en los intercambios del equipo.'),
+      construir('apr', 'Asistencias y apoyo al equipo', 'Scrim', 'media', Number((aprApoyo - 0.04).toFixed(2)), 4, 'Refleja adaptación y utilidad coordinada con el quinteto.'),
     ],
   }
 

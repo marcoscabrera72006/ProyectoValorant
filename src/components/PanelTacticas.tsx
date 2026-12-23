@@ -5,7 +5,7 @@ import { codigosIgl, estadoDeTactica, pilaresMapa } from '../lib/stratbook'
 import { useStore } from '../lib/store'
 import { uid } from '../lib/util'
 import type { EstadoTactica, Lado, Mapa, Rol, Tactica, TipoTactica } from '../types'
-import { Borrar, Campo, Elegir, Formulario, ICONO_ROL, Modal, Pestanas, cuentaNombres } from './ui'
+import { Borrar, Campo, Elegir, Formulario, IconoRol, Modal, Pestanas, cuentaNombres } from './ui'
 
 const ESTILO_ESTADO: Record<EstadoTactica, string> = {
   Activa: 'bg-verde/15 text-verde',
@@ -130,22 +130,19 @@ function FormTactica({ mapa, inicial, cerrar }: { mapa: Mapa; inicial: Partial<T
 
           {verRoles && (
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {ROLES.map((r) => {
-                const I = ICONO_ROL[r]
-                return (
-                  <label key={r} className="grid gap-1 text-xs text-gris">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-hueso">
-                      <I size={13} aria-hidden />{r}
-                    </span>
-                    <input
-                      className="campo py-1.5! text-sm!"
-                      value={t.por_rol?.[r] ?? ''}
-                      onChange={(e) => setT({ ...t, por_rol: { ...t.por_rol, [r]: e.target.value } })}
-                      placeholder={`Trabajo del ${r.toLowerCase()}…`}
-                    />
-                  </label>
-                )
-              })}
+              {ROLES.map((r) => (
+                <label key={r} className="grid gap-1 text-xs text-gris">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-hueso">
+                    <IconoRol rol={r} size={13} />{r}
+                  </span>
+                  <input
+                    className="campo py-1.5! text-sm!"
+                    value={t.por_rol?.[r] ?? ''}
+                    onChange={(e) => setT({ ...t, por_rol: { ...t.por_rol, [r]: e.target.value } })}
+                    placeholder={`Trabajo del ${r.toLowerCase()}…`}
+                  />
+                </label>
+              ))}
             </div>
           )}
         </div>
@@ -312,17 +309,14 @@ export function PanelTacticas({ mapa }: { mapa: Mapa }) {
                     {/* Formato escaneable: 1 línea por rol */}
                     {roles.length > 0 && (
                       <dl className="grid gap-1.5 bg-fondo p-3 text-sm sm:grid-cols-2">
-                        {roles.map((r) => {
-                          const I = ICONO_ROL[r]
-                          return (
-                            <div key={r} className="flex items-start gap-2">
-                              <dt className="inline-flex shrink-0 items-center gap-1 font-semibold text-gris">
-                                <I size={13} aria-hidden />{r}:
-                              </dt>
-                              <dd className="min-w-0 text-hueso">{t.por_rol![r]}</dd>
-                            </div>
-                          )
-                        })}
+                        {roles.map((r) => (
+                          <div key={r} className="flex items-start gap-2">
+                            <dt className="inline-flex shrink-0 items-center gap-1 font-semibold text-gris">
+                              <IconoRol rol={r} size={13} />{r}:
+                            </dt>
+                            <dd className="min-w-0 text-hueso">{t.por_rol![r]}</dd>
+                          </div>
+                        ))}
                       </dl>
                     )}
 

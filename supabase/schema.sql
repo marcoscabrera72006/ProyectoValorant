@@ -70,11 +70,17 @@ create table if not exists public.perfiles (
   id             uuid primary key default gen_random_uuid(),
   nombre         text not null check (length(trim(nombre)) between 1 and 40),
   riot_id        text not null default '',
-  rol_principal  text not null check (rol_principal in ('Duelista', 'Iniciador', 'Controlador', 'Centinela')),
-  rol_secundario text check (rol_secundario in ('Duelista', 'Iniciador', 'Controlador', 'Centinela')),
+  rol_principal  text not null check (rol_principal in ('Duelista', 'Iniciador', 'Controlador', 'Centinela', 'Flex')),
+  rol_secundario text check (rol_secundario in ('Duelista', 'Iniciador', 'Controlador', 'Centinela', 'Flex')),
   agentes        text[] not null default '{}',
   creado         timestamptz not null default now()
 );
+alter table public.perfiles drop constraint if exists perfiles_rol_principal_check;
+alter table public.perfiles add constraint perfiles_rol_principal_check
+  check (rol_principal in ('Duelista', 'Iniciador', 'Controlador', 'Centinela', 'Flex'));
+alter table public.perfiles drop constraint if exists perfiles_rol_secundario_check;
+alter table public.perfiles add constraint perfiles_rol_secundario_check
+  check (rol_secundario in ('Duelista', 'Iniciador', 'Controlador', 'Centinela', 'Flex'));
 create unique index if not exists perfiles_nombre_unico on public.perfiles (lower(trim(nombre)));
 -- Rango competitivo, escrito como 'Oro 2'. Vacío (null) es «Sin clasificar».
 alter table public.perfiles add column if not exists rango text;
@@ -94,6 +100,10 @@ alter table public.perfiles add constraint perfiles_raton check (
   dpi between 50 and 100000 and sensibilidad between 0.01 and 10);
 -- El agente que cada uno fija para la vitrina de su perfil. Vacío (null): la web lo elige sola.
 alter table public.perfiles add column if not exists agente_main text;
+-- Foto de perfil comprimida (data URL ligera) o retrato de agente ('agente:Jett').
+alter table public.perfiles add column if not exists avatar text;
+alter table public.perfiles drop constraint if exists perfiles_avatar_len;
+alter table public.perfiles add constraint perfiles_avatar_len check (avatar is null or length(avatar) <= 120000);
 -- Lo que lleva puesto en la vitrina, con las claves de src/data/premios.ts. La web solo lo enseña si
 -- además lo tiene en su inventario (premios_aim).
 alter table public.perfiles add column if not exists marco text;

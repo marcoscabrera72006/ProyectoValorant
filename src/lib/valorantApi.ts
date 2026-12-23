@@ -20,6 +20,8 @@ export interface CatalogoValorant {
   mapas: Record<string, MediaMapa>
   /** Clave normalizada de rango (ej. "hierro3", "radiante") -> URL del icono oficial. */
   rangos: Record<string, string>
+  /** Rol en español ("Duelista", "Iniciador", "Controlador", "Centinela") -> URL del icono oficial. */
+  roles: Record<string, string>
 }
 
 interface CacheValorant {
@@ -38,6 +40,10 @@ interface AgenteApi {
   bustPortrait?: string | null
   fullPortrait?: string | null
   background?: string | null
+  role?: {
+    displayName?: string
+    displayIcon?: string | null
+  } | null
 }
 
 interface MapaApi {
@@ -57,13 +63,20 @@ interface ConjuntoTiersApi {
   tiers?: TierApi[]
 }
 
-const CLAVE_CACHE = 'er-melo:valorant-api:v3'
+const CLAVE_CACHE = 'er-melo:valorant-api:v4'
 const TTL_MS = 24 * 60 * 60 * 1000
 const URL_AGENTES = 'https://valorant-api.com/v1/agents?isPlayableCharacter=true'
 const URL_MAPAS = 'https://valorant-api.com/v1/maps'
 const URL_RANGOS = 'https://valorant-api.com/v1/competitivetiers?language=es-ES'
 
-const VACIO: CatalogoValorant = { agentes: {}, mapas: {}, rangos: {} }
+const ROL_API_A_ES: Record<string, string> = {
+  duelist: 'Duelista',
+  initiator: 'Iniciador',
+  controller: 'Controlador',
+  sentinel: 'Centinela',
+}
+
+const VACIO: CatalogoValorant = { agentes: {}, mapas: {}, rangos: {}, roles: {} }
 
 let memoria: CatalogoValorant | null = null
 let peticionEnCurso: Promise<CatalogoValorant> | null = null
@@ -106,6 +119,7 @@ async function descargarCatalogo(): Promise<CatalogoValorant> {
   ])
 
   const agentes: Record<string, MediaAgente> = {}
+  const roles: Record<string, string> = {}
   for (const a of resAgentes?.data ?? []) {
     if (!a.displayName || !a.displayIcon) continue
     agentes[claveValorant(a.displayName)] = {
@@ -113,6 +127,10 @@ async function descargarCatalogo(): Promise<CatalogoValorant> {
       retrato: a.bustPortrait ?? a.fullPortrait ?? null,
       completo: a.fullPortrait ?? a.bustPortrait ?? null,
       fondo: a.background ?? null,
+    }
+    if (a.role?.displayName && a.role.displayIcon) {
+      const rolEs = ROL_API_A_ES[claveValorant(a.role.displayName)]
+      if (rolEs && !roles[rolEs]) roles[rolEs] = a.role.displayIcon
     }
   }
 
@@ -137,7 +155,7 @@ async function descargarCatalogo(): Promise<CatalogoValorant> {
     rangos[claveValorant(t.tierName)] = icono
   }
 
-  const datos: CatalogoValorant = { agentes, mapas, rangos }
+  const datos: CatalogoValorant = { agentes, mapas, rangos, roles }
   if (Object.keys(agentes).length || Object.keys(mapas).length || Object.keys(rangos).length) {
     memoria = datos
     guardarCache(datos)

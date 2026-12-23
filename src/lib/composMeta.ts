@@ -19,6 +19,7 @@ function afinidadJugadorAgente(perfil: Perfil, nombreAgente: string, catalogo: A
   const rol = catalogo.find((a) => a.nombre === nombreAgente)?.rol
   if (rol && perfil.rol_principal === rol) puntos += 40
   else if (rol && perfil.rol_secundario === rol) puntos += 20
+  else if (perfil.rol_principal === 'Flex' || perfil.rol_secundario === 'Flex') puntos += 15
   return puntos
 }
 

@@ -9,11 +9,12 @@ export const RANGOS: Rango[] = [
 ]
 export const CATEGORIAS: Categoria[] = ['Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad']
 export const TIPOS_TACTICA: TipoTactica[] = ['Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco']
-export const TIPOS_EVENTO: TipoEvento[] = ['Scrim', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs']
+export const TIPOS_EVENTO: TipoEvento[] = ['Scrim', 'Premier', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs']
 export const TIPOS_PARTIDA: TipoPartida[] = ['Scrim', 'Ranked', 'Torneo', 'Amistoso']
 export const ASISTENCIAS: Asistencia[] = ['Voy', 'En duda', 'No puedo']
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const FRANJAS = [
+  { id: 'Mañana', horas: '10 a 14 h' },
   { id: 'Tarde', horas: '16 a 20 h' },
   { id: 'Noche', horas: '20 a 00 h' },
   { id: 'Late', horas: '00 a 03 h' },

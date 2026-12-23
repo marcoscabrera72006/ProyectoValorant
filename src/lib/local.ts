@@ -1,5 +1,6 @@
-import { TABLAS, type Backend, type DB, type Fila, type Tabla } from '../types'
+import { TABLAS, type Backend, type DB, type Fila, type ModoImportacion, type Perfil, type Tabla } from '../types'
 import { ejemplo } from '../data/ejemplo'
+import { partidasDemoImportables } from './importarPartidas'
 import { cierrePendiente, resultados, semanaDe } from './semanaAim'
 import { aISO } from './util'
 
@@ -173,6 +174,10 @@ export const backendLocal: Backend = {
   },
 
   refrescarRango: null,
+
+  async importarPartidas(_riotId, modo: ModoImportacion = 'all') {
+    return partidasDemoImportables((datos().perfiles ?? []) as unknown as Perfil[], modo)
+  },
 
   suscribir(alCambiar) {
     // Sincroniza entre pestañas del mismo navegador.

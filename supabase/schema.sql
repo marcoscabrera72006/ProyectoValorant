@@ -250,6 +250,10 @@ create table if not exists public.partidas (
   notas   text not null default '',
   creado  timestamptz not null default now()
 );
+-- Identificador de partida de Riot/HenrikDev para evitar duplicados al importar automáticamente.
+alter table public.partidas add column if not exists riot_match_id text;
+create unique index if not exists partidas_riot_match_unico
+  on public.partidas (riot_match_id) where riot_match_id is not null;
 
 create table if not exists public.partida_stats (
   id         uuid primary key default gen_random_uuid(),

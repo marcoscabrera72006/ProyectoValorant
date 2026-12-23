@@ -107,6 +107,27 @@
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 .trazo { stroke-dasharray: 1; animation: trazar 1.6s cubic-bezier(.6, 0, .2, 1) both; }
 .tras-trazo { animation: aparecer .5s 1.3s both; }
+
+/* Construcción vectorial del escudo: se dibuja trazo a trazo, se rellena y queda fijo. */
+@keyframes escudo-trazar {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes escudo-rellenar {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.escudo-trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: escudo-trazar 1.75s cubic-bezier(.55, 0, .2, 1) both;
+}
+.escudo-relleno {
+  opacity: 0;
+  animation: escudo-rellenar .55s 1.15s cubic-bezier(.22, 1, .36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }

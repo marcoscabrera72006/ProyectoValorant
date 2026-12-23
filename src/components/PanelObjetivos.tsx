@@ -11,8 +11,9 @@ import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { uid } from '../lib/util'
 import type { AmbitoObjetivo, Objetivo } from '../types'
+import { FilaObjetivo } from './FilaObjetivo'
 import { FormObjetivo, type BorradorObjetivo } from './FormObjetivo'
-import { TarjetaObjetivo } from './TarjetaObjetivo'
+import { MiNivel } from './MiNivel'
 import { Pestanas, Vacio } from './ui'
 
 type FiltroAmbito = 'Todos' | Exclude<AmbitoObjetivo, 'Ambos'>
@@ -54,7 +55,6 @@ export function PanelObjetivos() {
 
   const cuentaEstado = (e: Objetivo['estado']) => filtradosBase.filter((o) => o.estado === e).length
 
-  // Sugerencias en 1 clic que todavía no están activas en la ficha del jugador seleccionado
   const sugerenciasDisponibles = useMemo(() => {
     if (!quien || estado !== 'Activo') return []
     const metricasActivas = new Set(
@@ -104,14 +104,16 @@ export function PanelObjetivos() {
   const faltaSql = backend.pendientes.has('objetivos') || backend.pendientes.has('registros_objetivo')
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5">
+      <MiNivel />
+
       {faltaSql && (
         <p className="border-l-4 border-ambar bg-carta px-4 py-3 text-sm text-gris">
           Falta aplicar el nuevo bloque de <code className="text-hueso">supabase/schema.sql</code> en Supabase para guardar objetivos y registros en la nube.
         </p>
       )}
 
-      {/* Barra superior simple: elegir ficha + filtros + botón personalizado */}
+      {/* Barra superior */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <select className="campo w-auto!" aria-label="Ficha de jugador" value={quien} onChange={(e) => setQuien(e.target.value)}>
@@ -121,12 +123,7 @@ export function PanelObjetivos() {
             ))}
           </select>
 
-          <Pestanas
-            nombre="Ámbito"
-            valor={ambito}
-            cambiar={setAmbito}
-            opciones={['Todos', 'Ranked', 'Scrim'] as const}
-          />
+          <Pestanas nombre="Ámbito" valor={ambito} cambiar={setAmbito} opciones={['Todos', 'Ranked', 'Scrim'] as const} />
 
           <Pestanas
             nombre="Estado"
@@ -140,11 +137,11 @@ export function PanelObjetivos() {
         </div>
 
         <button className="btn-rojo" onClick={() => setForm({ borrador: quien ? { perfil_id: quien } : undefined })}>
-          <Plus size={17} />Personalizado
+          <Plus size={17} />Añadir fila
         </button>
       </div>
 
-      {/* Activación rápida en 1 clic adaptada al rango y rol (abierta si la ficha está vacía, plegable si ya tiene metas) */}
+      {/* Recomendados en 1 clic */}
       {sugerenciasDisponibles.length > 0 && (() => {
         const abiertas = !lista.length || mostrarSugerencias
         return (
@@ -189,26 +186,33 @@ export function PanelObjetivos() {
         )
       })()}
 
-      {/* Fichas con gráficas */}
+      {/* Ficha principal en filas */}
       {!lista.length ? (
-        <Vacio>
+        <Vacio accion={<button className="btn-rojo" onClick={() => setForm({ borrador: quien ? { perfil_id: quien } : undefined })}><Plus size={16} />Añadir primera fila</button>}>
           {estado === 'Activo'
-            ? 'Pulsa cualquiera de los objetivos recomendados arriba para estrenar tu ficha, o crea uno personalizado.'
+            ? 'Tu ficha está vacía. Añade una fila (casillas Sí/No o dato numérico) o pulsa un recomendado arriba.'
             : 'Todavía no hay objetivos superados aquí.'}
         </Vacio>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          {lista.map((o) => (
-            <TarjetaObjetivo
-              key={o.id}
-              objetivo={o}
-              registros={registrosPorObjetivo.get(o.id) ?? []}
-              mostrarJugador={!quien}
-              alEditar={() => setForm({ objetivo: o })}
-              alSubirListon={() => abrirSubirListon(o)}
-            />
-          ))}
-        </div>
+        <section className="bg-carta">
+          <div className="hidden grid-cols-[minmax(190px,1.2fr)_minmax(260px,2fr)_auto] items-center gap-3 border-b border-linea px-5 py-2.5 text-xs font-semibold text-gris uppercase lg:grid">
+            <span>Objetivo</span>
+            <span>Casillas por partida (rellena o marca ✓/✕)</span>
+            <span className="text-right">Progreso · XP</span>
+          </div>
+          <ul className="divide-y divide-linea">
+            {lista.map((o) => (
+              <FilaObjetivo
+                key={o.id}
+                objetivo={o}
+                registros={registrosPorObjetivo.get(o.id) ?? []}
+                mostrarJugador={!quien}
+                alEditar={() => setForm({ objetivo: o })}
+                alSubirListon={() => abrirSubirListon(o)}
+              />
+            ))}
+          </ul>
+        </section>
       )}
 
       {form && <FormObjetivo objetivo={form.objetivo} borrador={form.borrador} cerrar={() => setForm(null)} />}

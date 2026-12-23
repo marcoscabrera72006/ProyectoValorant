@@ -8,7 +8,7 @@ import { PanelObjetivos } from '../components/PanelObjetivos'
 import { PanelRutinas } from '../components/PanelRutinas'
 import { ProgresoEntreno } from '../components/ProgresoEntreno'
 import { DiasRutina, RutinaHoy } from '../components/RutinaHoy'
-import { MiSemanaAim, SemanaDeAim } from '../components/SemanaAim'
+import { MiSemanaAim } from '../components/SemanaAim'
 import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
@@ -22,19 +22,17 @@ const SECCIONES = [
   { v: 'rutinas', t: 'Rutinas' },
   { v: 'objetivos', t: 'Objetivos' },
   { v: 'aim', t: 'Aim' },
-  { v: 'semana', t: 'Semana de aim' },
-  { v: 'progreso', t: 'Rango y gráficas' },
+  { v: 'progreso', t: 'Rango y premios' },
 ] as const
 
 type SeccionEntreno = (typeof SECCIONES)[number]['v']
 
 const TEXTOS_CABECERA: Record<SeccionEntreno, string> = {
   fallos: 'Apunta el fallo del día y sal con una rutina para corregirlo.',
-  rutinas: 'Registra tus sesiones de práctica y compara tu media con la del equipo.',
+  rutinas: 'Registra tus sesiones de práctica y compara tu evolución y media con el equipo.',
   objetivos: 'Ficha visual de metas en Ranked y Scrim adaptadas a tu rango y rol.',
   aim: 'Un minuto de aim antes de jugar, con tu sensibilidad de Valorant.',
-  semana: 'Una clasificación nueva cada lunes, con premios para lucir en tu perfil.',
-  progreso: 'Todo lo que entrenas sube tu rango de entreno y queda reflejado en tus gráficas.',
+  progreso: 'Tu rango de entreno, cómo subes XP y los premios de la semana de aim para tu perfil.',
 }
 
 export default function Entrenamiento() {
@@ -48,7 +46,8 @@ export default function Entrenamiento() {
 
   // En la dirección: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso, etc.
   const [params, setParams] = useSearchParams()
-  const ver = params.get('ver') === 'liga' ? 'semana' : params.get('ver')
+  const rawVer = params.get('ver')
+  const ver = rawVer === 'liga' || rawVer === 'semana' ? 'progreso' : rawVer
   const seccion: SeccionEntreno = SECCIONES.find((s) => s.v === ver)?.v ?? 'fallos'
   const secciones = (
     <div className="mb-6">
@@ -69,13 +68,6 @@ export default function Entrenamiento() {
       <MiNivel />
       <MiSemanaAim />
       <CalentamientoAim />
-    </>
-  )
-  if (seccion === 'semana') return (
-    <>
-      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.semana} />
-      {secciones}
-      <SemanaDeAim />
     </>
   )
   if (seccion === 'progreso') return (

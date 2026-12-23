@@ -119,7 +119,7 @@ function ListaPremios({ dias }: { dias: number }) {
 const TIPO = { marco: 'Marco para tu vitrina', titulo: 'Título bajo tu nombre', insignia: 'Insignia junto a tu rango' } as const
 
 /** La semana de aim: clasificación en marcha, semanas anteriores y premios. */
-export function SemanaDeAim() {
+export function SemanaDeAim({ ocultarReclamar = false }: { ocultarReclamar?: boolean } = {}) {
   const { db, yo } = useStore()
   const ahora = useAhora()
   const actual = semanaDe(ahora)
@@ -134,7 +134,7 @@ export function SemanaDeAim() {
   if (backend.pendientes.has('semanas_aim')) return <Vacio>La semana de aim todavía no está activada: falta crear sus tablas en Supabase.</Vacio>
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PremiosPorReclamar />
+      {!ocultarReclamar && <PremiosPorReclamar />}
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <section className="carta grid grid-cols-1 content-start gap-4">
           <div className="flex items-start justify-between gap-3">

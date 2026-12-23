@@ -249,3 +249,14 @@ export function comparativaRutina(
     }
   })
 }
+
+/** Sesiones de una rutina (opcionalmente de un jugador concreto) ordenadas de más antigua a más reciente. */
+export function sesionesDeRutinaOrdenadas(
+  sesiones: SesionRutina[],
+  rutinaId: string,
+  perfilId?: string,
+): SesionRutina[] {
+  return sesiones
+    .filter((s) => s.rutina_id === rutinaId && (!perfilId || s.perfil_id === perfilId))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creado.localeCompare(b.creado))
+}

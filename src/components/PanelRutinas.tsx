@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Flame, Pause, Pencil, Play, Plus, Square, Trophy } from 'lucide-react'
+import { Flame, History, Pause, Pencil, Play, Plus, Square, Trophy } from 'lucide-react'
 import type { PlantillaRutina } from '../data/rutinasEntreno'
 import {
   combinarPlantillas,
@@ -16,6 +16,7 @@ import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { fechaCorta, hoy } from '../lib/util'
 import type { DireccionMetrica, RutinaEquipo } from '../types'
+import { ComparativaSesionesRutina } from './ComparativaSesionesRutina'
 import { FormRutinaEquipo } from './FormRutinaEquipo'
 import { FormSesionRutina } from './FormSesionRutina'
 import { Avatar, Borrar, Vacio } from './ui'
@@ -58,6 +59,7 @@ export function PanelRutinas() {
   const [verTodoHistorial, setVerTodoHistorial] = useState(false)
   const [formSesion, setFormSesion] = useState<{ inicial?: PlantillaRutina; minutos?: number } | null>(null)
   const [formRutina, setFormRutina] = useState<RutinaEquipo | 'nueva' | null>(null)
+  const [comparando, setComparando] = useState<PlantillaRutina | null>(null)
   const [crono, setCrono] = useState<{ rutina: PlantillaRutina; segundos: number; pausado: boolean } | null>(null)
 
   useEffect(() => {
@@ -167,6 +169,7 @@ export function PanelRutinas() {
           {plantillas.map((p) => {
             const plantillaEquipo = p.esEquipo ? db.rutinas_equipo.find((r) => r.id === p.id) : undefined
             const comp = comparativaRutina(db.sesiones_rutina, db.rutinas_equipo, p, yo!.id)
+            const totalSesionesRutina = db.sesiones_rutina.filter((s) => s.rutina_id === p.id).length
             return (
               <li
                 key={p.id}
@@ -242,10 +245,22 @@ export function PanelRutinas() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-linea pt-3">
-                  <span className="text-xs text-gris">
-                    {p.minutos ? `~${p.minutos} min` : p.categoria}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea pt-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-gris">
+                      {p.minutos ? `~${p.minutos} min` : p.categoria}
+                    </span>
+                    {totalSesionesRutina > 0 && (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-hueso underline underline-offset-4 hover:text-ambar"
+                        onClick={() => setComparando(p)}
+                      >
+                        <History size={13} aria-hidden />
+                        Comparar sesiones ({totalSesionesRutina})
+                      </button>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -414,6 +429,15 @@ export function PanelRutinas() {
                           {formatearMarca(s.marca, s.unidad)}
                         </span>
                       )}
+                      {plantilla && (
+                        <button
+                          type="button"
+                          className="btn-gris py-1! text-xs!"
+                          onClick={() => setComparando(plantilla)}
+                        >
+                          <History size={13} aria-hidden />Comparar
+                        </button>
+                      )}
                       <Borrar que={`sesión de ${s.nombre_rutina}`} alBorrar={() => borrar('sesiones_rutina', s.id)} />
                     </div>
                   </li>
@@ -435,6 +459,7 @@ export function PanelRutinas() {
 
       {formSesion && <FormSesionRutina plantillas={plantillas} inicial={formSesion.inicial} minutosIniciales={formSesion.minutos} cerrar={() => setFormSesion(null)} />}
       {formRutina && <FormRutinaEquipo rutina={formRutina === 'nueva' ? undefined : formRutina} cerrar={() => setFormRutina(null)} />}
+      {comparando && <ComparativaSesionesRutina plantilla={comparando} cerrar={() => setComparando(null)} />}
     </div>
   )
 }

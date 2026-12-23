@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Pencil, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Perfil } from '../types'
 import { progresoDe } from '../lib/progreso'
-import { ajustaPico } from '../lib/rangos'
+import { ajustaPico, auraDePerfil } from '../lib/rangos'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { InsigniaNivel } from './InsigniaNivel'
@@ -37,8 +37,14 @@ function RefrescarRango({ perfil }: { perfil: Perfil }) {
 
 export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEditar: () => void }) {
   const { db, yo, borrar } = useStore()
+  const aura = p.brillo_rango ? auraDePerfil(p) : null
+  const estiloAura = aura ? ({ '--aura': aura.cssVar } as CSSProperties) : undefined
+
   return (
-    <li className="carta relative grid grid-cols-1 content-start gap-4 hover:bg-alza/60">
+    <li
+      style={estiloAura}
+      className={`carta relative grid grid-cols-1 content-start gap-4 overflow-hidden hover:bg-alza/60 ${aura ? 'aura-rango' : ''}`}
+    >
       <div className="flex items-start gap-3">
         <Avatar perfil={p} grande />
         <div className="min-w-0 flex-1">

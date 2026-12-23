@@ -103,6 +103,33 @@
 }
 @media (prefers-reduced-motion: reduce) { .marco-campeon { animation: none; } }
 
+/* Baño de luz interior del color oficial del rango: superficie teñida y filo de luz superior, sin bordes ni neón. */
+.aura-rango {
+  position: relative;
+  background-image:
+    radial-gradient(ellipse 88% 62% at 0% 0%, color-mix(in srgb, var(--aura) 18%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--aura) 6%, transparent) 0%, transparent 45%);
+  transition: background-color .18s ease;
+}
+.aura-rango::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--aura) 72%, transparent) 0%,
+    color-mix(in srgb, var(--aura) 28%, transparent) 46%,
+    transparent 90%
+  );
+}
+.aura-rango:hover {
+  background-image:
+    radial-gradient(ellipse 95% 70% at 0% 0%, color-mix(in srgb, var(--aura) 25%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--aura) 9%, transparent) 0%, transparent 50%);
+}
+
 @keyframes trazar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 .trazo { stroke-dasharray: 1; animation: trazar 1.6s cubic-bezier(.6, 0, .2, 1) both; }

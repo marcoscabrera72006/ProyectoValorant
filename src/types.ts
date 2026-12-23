@@ -43,10 +43,12 @@ export interface Perfil extends RangoCompetitivo, AjustesRaton {
   agentes: string[]; creado: string
   /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
   agente_main?: string | null
-  /** Foto de perfil comprimida (data URL) o retrato de agente (`agente:Jett`). */
+  /** Foto de perfil comprimida (data URL), retrato de agente (`agente:Jett`) o tarjeta de Valorant (`tarjeta:<uuid>`). */
   avatar?: string | null
   /** Premios de aim que lleva puestos (claves de data/premios.ts). Para saber si los tiene: `equipado` en lib/semanaAim.ts. */
   marco?: string | null; titulo?: string | null; insignia?: string | null
+  /** Si el jugador activa el baño de luz sutil del color de su rango en la tarjeta y la vitrina. */
+  brillo_rango?: boolean | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string

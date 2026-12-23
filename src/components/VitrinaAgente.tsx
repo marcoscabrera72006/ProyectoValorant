@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react'
 import type { Perfil, RolJugador } from '../types'
+import { auraDePerfil } from '../lib/rangos'
 import { equipado } from '../lib/semanaAim'
 import { useStore } from '../lib/store'
 import { num } from '../lib/util'
@@ -6,7 +8,7 @@ import { agentePrincipal, agentesJugados, resumenJugador, type AgentePrincipal }
 import { InsigniaRango } from './InsigniaRango'
 import { ArteAgente } from './MediaValorant'
 import { InsigniaPremio, MarcoVitrina, TituloPremio } from './Premio'
-import { ICONO_ROL, IconoRol, Rolito } from './ui'
+import { Avatar, ICONO_ROL, IconoRol, Rolito } from './ui'
 
 /** Color de cada rol, como texto: el fondo y la insignia lo toman con `current`. */
 const TONO_ROL: Record<RolJugador, string> = {
@@ -27,6 +29,8 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
   const SiluetaRol = ICONO_ROL[rol]
   const { jugadas, kd, winrate, aim } = resumenJugador(db, p.id)
   const { marco, titulo, insignia } = equipado(db, p)
+  const aura = p.brillo_rango ? auraDePerfil(p) : null
+  const estiloAura = aura ? ({ '--aura': aura.cssVar } as CSSProperties) : undefined
   const cifras: [string, string][] = [
     ...(kd !== null ? [['K/D medio', num(kd, 2)] as [string, string]] : []),
     ...(winrate !== null ? [['Victorias', `${num(winrate, 0)} %`] as [string, string], ['Partidas', String(jugadas.length)] as [string, string]] : []),
@@ -37,8 +41,12 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
 
   return (
     <MarcoVitrina marco={marco}>
-      <section className="relative isolate overflow-hidden bg-carta" aria-label={`Vitrina de ${p.nombre}`}>
-        <div className={`pointer-events-none absolute inset-0 -z-10 ${TONO_ROL[rol]}`} aria-hidden>
+      <section
+        style={estiloAura}
+        className={`relative isolate overflow-hidden bg-carta ${aura ? 'aura-rango' : ''}`}
+        aria-label={`Vitrina de ${p.nombre}`}
+      >
+        <div className={`pointer-events-none absolute inset-0 -z-10 ${aura ? aura.texto : TONO_ROL[rol]}`} aria-hidden>
           <div className="absolute inset-0 bg-linear-to-bl from-current/35 via-current/8 to-transparent" />
           <div className="absolute inset-x-0 top-0 h-80 sm:inset-y-0 sm:left-[42%] sm:h-auto">
             {agente ? <ArteAgente nombre={agente.nombre} alternativa={silueta} /> : silueta}
@@ -49,7 +57,10 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
 
         <div className="grid grid-cols-1 gap-8 p-5 pt-52 sm:min-h-[32rem] sm:content-between sm:p-8">
           <div className="sm:max-w-[62%]">
-            <h1 className="text-[clamp(3.5rem,9vw,7rem)] leading-[.8] break-words [text-shadow:0_2px_24px_var(--color-fondo)]">{p.nombre}</h1>
+            <div className="flex items-end gap-4">
+              {p.avatar && <Avatar perfil={p} grande />}
+              <h1 className="text-[clamp(3.5rem,9vw,7rem)] leading-[.8] break-words [text-shadow:0_2px_24px_var(--color-fondo)]">{p.nombre}</h1>
+            </div>
             {titulo && <div className="mt-3"><TituloPremio clave={titulo} /></div>}
             <p className="mt-1 break-words text-gris">{p.riot_id || 'Sin Riot ID'}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Eye, Shield, Shuffle, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
 import type { Perfil, RolJugador } from '../types'
-import { agenteDeAvatar } from '../lib/avatar'
+import { agenteDeAvatar, tarjetaDeAvatar } from '../lib/avatar'
 import { useStore } from '../lib/store'
-import { claveValorant, useValorantMedia } from '../lib/valorantApi'
+import { claveValorant, urlTarjetaValorant, useValorantMedia } from '../lib/valorantApi'
 
 export const ICONO_ROL: Record<RolJugador, LucideIcon> = {
   Duelista: Crosshair,
@@ -214,12 +214,17 @@ export function Avatar({ perfil, grande }: { perfil: Perfil | undefined; grande?
   useEffect(() => { setFallo(false) }, [avatar])
 
   const nombreAgente = agenteDeAvatar(avatar)
-  const src = nombreAgente ? agentes[claveValorant(nombreAgente)]?.icono ?? null : avatar
+  const uuidTarjeta = tarjetaDeAvatar(avatar)
+  const src = nombreAgente
+    ? agentes[claveValorant(nombreAgente)]?.icono ?? null
+    : uuidTarjeta
+      ? urlTarjetaValorant(uuidTarjeta, 'small')
+      : avatar
 
   return (
     <span
       aria-hidden
-      className={`corte inline-grid shrink-0 place-items-center overflow-hidden bg-alza font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}
+      className={`${src && !fallo ? '' : 'corte '}inline-grid shrink-0 place-items-center overflow-hidden bg-alza font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}
     >
       {src && !fallo ? (
         <img

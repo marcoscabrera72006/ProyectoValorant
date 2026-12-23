@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react'
-import { Camera, Sparkles, X } from 'lucide-react'
+import { Camera, Image as ImageIcon, Sparkles, X } from 'lucide-react'
 import type { Perfil, Rango, RolJugador } from '../types'
-import { PREFIJO_AGENTE, procesarFotoAvatar } from '../lib/avatar'
+import { PREFIJO_AGENTE, PREFIJO_TARJETA, procesarFotoAvatar, tarjetaDeAvatar } from '../lib/avatar'
 import { useStore } from '../lib/store'
 import { RANGOS, ROLES, ROLES_JUGADOR } from '../data/juego'
 import { PREMIOS, TIPOS_PREMIO, type ClavePremio, type TipoPremio } from '../data/premios'
-import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
+import { ajustaPico, auraDePerfil, rangosDesde, topeRR } from '../lib/rangos'
 import { equipado, inventario } from '../lib/semanaAim'
 import { comoTexto, leerCampo, type TextosRaton } from '../lib/sensibilidad'
 import { buscaPerfil, uid } from '../lib/util'
 import { agenteAutomatico } from '../lib/vitrina'
 import { FotoAgente } from './MediaValorant'
+import { SelectorTarjetaValorant } from './SelectorTarjetaValorant'
 import { CamposSensibilidad } from './Sensibilidad'
-import { Avatar, Campo, Elegir, Formulario, Rolito } from './ui'
+import { Avatar, Campo, Elegir, Formulario, Interruptor, Rolito } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   perfil?: Perfil; nombreInicial?: string; cerrar: () => void; alGuardar?: (id: string) => void
@@ -31,8 +32,11 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
   const [mainElegido, setMain] = useState(perfil?.agente_main ?? '')
   const [avatar, setAvatar] = useState<string | null>(perfil?.avatar ?? null)
+  const [verTarjetas, setVerTarjetas] = useState(false)
+  const [brilloRango, setBrilloRango] = useState(Boolean(perfil?.brillo_rango))
   const [subiendoFoto, setSubiendoFoto] = useState(false)
   const inputFoto = useRef<HTMLInputElement>(null)
+  const auraPreview = auraDePerfil({ rango: rango || null, rango_pico: pico || null })
   // La vitrina es cosa de cada uno: en los perfiles de los demás no se ofrece.
   const mia = !!perfil && perfil.id === yo?.id
   const misPremios = mia ? inventario(db, perfil.id).map((p) => p.clave) : []
@@ -73,6 +77,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
       ...(perfil && main !== (perfil.agente_main ?? '') && { agente_main: main || null }),
       ...(avatar !== (perfil?.avatar ?? null) && { avatar }),
+      ...(brilloRango !== Boolean(perfil?.brillo_rango) && { brillo_rango: brilloRango }),
       ...Object.fromEntries(Object.entries(premios).map(([tipo, clave]) => [tipo, clave || null])),
     }
     const id = perfil?.id ?? uid()
@@ -84,52 +89,68 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
 
   return (
     <Formulario guardar={guardar} cerrar={cerrar} boton="Guardar perfil">
-      <div className="flex flex-wrap items-center gap-4 bg-fondo p-3.5">
-        <Avatar
-          perfil={{
-            id: perfil?.id ?? 'preview',
-            nombre: nombre.trim() || '?',
-            riot_id: riot,
-            rol_principal: rol,
-            rol_secundario: rol2 || null,
-            agentes,
-            avatar,
-            creado: '',
-          }}
-          grande
-        />
-        <div className="grid min-w-0 flex-1 gap-2">
-          <p className="text-sm font-medium">Foto de perfil <span className="font-normal text-gris">(se recorta sola a cuadrado)</span></p>
-          <div className="flex flex-wrap gap-2">
-            <input ref={inputFoto} type="file" accept="image/*" className="hidden" onChange={(e) => void elegirFoto(e)} />
-            <button
-              type="button"
-              className="btn-gris py-1.5! text-xs!"
-              disabled={subiendoFoto}
-              onClick={() => inputFoto.current?.click()}
-            >
-              <Camera size={14} />{subiendoFoto ? 'Procesando…' : 'Subir foto'}
-            </button>
-            {agenteParaAvatar && (
+      <div className="grid gap-3 bg-fondo p-3.5">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar
+            perfil={{
+              id: perfil?.id ?? 'preview',
+              nombre: nombre.trim() || '?',
+              riot_id: riot,
+              rol_principal: rol,
+              rol_secundario: rol2 || null,
+              agentes,
+              avatar,
+              creado: '',
+            }}
+            grande
+          />
+          <div className="grid min-w-0 flex-1 gap-2">
+            <p className="text-sm font-medium">Foto de perfil <span className="font-normal text-gris">(imagen propia, agente o tarjeta de Valorant)</span></p>
+            <div className="flex flex-wrap gap-2">
+              <input ref={inputFoto} type="file" accept="image/*" className="hidden" onChange={(e) => void elegirFoto(e)} />
               <button
                 type="button"
                 className="btn-gris py-1.5! text-xs!"
-                onClick={() => setAvatar(`${PREFIJO_AGENTE}${agenteParaAvatar}`)}
+                disabled={subiendoFoto}
+                onClick={() => inputFoto.current?.click()}
               >
-                <Sparkles size={14} />Usar a {agenteParaAvatar}
+                <Camera size={14} />{subiendoFoto ? 'Procesando…' : 'Subir foto'}
               </button>
-            )}
-            {avatar && (
               <button
                 type="button"
-                className="btn-gris py-1.5! text-xs! text-gris hover:text-rojo"
-                onClick={() => setAvatar(null)}
+                aria-expanded={verTarjetas}
+                className={`py-1.5! text-xs! ${verTarjetas ? 'btn-rojo' : 'btn-gris'}`}
+                onClick={() => setVerTarjetas((v) => !v)}
               >
-                <X size={14} />Quitar
+                <ImageIcon size={14} />Tarjeta Valorant
               </button>
-            )}
+              {agenteParaAvatar && (
+                <button
+                  type="button"
+                  className="btn-gris py-1.5! text-xs!"
+                  onClick={() => { setAvatar(`${PREFIJO_AGENTE}${agenteParaAvatar}`); setVerTarjetas(false) }}
+                >
+                  <Sparkles size={14} />Usar a {agenteParaAvatar}
+                </button>
+              )}
+              {avatar && (
+                <button
+                  type="button"
+                  className="btn-gris py-1.5! text-xs! text-gris hover:text-rojo"
+                  onClick={() => setAvatar(null)}
+                >
+                  <X size={14} />Quitar
+                </button>
+              )}
+            </div>
           </div>
         </div>
+        {verTarjetas && (
+          <SelectorTarjetaValorant
+            activa={tarjetaDeAvatar(avatar)}
+            alElegir={(uuid) => setAvatar(`${PREFIJO_TARJETA}${uuid}`)}
+          />
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -145,6 +166,14 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
             value={rango ? rr : ''} onChange={(e) => setRr(e.target.value)} placeholder={rango ? '45' : ''} />
         </Campo>
         <Campo nombre="Pico de rango (opcional)"><Elegir valor={pico} opciones={rangosDesde(rango)} cambiar={setPico} vacio="Sin indicar" /></Campo>
+      </div>
+      <div className="bg-fondo px-3.5 py-2.5">
+        <Interruptor activo={brilloRango} cambiar={setBrilloRango}>
+          <span>
+            Iluminar mi tarjeta con el color de mi rango
+            {auraPreview && <span className={`ml-1.5 font-semibold ${auraPreview.texto}`}>({auraPreview.nombre})</span>}
+          </span>
+        </Interruptor>
       </div>
       <CamposSensibilidad cambiar={(campo, texto) => setRaton({ ...raton, [campo]: texto })}
         textos={{ dpi: raton.dpi ?? comoTexto(perfil?.dpi), sensibilidad: raton.sensibilidad ?? comoTexto(perfil?.sensibilidad) }} />

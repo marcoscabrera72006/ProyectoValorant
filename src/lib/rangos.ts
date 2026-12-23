@@ -1,5 +1,5 @@
 import { RANGOS } from '../data/juego'
-import type { Liga, Rango } from '../types'
+import type { Liga, Perfil, Rango } from '../types'
 
 const nivel = (r: Rango) => RANGOS.indexOf(r)
 
@@ -15,3 +15,27 @@ export const rangosDesde = (r: Rango | '') => (r ? RANGOS.slice(nivel(r)) : RANG
 /** El pico nunca queda por debajo del rango actual: si alguien lo supera, ese es su nuevo pico. */
 export const ajustaPico = (pico: Rango | '', actual: Rango | '') =>
   pico && actual && nivel(pico) < nivel(actual) ? actual : pico
+
+export interface EstiloLiga {
+  cssVar: string
+  texto: string
+  nombre: Liga
+}
+
+const ESTILO_LIGA: Record<Liga, EstiloLiga> = {
+  Hierro: { cssVar: 'var(--color-rango-hierro)', texto: 'text-rango-hierro', nombre: 'Hierro' },
+  Bronce: { cssVar: 'var(--color-rango-bronce)', texto: 'text-rango-bronce', nombre: 'Bronce' },
+  Plata: { cssVar: 'var(--color-rango-plata)', texto: 'text-rango-plata', nombre: 'Plata' },
+  Oro: { cssVar: 'var(--color-rango-oro)', texto: 'text-rango-oro', nombre: 'Oro' },
+  Platino: { cssVar: 'var(--color-rango-platino)', texto: 'text-rango-platino', nombre: 'Platino' },
+  Diamante: { cssVar: 'var(--color-rango-diamante)', texto: 'text-rango-diamante', nombre: 'Diamante' },
+  Ascendente: { cssVar: 'var(--color-rango-ascendente)', texto: 'text-rango-ascendente', nombre: 'Ascendente' },
+  Inmortal: { cssVar: 'var(--color-rango-inmortal)', texto: 'text-rango-inmortal', nombre: 'Inmortal' },
+  Radiante: { cssVar: 'var(--color-rango-radiante)', texto: 'text-rango-radiante', nombre: 'Radiante' },
+}
+
+/** Color oficial del rango actual (o pico si está sin clasificar) para el baño de luz de la tarjeta. */
+export function auraDePerfil(perfil: Pick<Perfil, 'rango' | 'rango_pico'>): EstiloLiga | null {
+  const ref = perfil.rango ?? perfil.rango_pico
+  return ref ? ESTILO_LIGA[ligaDe(ref)] : null
+}

@@ -174,16 +174,20 @@ function crearBackend(sb: SupabaseClient): Backend {
 
     suscribir(alCambiar) {
       let conectado = false
+      let primerSub = true
       const canal = sb
         .channel('cambios-equipo')
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'cambios' }, (p) =>
           alCambiar((p.new as { tabla: Tabla }).tabla))
         .subscribe((estado) => {
           conectado = estado === 'SUBSCRIBED'
-          if (conectado) alCambiar(null) // recupera lo que pasó mientras no había conexión
+          if (conectado) {
+            if (primerSub) { primerSub = false; return }
+            alCambiar(null) // recupera lo que pasó mientras no había conexión
+          }
         })
-      // Red de seguridad: al volver a la pestaña, y cada minuto si el tiempo real está caído.
-      const alVolver = () => { if (document.visibilityState === 'visible') alCambiar(null) }
+      // Red de seguridad: al volver a la pestaña (si el tiempo real está caído) y cada minuto sin conexión.
+      const alVolver = () => { if (document.visibilityState === 'visible' && !conectado) alCambiar(null) }
       document.addEventListener('visibilitychange', alVolver)
       const reloj = setInterval(() => { if (!conectado) alVolver() }, 60_000)
       return () => {

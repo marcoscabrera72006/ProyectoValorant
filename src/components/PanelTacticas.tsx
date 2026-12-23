@@ -17,8 +17,9 @@ const ESTILO_ESTADO: Record<EstadoTactica, string> = {
 function FormTactica({ mapa, inicial, cerrar }: { mapa: Mapa; inicial: Partial<Tactica>; cerrar: () => void }) {
   const { crear, editar, avisar } = useStore()
   const [t, setT] = useState({
-    lado: 'Ataque' as Lado,
-    tipo: 'Default' as TipoTactica,
+    ...inicial,
+    lado: (inicial.lado ?? 'Ataque') as Lado,
+    tipo: (inicial.tipo ?? 'Default') as TipoTactica,
     estado: (inicial.estado ?? 'Activa') as EstadoTactica,
     codigo_igl: inicial.codigo_igl ?? '',
     titulo: inicial.titulo ?? '',
@@ -26,7 +27,6 @@ function FormTactica({ mapa, inicial, cerrar }: { mapa: Mapa; inicial: Partial<T
     descripcion: inicial.descripcion ?? '',
     claves: inicial.claves ?? '',
     por_rol: { ...(inicial.por_rol ?? {}) } as Partial<Record<Rol, string>>,
-    ...inicial,
   })
   const [verRoles, setVerRoles] = useState(() =>
     Object.values(inicial.por_rol ?? {}).some((v) => Boolean(v?.trim())),

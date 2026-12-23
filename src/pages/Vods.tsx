@@ -82,7 +82,7 @@ function VerVod({ vod, volver, editar }: { vod: Vod; volver: () => void; editar:
         <div className="flex"><button className="btn-icono" aria-label="Editar VOD" onClick={editar}><Pencil size={17} /></button><Borrar que="VOD" alBorrar={async () => { if (await borrar('vods', vod.id)) volver() }} /></div>
       </header>
       {vod.archivo ? <VideoClip ref={clip} archivo={vod.archivo} titulo={vod.titulo} /> : v.embed ? (
-        <iframe key={v.embed} src={v.embed} title={vod.titulo} className="aspect-video w-full max-w-4xl bg-black" allowFullScreen
+        <iframe key={v.embed} src={v.embed} title={vod.titulo} className="aspect-video w-full max-w-4xl bg-fondo" allowFullScreen
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
       ) : <div className="carta text-gris">{v.sitio} no se puede ver aquí dentro. Ábrelo en otra pestaña y comenta por minuto igualmente.</div>}
       <div className="flex flex-wrap gap-2">

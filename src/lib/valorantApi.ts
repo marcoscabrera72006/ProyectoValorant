@@ -235,7 +235,15 @@ export function obtenerTarjetasValorant(): Promise<TarjetaValorant[]> {
 }
 
 export function useValorantMedia(): CatalogoValorant {
-  const [catalogo, setCatalogo] = useState<CatalogoValorant>(() => memoria ?? leerCache() ?? VACIO)
+  const [catalogo, setCatalogo] = useState<CatalogoValorant>(() => {
+    if (memoria) return memoria
+    const enCache = leerCache()
+    if (enCache) {
+      memoria = enCache
+      return enCache
+    }
+    return VACIO
+  })
 
   useEffect(() => {
     if (memoria) return

@@ -96,7 +96,7 @@ function Panel({ partidas }: { partidas: Partida[] }) {
           <ul className="grid gap-2">
             {mapas.map((m) => (
               <li key={m.mapa.id} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-3 text-sm">
-                <span className="font-semibold">{m.mapa.nombre}</span>
+                <span className="truncate font-semibold">{m.mapa.nombre}</span>
                 <span className="h-3 bg-carta" aria-hidden><span className="block h-full bg-hueso" style={{ width: `${m.winrate}%` }} /></span>
                 <span className="text-right text-gris tabular-nums">{num(m.winrate, 0)} % ({m.ganadas}/{m.jugadas})</span>
               </li>
@@ -107,17 +107,19 @@ function Panel({ partidas }: { partidas: Partida[] }) {
       <div>
         <h2 className="mb-2 text-2xl">Por jugador</h2>
         {jugadores.length ? (
-          <table className="w-full tabular-nums">
-            <thead><tr className="text-right text-sm text-gris"><th className="py-1 text-left font-medium">Jugador</th><th className="font-medium">Partidas</th><th className="font-medium">K/D/A</th><th className="font-medium">K/D medio</th></tr></thead>
-            <tbody>
-              {jugadores.map((j) => (
-                <tr key={j.perfil.id} className="border-t border-linea text-right">
-                  <th scope="row" className="py-2 text-left font-semibold">{j.perfil.nombre}</th><td>{j.partidas}</td><td>{j.k}/{j.d}/{j.a}</td>
-                  <td className={`pt-1 font-titulo text-2xl leading-none font-semibold ${j.kd >= 1 ? 'text-verde' : ''}`}>{num(j.kd, 2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full tabular-nums">
+              <thead><tr className="text-right text-sm text-gris"><th className="py-1 pr-2 text-left font-medium">Jugador</th><th className="px-1 font-medium whitespace-nowrap">Partidas</th><th className="px-1 font-medium whitespace-nowrap">K/D/A</th><th className="pl-1 font-medium whitespace-nowrap">K/D medio</th></tr></thead>
+              <tbody>
+                {jugadores.map((j) => (
+                  <tr key={j.perfil.id} className="border-t border-linea text-right">
+                    <th scope="row" className="max-w-[10rem] truncate py-2 pr-2 text-left font-semibold">{j.perfil.nombre}</th><td className="px-1 whitespace-nowrap">{j.partidas}</td><td className="px-1 whitespace-nowrap">{j.k}/{j.d}/{j.a}</td>
+                    <td className={`pt-1 pl-1 font-titulo text-2xl leading-none font-semibold whitespace-nowrap ${j.kd >= 1 ? 'text-verde' : ''}`}>{num(j.kd, 2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : <p className="text-gris">Apunta el K/D/A en las partidas y aquí saldrá la media de cada uno.</p>}
       </div>
     </section>
@@ -180,10 +182,12 @@ export default function Partidas() {
                 <div className="mt-3 grid gap-3 border-l-2 border-linea pl-4">
                   {p.notas && <p className="whitespace-pre-wrap">{p.notas}</p>}
                   {stats.length ? (
-                    <table className="w-full max-w-xl text-sm tabular-nums">
-                      <thead><tr className="text-right text-gris"><th className="text-left font-medium">Jugador</th><th className="text-left font-medium">Agente</th><th className="font-medium">K</th><th className="font-medium">D</th><th className="font-medium">A</th></tr></thead>
-                      <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="py-1 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="text-left"><span className="inline-flex items-center gap-1.5"><FotoAgente nombre={s.agente} tamano="xs" />{s.agente ?? '–'}</span></td><td>{s.k}</td><td>{s.d}</td><td>{s.a}</td></tr>)}</tbody>
-                    </table>
+                    <div className="overflow-x-auto">
+                      <table className="w-full max-w-xl text-sm tabular-nums">
+                        <thead><tr className="text-right text-gris"><th className="pr-2 text-left font-medium">Jugador</th><th className="pr-2 text-left font-medium">Agente</th><th className="px-1 font-medium">K</th><th className="px-1 font-medium">D</th><th className="pl-1 font-medium">A</th></tr></thead>
+                        <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="max-w-[10rem] truncate py-1 pr-2 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="pr-2 text-left whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><FotoAgente nombre={s.agente} tamano="xs" />{s.agente ?? '–'}</span></td><td className="px-1">{s.k}</td><td className="px-1">{s.d}</td><td className="pl-1">{s.a}</td></tr>)}</tbody>
+                      </table>
+                    </div>
                   ) : <p className="text-sm text-gris">Sin K/D/A apuntado.</p>}
                   {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && <RepasoScrim partida={p} />}
                 </div>

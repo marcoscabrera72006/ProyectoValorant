@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Marca } from './components/Logo'
@@ -7,16 +8,17 @@ import { errorConfig } from './lib/supabase'
 import Entrada, { QuienEres } from './pages/Entrada'
 import Inicio from './pages/Inicio'
 import Equipo from './pages/Equipo'
-import Perfil from './pages/Perfil'
-import Diario from './pages/Diario'
-import Entrenamiento from './pages/Entrenamiento'
 import Mapas from './pages/Mapas'
-import MapaDetalle from './pages/MapaDetalle'
-import Calendario from './pages/Calendario'
-import Vods from './pages/Vods'
-import Partidas from './pages/Partidas'
-import Mirillas from './pages/Mirillas'
-import Sorteo from './pages/Sorteo'
+
+const Perfil = lazy(() => import('./pages/Perfil'))
+const Diario = lazy(() => import('./pages/Diario'))
+const Entrenamiento = lazy(() => import('./pages/Entrenamiento'))
+const MapaDetalle = lazy(() => import('./pages/MapaDetalle'))
+const Calendario = lazy(() => import('./pages/Calendario'))
+const Vods = lazy(() => import('./pages/Vods'))
+const Partidas = lazy(() => import('./pages/Partidas'))
+const Mirillas = lazy(() => import('./pages/Mirillas'))
+const Sorteo = lazy(() => import('./pages/Sorteo'))
 
 function Aparte({ titulo, texto, boton }: { titulo: string; texto: string; boton?: () => void }) {
   return (
@@ -38,21 +40,23 @@ export default function App() {
     <>
       {fase === 'fuera' ? <Entrada /> : !yo ? <QuienEres /> : (
         <Layout>
-          <Routes>
-            <Route path="/" element={<Inicio />} />
-            <Route path="/equipo" element={<Equipo />} />
-            <Route path="/equipo/:id" element={<Perfil />} />
-            <Route path="/diario" element={<Diario />} />
-            <Route path="/entrenamiento" element={<Entrenamiento />} />
-            <Route path="/mapas" element={<Mapas />} />
-            <Route path="/mapas/:id" element={<MapaDetalle />} />
-            <Route path="/calendario" element={<Calendario />} />
-            <Route path="/vods" element={<Vods />} />
-            <Route path="/partidas" element={<Partidas />} />
-            <Route path="/mirillas" element={<Mirillas />} />
-            <Route path="/sorteo" element={<Sorteo />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<div className="grid min-h-[40dvh] place-items-center" aria-busy><Marca alto={36} /></div>}>
+            <Routes>
+              <Route path="/" element={<Inicio />} />
+              <Route path="/equipo" element={<Equipo />} />
+              <Route path="/equipo/:id" element={<Perfil />} />
+              <Route path="/diario" element={<Diario />} />
+              <Route path="/entrenamiento" element={<Entrenamiento />} />
+              <Route path="/mapas" element={<Mapas />} />
+              <Route path="/mapas/:id" element={<MapaDetalle />} />
+              <Route path="/calendario" element={<Calendario />} />
+              <Route path="/vods" element={<Vods />} />
+              <Route path="/partidas" element={<Partidas />} />
+              <Route path="/mirillas" element={<Mirillas />} />
+              <Route path="/sorteo" element={<Sorteo />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </Layout>
       )}
       <Avisos />

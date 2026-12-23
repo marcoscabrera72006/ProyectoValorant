@@ -134,7 +134,7 @@ export function VideoClip({ archivo, titulo, ref }: { archivo: string; titulo: s
   }, [archivo, intento])
   if (error) return <div className="carta text-gris">{error}</div>
   return (
-    <video ref={ref} src={url || undefined} controls playsInline preload="metadata" aria-label={titulo} className="aspect-video w-full max-w-4xl bg-black"
+    <video ref={ref} src={url || undefined} controls playsInline preload="metadata" aria-label={titulo} className="aspect-video w-full max-w-4xl bg-fondo"
       // El enlace caduca: si falla, se pide otro una vez antes de darlo por perdido.
       onError={() => (intento ? setError('No se ha podido cargar el vídeo. Recarga la página y prueba otra vez.') : setIntento(1))} />
   )

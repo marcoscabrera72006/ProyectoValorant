@@ -39,9 +39,6 @@
   --color-nivel-6: #d884f0;
   --color-nivel-7: #3fd0c9;
   --color-nivel-8: var(--color-rojo);
-  /* Gráficas de entrenamiento. Comprobados para daltonismo sobre `carta`: no los cambies a ojo. */
-  --color-sesiones: #338ced;
-  --color-objetivos: #d28e05;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-titulo: 'Teko', 'Arial Narrow', sans-serif;
 }
@@ -66,7 +63,8 @@
   }
   .btn:focus-visible, .btn-rojo:focus-visible, .btn-gris:focus-visible { outline-offset: -4px; }
   .btn:disabled, .btn-rojo:disabled, .btn-gris:disabled { opacity: .5; }
-  .btn-rojo { @apply bg-rojo text-fondo hover:bg-[#ff6b77]; }
+  .btn-rojo { @apply bg-rojo text-fondo; }
+  .btn-rojo:hover { background-color: color-mix(in srgb, var(--color-rojo) 82%, var(--color-hueso)); }
   .btn-rojo:focus-visible { outline-color: var(--color-fondo); }
   .btn-gris { @apply bg-alza text-hueso hover:bg-linea; }
   .btn-icono { @apply inline-flex items-center justify-center size-10 text-gris hover:text-hueso hover:bg-alza; }

@@ -71,7 +71,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       return false
     }
     const datos = {
-      nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 || null, agentes,
+      nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 && rol2 !== rol ? rol2 : null, agentes,
       rango: rango || null, rr: rango && rr ? Number(rr) : null, rango_pico: pico || null,
       ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
       ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
@@ -156,7 +156,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo nombre="Nombre o apodo"><input className="campo" required maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Campo>
         <Campo nombre="Riot ID"><input className="campo" value={riot} onChange={(e) => setRiot(e.target.value)} placeholder="Nombre#TAG" /></Campo>
-        <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES_JUGADOR} cambiar={setRol} /></Campo>
+        <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES_JUGADOR} cambiar={(nuevo) => { setRol(nuevo); if (rol2 === nuevo) setRol2('') }} /></Campo>
         <Campo nombre="Rol secundario"><Elegir valor={rol2} opciones={ROLES_JUGADOR.filter((r) => r !== rol)} cambiar={setRol2} vacio="Ninguno" /></Campo>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">

@@ -68,7 +68,12 @@ export function formatearMarca(valor: number, unidad: string): string {
 export function valorDeEjercicioEnSesion(sesion: SesionRutina, ejercicioId: string): number | null {
   if (ejercicioId === '__unico__') return sesion.marca
   const v = sesion.marcas?.[ejercicioId]
-  return typeof v === 'number' && Number.isFinite(v) ? v : null
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  // Compatibilidad con sesiones antiguas de rutinas personalizadas de 1 ejercicio guardadas solo en `marca`.
+  if (typeof sesion.marca === 'number' && Number.isFinite(sesion.marca) && (!sesion.marcas || Object.keys(sesion.marcas).length === 0)) {
+    return sesion.marca
+  }
+  return null
 }
 
 /**

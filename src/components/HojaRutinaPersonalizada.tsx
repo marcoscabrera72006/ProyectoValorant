@@ -94,7 +94,7 @@ export function HojaRutinaPersonalizada({
       marca: marcaUnica,
       unidad: ejercicios.length === 1 ? ejercicios[0].unidad : '',
       direccion: ejercicios.length === 1 ? ejercicios[0].direccion : 'mayor',
-      marcas: ejercicios.length > 1 ? marcas : undefined,
+      marcas,
       notas: '',
       creado: new Date().toISOString(),
     })

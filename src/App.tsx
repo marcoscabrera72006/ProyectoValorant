@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Marca } from './components/Logo'
 import { Avisos } from './components/ui'
+import { cargadores } from './lib/precarga'
 import { useStore } from './lib/store'
 import { errorConfig } from './lib/supabase'
 import Entrada, { QuienEres } from './pages/Entrada'
@@ -10,15 +11,15 @@ import Inicio from './pages/Inicio'
 import Equipo from './pages/Equipo'
 import Mapas from './pages/Mapas'
 
-const Perfil = lazy(() => import('./pages/Perfil'))
-const Diario = lazy(() => import('./pages/Diario'))
-const Entrenamiento = lazy(() => import('./pages/Entrenamiento'))
-const MapaDetalle = lazy(() => import('./pages/MapaDetalle'))
-const Calendario = lazy(() => import('./pages/Calendario'))
-const Vods = lazy(() => import('./pages/Vods'))
-const Partidas = lazy(() => import('./pages/Partidas'))
-const Mirillas = lazy(() => import('./pages/Mirillas'))
-const Sorteo = lazy(() => import('./pages/Sorteo'))
+const Perfil = lazy(cargadores['/equipo/:id'])
+const Diario = lazy(cargadores['/diario'])
+const Entrenamiento = lazy(cargadores['/entrenamiento'])
+const MapaDetalle = lazy(cargadores['/mapas/:id'])
+const Calendario = lazy(cargadores['/calendario'])
+const Vods = lazy(cargadores['/vods'])
+const Partidas = lazy(cargadores['/partidas'])
+const Mirillas = lazy(cargadores['/mirillas'])
+const Sorteo = lazy(cargadores['/sorteo'])
 
 function Aparte({ titulo, texto, boton }: { titulo: string; texto: string; boton?: () => void }) {
   return (
@@ -40,7 +41,7 @@ export default function App() {
     <>
       {fase === 'fuera' ? <Entrada /> : !yo ? <QuienEres /> : (
         <Layout>
-          <Suspense fallback={<div className="grid min-h-[40dvh] place-items-center" aria-busy><Marca alto={36} /></div>}>
+          <Suspense fallback={<div className="min-h-[40dvh]" aria-busy />}>
             <Routes>
               <Route path="/" element={<Inicio />} />
               <Route path="/equipo" element={<Equipo />} />

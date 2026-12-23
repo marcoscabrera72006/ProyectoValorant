@@ -46,7 +46,7 @@
 }
 
 @layer base {
-  html { color-scheme: dark; background: var(--color-fondo); }
+  html { color-scheme: dark; background: var(--color-fondo); scrollbar-color: var(--color-linea) var(--color-fondo); scrollbar-width: thin; }
   body { @apply bg-fondo text-hueso font-sans text-[15px] leading-relaxed antialiased; }
   h1, h2, h3 { @apply font-titulo font-semibold leading-none; text-wrap: balance; }
   button, select, [role='button'] { cursor: pointer; }
@@ -54,6 +54,12 @@
   :focus-visible { outline: 2px solid var(--color-hueso); outline-offset: 2px; }
   ::selection { background: var(--color-rojo); color: var(--color-fondo); }
   dialog { margin: auto; }
+  dialog[open] { animation: modal-entrar .18s cubic-bezier(.22, 1, .36, 1) both; }
+  dialog::backdrop { backdrop-filter: blur(4px); animation: aparecer .16s ease-out both; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--color-fondo); }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-linea) 80%, transparent); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-gris); }
 }
 
 @layer components {
@@ -61,26 +67,52 @@
   .corte, .btn-rojo { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
   .btn, .btn-rojo, .btn-gris, .btn-verde {
     @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 text-sm font-semibold select-none;
-    transition: background-color .12s;
+    transition: background-color .14s ease, border-color .14s ease, transform .08s ease, color .14s ease;
+  }
+  .btn:active:not(:disabled), .btn-rojo:active:not(:disabled), .btn-gris:active:not(:disabled), .btn-verde:active:not(:disabled) {
+    transform: translateY(1px);
   }
   .btn:focus-visible, .btn-rojo:focus-visible, .btn-gris:focus-visible, .btn-verde:focus-visible { outline-offset: -4px; }
   .btn:disabled, .btn-rojo:disabled, .btn-gris:disabled, .btn-verde:disabled { opacity: .5; }
-  .btn-rojo { @apply bg-rojo text-fondo; }
-  .btn-rojo:hover { background-color: color-mix(in srgb, var(--color-rojo) 82%, var(--color-hueso)); }
+  .btn-rojo {
+    @apply relative overflow-hidden bg-rojo text-fondo;
+  }
+  .btn-rojo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--color-hueso) 28%, transparent) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+  }
+  .btn-rojo:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-rojo) 86%, var(--color-hueso)); }
+  .btn-rojo:hover:not(:disabled)::after { transform: translateX(120%); }
   .btn-rojo:focus-visible { outline-color: var(--color-fondo); }
   .btn-verde { @apply bg-verde text-fondo; }
-  .btn-verde:hover { background-color: color-mix(in srgb, var(--color-verde) 82%, var(--color-hueso)); }
+  .btn-verde:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-verde) 84%, var(--color-hueso)); }
   .btn-verde:focus-visible { outline-color: var(--color-fondo); }
-  .btn-gris { @apply bg-alza text-hueso hover:bg-linea; }
+  .btn-gris {
+    @apply bg-alza text-hueso border border-linea/45 hover:bg-linea/85 hover:border-linea;
+  }
   .btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
-  .btn-icono { @apply inline-flex items-center justify-center size-10 text-gris hover:text-hueso hover:bg-alza; }
+  .btn-icono {
+    @apply inline-flex items-center justify-center size-10 text-gris hover:text-hueso hover:bg-alza;
+    transition: background-color .14s ease, color .14s ease, transform .08s ease;
+  }
+  .btn-icono:active:not(:disabled) { transform: translateY(1px); }
   .campo {
     @apply w-full min-h-10 bg-fondo border border-linea px-3 py-2 text-hueso placeholder:text-gris/70;
+    transition: border-color .15s ease, background-color .15s ease;
   }
-  .campo:focus { outline: 2px solid var(--color-hueso); outline-offset: -1px; }
+  .campo:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-linea) 70%, var(--color-hueso)); }
+  .campo:focus { outline: 2px solid var(--color-hueso); outline-offset: -1px; border-color: var(--color-hueso); }
   textarea.campo { resize: vertical; min-height: 5.5rem; }
-  .carta { @apply bg-carta p-5; }
-  .ficha { @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[13px] bg-alza text-hueso; }
+  .carta {
+    @apply bg-carta p-5 border border-linea/45;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-hueso) 4%, transparent);
+  }
+  .ficha { @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[13px] bg-alza text-hueso border border-linea/35; }
 }
 
 /* Marcos que se ganan en la semana de aim: rodean la vitrina del perfil. */
@@ -158,6 +190,64 @@
   opacity: 0;
   animation: escudo-rellenar .55s 1.15s cubic-bezier(.22, 1, .36, 1) both;
 }
+
+/* Textura táctica ambiental ultra-sutil en el lienzo principal. */
+.lienzo-tactico {
+  position: relative;
+  background-image:
+    radial-gradient(ellipse 75% 42% at 50% 0%, color-mix(in srgb, var(--color-rojo) 4.5%, transparent), transparent 68%),
+    radial-gradient(color-mix(in srgb, var(--color-linea) 36%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Iluminación reactiva al cursor: baño ambiental suave + revelado de la rejilla táctica. */
+.luz-cursor,
+.luz-rejilla {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--cursor-on, 0);
+  transition: opacity .35s ease;
+}
+.luz-cursor {
+  background: radial-gradient(
+    300px circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in srgb, var(--color-rojo) 11%, transparent) 0%,
+    color-mix(in srgb, var(--color-hueso) 4.5%, transparent) 38%,
+    transparent 72%
+  );
+}
+.luz-rejilla {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-hueso) 45%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 14px 14px;
+  mask-image: radial-gradient(165px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(165px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 78%);
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .luz-cursor, .luz-rejilla { display: none; }
+}
+
+/* Coreografía de entrada limpia para vistas, modales, avisos y portada. */
+@keyframes vista-entrar {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes modal-entrar {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes aviso-entrar {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.vista-entrar { animation: vista-entrar .22s cubic-bezier(.22, 1, .36, 1) both; }
+.paleta-entrar { animation: modal-entrar .16s cubic-bezier(.22, 1, .36, 1) both; }
+.aviso-entrar { animation: aviso-entrar .22s cubic-bezier(.22, 1, .36, 1) both; }
+.hero-titulo { animation: vista-entrar .38s .08s cubic-bezier(.22, 1, .36, 1) both; }
+.hero-tarjeta { animation: vista-entrar .4s .18s cubic-bezier(.22, 1, .36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }

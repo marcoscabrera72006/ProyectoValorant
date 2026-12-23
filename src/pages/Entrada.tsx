@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { EscudoAnimado } from '../components/EscudoAnimado'
+import { Wordmark } from '../components/Logo'
 import { FormPerfil } from '../components/FormPerfil'
 import { Avatar, Campo } from '../components/ui'
 import { useStore } from '../lib/store'
@@ -17,7 +18,10 @@ export default function Entrada() {
   return (
     <main className="grid min-h-dvh content-center gap-8 overflow-hidden p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16 lg:p-16">
       <div className="grid gap-6">
-        <h1 className="pt-2 text-[clamp(2.75rem,7vw,5.5rem)] leading-[.85]">Er Melo de Cadiz</h1>
+        <h1>
+          <span className="sr-only">El Melo</span>
+          <Wordmark className="h-auto w-[min(100%,22rem)] sm:w-[min(100%,28rem)]" destacarM />
+        </h1>
         <EscudoAnimado className="hidden w-64 sm:block lg:w-80" />
       </div>
       <form className="grid w-full max-w-md gap-4 bg-carta p-6 sm:p-8" onSubmit={async (e) => {

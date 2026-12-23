@@ -1,13 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Trophy, Users, X, type LucideIcon,
+  CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
 } from 'lucide-react'
 import { reiniciarLocal } from '../lib/local'
+import { precargarEnSegundoPlano, precargarRuta } from '../lib/precarga'
 import { porReclamar } from '../lib/semanaAim'
+import { fijarSonidoUi, instalarSonidosGlobales, sonidoUiActivo, suscribirSonidoUi } from '../lib/sonidoUi'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { Marca } from './Logo'
+import { PaletaComandos } from './PaletaComandos'
 import { Avatar } from './ui'
 
 const SECCIONES: [string, string, LucideIcon][] = [
@@ -45,51 +48,139 @@ function RegaloPendiente() {
   return <Link to="/entrenamiento?ver=semana" className="btn-icono text-ambar!" aria-label={texto} title={texto}><Gift size={18} /></Link>
 }
 
+/** Interruptor discreto para activar o silenciar los sonidos tácticos de la interfaz. */
+function BotonSonido() {
+  const activo = useSyncExternalStore(suscribirSonidoUi, sonidoUiActivo, () => true)
+  return (
+    <button
+      type="button"
+      data-sin-sonido="1"
+      className="btn-icono"
+      onClick={() => fijarSonidoUi(!activo)}
+      aria-label={activo ? 'Silenciar sonidos de interfaz' : 'Activar sonidos de interfaz'}
+      title={activo ? 'Sonidos tácticos activados' : 'Sonidos tácticos silenciados'}
+    >
+      {activo ? <Volume2 size={17} /> : <VolumeX size={17} className="opacity-60" />}
+    </button>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { yo, salir } = useStore()
   const { pathname } = useLocation()
   const [mas, setMas] = useState(false)
+  const [paleta, setPaleta] = useState(false)
+  const lienzoRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setMas(false); window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => instalarSonidosGlobales(), [])
+  useEffect(() => precargarEnSegundoPlano(), [])
+  useEffect(() => {
+    const el = lienzoRef.current
+    if (!el || !window.matchMedia('(pointer: fine)').matches) return
+    let raf = 0
+    let x = -999
+    let y = -999
+    const pintar = () => {
+      raf = 0
+      el.style.setProperty('--mx', `${x}px`)
+      el.style.setProperty('--my', `${y}px`)
+    }
+    const alMover = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      x = e.clientX
+      y = e.clientY
+      el.style.setProperty('--cursor-on', '1')
+      if (!raf) raf = requestAnimationFrame(pintar)
+    }
+    const alSalir = () => el.style.setProperty('--cursor-on', '0')
+    window.addEventListener('pointermove', alMover, { passive: true })
+    document.addEventListener('pointerleave', alSalir)
+    return () => {
+      window.removeEventListener('pointermove', alMover)
+      document.removeEventListener('pointerleave', alSalir)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+  useEffect(() => {
+    const alTecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaleta((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', alTecla)
+    return () => window.removeEventListener('keydown', alTecla)
+  }, [])
 
   const enlace = ([ruta, texto, Icono]: (typeof SECCIONES)[number]) => (
     <NavLink key={ruta} to={ruta} end={ruta === '/'}
-      className={({ isActive }) => `flex min-h-11 items-center gap-3 border-l-4 px-4 text-[15px] ${isActive ? 'border-rojo bg-alza font-semibold' : 'border-transparent text-gris hover:bg-alza hover:text-hueso'}`}>
-      <Icono size={18} aria-hidden />{texto}
+      onMouseEnter={() => precargarRuta(ruta)}
+      onFocus={() => precargarRuta(ruta)}
+      className={({ isActive }) => `group flex min-h-11 items-center gap-3 border-l-4 px-4 text-[15px] transition-colors ${
+        isActive
+          ? 'border-rojo bg-gradient-to-r from-rojo/15 via-alza/85 to-transparent font-semibold text-hueso'
+          : 'border-transparent text-gris hover:bg-alza/70 hover:text-hueso'
+      }`}>
+      {({ isActive }) => (
+        <>
+          <Icono size={18} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
+          {texto}
+        </>
+      )}
     </NavLink>
   )
   const usuario = (
-    <div className="flex items-center gap-3 p-4">
+    <div className="flex items-center gap-2 border-t border-linea/50 p-3.5">
       <Avatar perfil={yo!} />
-      <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate font-semibold hover:underline">{yo!.nombre}</Link>
+      <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate pl-1 font-semibold hover:underline">{yo!.nombre}</Link>
       <RegaloPendiente />
+      <BotonSonido />
       <button className="btn-icono" onClick={() => void salir()} aria-label="Salir" title="Salir"><LogOut size={18} /></button>
     </div>
   )
 
   return (
-    <div className="lg:grid lg:grid-cols-[15.5rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-carta lg:flex">
-        <Link to="/" className="px-5 py-5"><Marca alto={54} /></Link>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta lg:flex">
+        <Link to="/" className="group block px-5 pt-5 pb-4"><Marca alto={40} /></Link>
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={() => setPaleta(true)}
+            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-2 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
+          >
+            <span className="inline-flex items-center gap-2"><Search size={14} aria-hidden />Ir rápido…</span>
+            <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] tracking-wider text-gris">Ctrl K</kbd>
+          </button>
+        </div>
         <nav className="grid flex-1 content-start" aria-label="Secciones">{SECCIONES.map(enlace)}</nav>
         {usuario}
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-carta px-4 py-2.5 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-linea/50 bg-carta/95 px-4 py-2.5 backdrop-blur-sm lg:hidden">
         <Link to="/"><Marca alto={36} compacto /></Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
+          <button type="button" className="btn-icono" onClick={() => setPaleta(true)} aria-label="Buscar o ir rápido"><Search size={18} /></button>
+          <BotonSonido />
           <RegaloPendiente />
-          <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>
+          <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`} className="ml-1"><Avatar perfil={yo!} /></Link>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-16">
-        {backend.modo === 'local' && <ModoLocal />}
-        {children}
-        {/* Lo pide Riot, con este texto, para usar su arte en proyectos de fans: https://www.riotgames.com/en/legal */}
-        <p lang="en" className="mt-16 max-w-[80ch] text-xs text-gris">
-          Er Melo de Cadiz was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
-        </p>
-      </main>
+      <div ref={lienzoRef} className="lienzo-tactico min-w-0">
+        <div className="luz-cursor" aria-hidden />
+        <div className="luz-rejilla" aria-hidden />
+        <main className="relative z-10 mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-16">
+          {backend.modo === 'local' && <ModoLocal />}
+          <div key={pathname} className="vista-entrar">{children}</div>
+          {/* Lo pide Riot, con este texto, para usar su arte en proyectos de fans: https://www.riotgames.com/en/legal */}
+          <p lang="en" className="mt-16 max-w-[80ch] text-xs text-gris">
+            El Melo was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+          </p>
+        </main>
+      </div>
+
+      <PaletaComandos abierto={paleta} cerrar={() => setPaleta(false)} />
 
       {mas && (
         <div className="fixed inset-x-0 bottom-16 z-30 max-h-[70dvh] overflow-y-auto border-t border-linea bg-carta lg:hidden">

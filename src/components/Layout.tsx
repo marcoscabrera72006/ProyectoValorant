@@ -69,13 +69,13 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="lg:grid lg:grid-cols-[15.5rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-carta lg:flex">
-        <Link to="/" className="p-5"><Marca /></Link>
+        <Link to="/" className="px-5 py-5"><Marca alto={54} /></Link>
         <nav className="grid flex-1 content-start" aria-label="Secciones">{SECCIONES.map(enlace)}</nav>
         {usuario}
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between bg-carta px-4 py-2.5 lg:hidden">
-        <Link to="/"><Marca alto={30} /></Link>
+        <Link to="/"><Marca alto={36} compacto /></Link>
         <div className="flex items-center gap-1">
           <RegaloPendiente />
           <Link to={`/equipo/${yo!.id}`} aria-label={`Perfil de ${yo!.nombre}`}><Avatar perfil={yo!} /></Link>

@@ -219,7 +219,12 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                                 )}
                               </p>
                               <p className="text-xs text-gris">
-                                {fechaCorta(m.fecha)} · {emparejados.length} {emparejados.length === 1 ? 'jugador del equipo' : 'jugadores del equipo'}
+                                {fechaCorta(m.fecha)} ·{' '}
+                                <span className={emparejados.length >= 5 ? 'font-semibold text-verde' : ''}>
+                                  {emparejados.length >= 5
+                                    ? 'Equipo completo (5/5)'
+                                    : `${emparejados.length === 1 ? 'SoloQ (1 del equipo)' : `Grupo (${emparejados.length} del equipo)`}`}
+                                </span>
                                 {rellenables.length > 0 && (
                                   <span className="ml-2 inline-flex items-center gap-1 text-ambar">
                                     <Target size={11} aria-hidden />

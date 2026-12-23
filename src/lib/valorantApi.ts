@@ -18,6 +18,8 @@ export interface MediaMapa {
 export interface CatalogoValorant {
   agentes: Record<string, MediaAgente>
   mapas: Record<string, MediaMapa>
+  /** Clave normalizada de rango (ej. "hierro3", "radiante") -> URL del icono oficial. */
+  rangos: Record<string, string>
 }
 
 interface CacheValorant {
@@ -45,12 +47,23 @@ interface MapaApi {
   displayIcon?: string | null
 }
 
-const CLAVE_CACHE = 'er-melo:valorant-api:v2'
+interface TierApi {
+  tierName?: string
+  smallIcon?: string | null
+  largeIcon?: string | null
+}
+
+interface ConjuntoTiersApi {
+  tiers?: TierApi[]
+}
+
+const CLAVE_CACHE = 'er-melo:valorant-api:v3'
 const TTL_MS = 24 * 60 * 60 * 1000
 const URL_AGENTES = 'https://valorant-api.com/v1/agents?isPlayableCharacter=true'
 const URL_MAPAS = 'https://valorant-api.com/v1/maps'
+const URL_RANGOS = 'https://valorant-api.com/v1/competitivetiers?language=es-ES'
 
-const VACIO: CatalogoValorant = { agentes: {}, mapas: {} }
+const VACIO: CatalogoValorant = { agentes: {}, mapas: {}, rangos: {} }
 
 let memoria: CatalogoValorant | null = null
 let peticionEnCurso: Promise<CatalogoValorant> | null = null
@@ -86,9 +99,10 @@ function guardarCache(datos: CatalogoValorant): void {
 }
 
 async function descargarCatalogo(): Promise<CatalogoValorant> {
-  const [resAgentes, resMapas] = await Promise.all([
+  const [resAgentes, resMapas, resRangos] = await Promise.all([
     fetch(URL_AGENTES).then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<AgenteApi>>) : null)),
     fetch(URL_MAPAS).then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<MapaApi>>) : null)),
+    fetch(URL_RANGOS).then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<ConjuntoTiersApi>>) : null)),
   ])
 
   const agentes: Record<string, MediaAgente> = {}
@@ -115,8 +129,16 @@ async function descargarCatalogo(): Promise<CatalogoValorant> {
     }
   }
 
-  const datos: CatalogoValorant = { agentes, mapas }
-  if (Object.keys(agentes).length || Object.keys(mapas).length) {
+  const rangos: Record<string, string> = {}
+  const ultimoSet = resRangos?.data?.at(-1)
+  for (const t of ultimoSet?.tiers ?? []) {
+    const icono = t.smallIcon ?? t.largeIcon
+    if (!t.tierName || !icono) continue
+    rangos[claveValorant(t.tierName)] = icono
+  }
+
+  const datos: CatalogoValorant = { agentes, mapas, rangos }
+  if (Object.keys(agentes).length || Object.keys(mapas).length || Object.keys(rangos).length) {
     memoria = datos
     guardarCache(datos)
   }

@@ -5,9 +5,8 @@ Lista viva de ideas pendientes para próximas sesiones de equipo (compartida ent
 ---
 
 ## 1. Scrapeo automático de composiciones meta (VLR.gg)
-- **Estado actual:** existe el script `scripts/actualizar-compos-vlr.mjs` (`npm run compos:vlr`) y los presets en `src/data/composMeta.ts` ya conectados a `FormCompo.tsx` con sugerencia automática de jugadores por *Main Pool*.
+- **Estado actual:** `scripts/actualizar-compos-vlr.mjs` (`npm run compos:vlr`) scrapea únicamente torneos Tier 1 y Tier 2 completados en `vlr.gg/events/?tier=60` (Champions, Masters, VCT Stage 1/2, Kickoff, SEN City Classic) y vuelca el Top 4 real por mapa en `src/data/composMeta.ts`, conectado a `FormCompo.tsx` con sugerencia automática por *Main Pool*.
 - **Qué falta:**
-  - Ajustar y afinar el scrapeo en vivo de `vlr.gg` (evitando bloqueos por rate-limit, por ejemplo filtrando directamente torneos VCT Tier 1 recientes o `vlr.gg/event/agents/<id>` / `rib.gg`) para sacar `% de uso` y `% de victoria` reales de cada mapa en rotación.
   - Valorar una **GitHub Action semanal** (ej. todos los lunes) que ejecute `npm run compos:vlr` y abra un PR automático si cambia el meta del parche.
 
 ## 2. Volcar partidas automáticamente desde Tracker / API

@@ -4,7 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Balance, FormCompo } from '../components/FormCompo'
 import { FormMapa } from '../components/FormMapa'
 import { FondoMapa, FotoAgente } from '../components/MediaValorant'
+import { PanelMetaMapa } from '../components/PanelMetaMapa'
 import { Avatar, Borrar, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio, cuentaNombres } from '../components/ui'
+import type { PresetCompoMeta } from '../data/composMeta'
 import { TIPOS_TACTICA } from '../data/juego'
 import { useStore } from '../lib/store'
 import { media, num, uid } from '../lib/util'
@@ -62,46 +64,51 @@ function Puntuaciones({ mapa }: { mapa: Mapa }) {
 // ── Composiciones ───────────────────────────────────────────────────────────
 function Composiciones({ mapa }: { mapa: Mapa }) {
   const { db, borrar } = useStore()
-  const [form, setForm] = useState<Composicion | 'nueva' | null>(null)
+  const [form, setForm] = useState<{ compo?: Composicion; preset?: PresetCompoMeta } | null>(null)
   const lista = db.composiciones.filter((c) => c.mapa_id === mapa.id).sort((a, b) => a.creado.localeCompare(b.creado))
-  const boton = <button className="btn-rojo" onClick={() => setForm('nueva')}><Plus size={17} />Crear composición</button>
+  const boton = <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Crear composición</button>
   return (
-    <div className="grid gap-4">
-      {lista.length ? <div>{boton}</div> : <Vacio accion={boton}>Todavía no hay composiciones para {mapa.nombre}. Elegid cinco agentes y quién lleva a cada uno.</Vacio>}
-      {lista.map((c) => (
-        <article key={c.id} className="carta grid gap-4">
-          <header className="flex items-start justify-between gap-3">
-            <h2 className="pt-1 text-3xl">{c.nombre}</h2>
-            <div className="-mt-1 -mr-2 flex">
-              <button className="btn-icono" aria-label={`Editar ${c.nombre}`} onClick={() => setForm(c)}><Pencil size={17} /></button>
-              <Borrar que={c.nombre} alBorrar={() => borrar('composiciones', c.id)} />
-            </div>
-          </header>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {c.huecos.map((h, i) => {
-              const rol = db.agentes.find((a) => a.nombre === h.agente)?.rol
-              const jug = db.perfiles.find((p) => p.id === h.perfil_id)
-              const main = !!jug && !!h.agente && jug.agentes.includes(h.agente)
-              return (
-                <li key={i} className={`border-t-4 bg-alza p-3 ${!jug ? 'border-linea' : main ? 'border-verde' : 'border-ambar'}`}>
-                  <div className="flex items-center gap-2.5">
-                    <FotoAgente nombre={h.agente} tamano="md" />
-                    <div className="min-w-0">
-                      <p className="truncate font-titulo text-3xl leading-none font-semibold">{h.agente}</p>
-                      <p className="text-xs text-gris">{rol}</p>
+    <div className="grid gap-6">
+      <div className="grid gap-4">
+        {lista.length ? <div>{boton}</div> : <Vacio accion={boton}>Todavía no hay composiciones para {mapa.nombre}. Elegid cinco agentes y quién lleva a cada uno, o cargad un preset meta abajo.</Vacio>}
+        {lista.map((c) => (
+          <article key={c.id} className="carta grid gap-4">
+            <header className="flex items-start justify-between gap-3">
+              <h2 className="pt-1 text-3xl">{c.nombre}</h2>
+              <div className="-mt-1 -mr-2 flex">
+                <button className="btn-icono" aria-label={`Editar ${c.nombre}`} onClick={() => setForm({ compo: c })}><Pencil size={17} /></button>
+                <Borrar que={c.nombre} alBorrar={() => borrar('composiciones', c.id)} />
+              </div>
+            </header>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {c.huecos.map((h, i) => {
+                const rol = db.agentes.find((a) => a.nombre === h.agente)?.rol
+                const jug = db.perfiles.find((p) => p.id === h.perfil_id)
+                const main = !!jug && !!h.agente && jug.agentes.includes(h.agente)
+                return (
+                  <li key={i} className={`border-t-4 bg-alza p-3 ${!jug ? 'border-linea' : main ? 'border-verde' : 'border-ambar'}`}>
+                    <div className="flex items-center gap-2.5">
+                      <FotoAgente nombre={h.agente} tamano="md" />
+                      <div className="min-w-0">
+                        <p className="truncate font-titulo text-3xl leading-none font-semibold">{h.agente}</p>
+                        <p className="text-xs text-gris">{rol}</p>
+                      </div>
                     </div>
-                  </div>
-                  <p className="mt-2 font-semibold">{jug?.nombre ?? 'Sin asignar'}</p>
-                  {jug && <p className={`flex items-center gap-1 text-xs ${main ? 'text-verde' : 'text-ambar'}`}>{main ? <><Star size={12} aria-hidden />Main Pool</> : 'Fuera de su pool'}</p>}
-                </li>
-              )
-            })}
-          </ul>
-          <Balance huecos={c.huecos} />
-          {c.notas && <p className="max-w-[75ch] whitespace-pre-wrap">{c.notas}</p>}
-        </article>
-      ))}
-      {form && <FormCompo mapa={mapa} compo={form === 'nueva' ? undefined : form} cerrar={() => setForm(null)} />}
+                    <p className="mt-2 font-semibold">{jug?.nombre ?? 'Sin asignar'}</p>
+                    {jug && <p className={`flex items-center gap-1 text-xs ${main ? 'text-verde' : 'text-ambar'}`}>{main ? <><Star size={12} aria-hidden />Main Pool</> : 'Fuera de su pool'}</p>}
+                  </li>
+                )
+              })}
+            </ul>
+            <Balance huecos={c.huecos} />
+            {c.notas && <p className="max-w-[75ch] whitespace-pre-wrap">{c.notas}</p>}
+          </article>
+        ))}
+      </div>
+
+      <PanelMetaMapa mapa={mapa} alUsarPreset={(preset) => setForm({ preset })} />
+
+      {form && <FormCompo mapa={mapa} compo={form.compo} presetInicial={form.preset} cerrar={() => setForm(null)} />}
     </div>
   )
 }

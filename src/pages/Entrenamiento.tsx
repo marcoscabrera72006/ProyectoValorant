@@ -4,9 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CalentamientoAim } from '../components/CalentamientoAim'
 import { FormFallo } from '../components/FormFallo'
 import { MiNivel } from '../components/MiNivel'
+import { PanelObjetivos } from '../components/PanelObjetivos'
+import { PanelRutinas } from '../components/PanelRutinas'
 import { ProgresoEntreno } from '../components/ProgresoEntreno'
 import { DiasRutina, RutinaHoy } from '../components/RutinaHoy'
-import { MiSemanaAim, SemanaDeAim } from '../components/SemanaAim'
+import { MiSemanaAim } from '../components/SemanaAim'
 import { TarjetaSensibilidad } from '../components/Sensibilidad'
 import { Social } from '../components/Social'
 import { Borrar, Cabecera, Modal, Pestanas, Vacio } from '../components/ui'
@@ -15,7 +17,23 @@ import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
 import type { Fallo } from '../types'
 
-const SECCIONES = [{ v: 'fallos', t: 'Fallos y rutinas' }, { v: 'aim', t: 'Calentamiento de Aim' }, { v: 'semana', t: 'Semana de aim' }, { v: 'progreso', t: 'Rango y gráficas' }] as const
+const SECCIONES = [
+  { v: 'fallos', t: 'Fallos' },
+  { v: 'rutinas', t: 'Rutinas' },
+  { v: 'objetivos', t: 'Objetivos' },
+  { v: 'aim', t: 'Aim' },
+  { v: 'progreso', t: 'Rango y premios' },
+] as const
+
+type SeccionEntreno = (typeof SECCIONES)[number]['v']
+
+const TEXTOS_CABECERA: Record<SeccionEntreno, string> = {
+  fallos: 'Apunta el fallo del día y sal con una rutina para corregirlo.',
+  rutinas: 'Registra tus sesiones de práctica y compara tu evolución y media con el equipo.',
+  objetivos: 'Ficha visual de metas en Ranked y Scrim adaptadas a tu rango y rol.',
+  aim: 'Un minuto de aim antes de jugar, con tu sensibilidad de Valorant.',
+  progreso: 'Tu rango de entreno, cómo subes XP y los premios de la semana de aim para tu perfil.',
+}
 
 export default function Entrenamiento() {
   const { db, yo, editar, borrar, avisar } = useStore()
@@ -25,42 +43,60 @@ export default function Entrenamiento() {
   const [form, setForm] = useState<Fallo | 'nuevo' | null>(null)
   const filtrados = db.fallos.filter((f) => (!quien || f.perfil_id === quien) && (!cat || f.categoria === cat))
   const lista = filtrados.filter((f) => f.estado === estado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
-  // En la dirección, para poder pasar el enlace directo: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso
+
+  // En la dirección: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso, etc.
   const [params, setParams] = useSearchParams()
-  const seccion = SECCIONES.find((s) => s.v === params.get('ver'))?.v ?? 'fallos'
+  const rawVer = params.get('ver')
+  const ver = rawVer === 'liga' || rawVer === 'semana' ? 'progreso' : rawVer
+  const seccion: SeccionEntreno = SECCIONES.find((s) => s.v === ver)?.v ?? 'fallos'
   const secciones = (
     <div className="mb-6">
-      <Pestanas nombre="Sección" valor={seccion} cambiar={(v) => setParams(v === 'fallos' ? {} : { ver: v }, { replace: true })} opciones={SECCIONES} />
+      <Pestanas
+        nombre="Sección"
+        valor={seccion}
+        cambiar={(v) => setParams(v === 'fallos' ? {} : { ver: v }, { replace: true })}
+        opciones={SECCIONES}
+      />
     </div>
   )
   const cuenta = (e: Fallo['estado']) => filtrados.filter((f) => f.estado === e).length
 
   if (seccion === 'aim') return (
     <>
-      <Cabecera titulo="Entrenamiento" texto="Un minuto de aim antes de jugar, con tu sensibilidad de Valorant." />
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.aim} />
       {secciones}
       <MiNivel />
       <MiSemanaAim />
       <CalentamientoAim />
     </>
   )
-  if (seccion === 'semana') return (
-    <>
-      <Cabecera titulo="Entrenamiento" texto="Una clasificación nueva cada lunes, con premios para lucir en tu perfil." />
-      {secciones}
-      <SemanaDeAim />
-    </>
-  )
   if (seccion === 'progreso') return (
     <>
-      <Cabecera titulo="Entrenamiento" texto="Cada rato que entrenas suma. Mira cómo vas tú y cómo van los demás." />
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.progreso} />
       {secciones}
       <ProgresoEntreno />
     </>
   )
+
+  if (seccion === 'rutinas') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.rutinas} />
+      {secciones}
+      <PanelRutinas />
+    </>
+  )
+
+  if (seccion === 'objetivos') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.objetivos} />
+      {secciones}
+      <PanelObjetivos />
+    </>
+  )
+
   return (
     <>
-      <Cabecera titulo="Entrenamiento" texto="Apunta el fallo del día y sal con una rutina para corregirlo.">
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.fallos}>
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><Plus size={17} />Apuntar un fallo</button>
       </Cabecera>
       {secciones}

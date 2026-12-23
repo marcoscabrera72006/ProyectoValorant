@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Pencil, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Perfil } from '../types'
-import { useStore } from '../lib/store'
 import { progresoDe } from '../lib/progreso'
 import { ajustaPico } from '../lib/rangos'
+import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { InsigniaNivel } from './InsigniaNivel'
 import { InsigniaRango } from './InsigniaRango'
@@ -43,7 +43,9 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
         <Avatar perfil={p} grande />
         <div className="min-w-0 flex-1">
           {/* El enlace ocupa toda la tarjeta; los botones van por encima (z-10). */}
-          <h2 className="truncate pt-1 text-3xl"><Link to={`/equipo/${p.id}`} className="after:absolute after:inset-0 hover:underline">{p.nombre}</Link></h2>
+          <h2 className="truncate pt-0.5 text-3xl">
+            <Link to={`/equipo/${p.id}`} className="after:absolute after:inset-0 hover:underline">{p.nombre}</Link>
+          </h2>
           <p className="truncate text-sm text-gris">{p.riot_id || 'Sin Riot ID'}</p>
         </div>
         <div className="relative z-10 -mt-2 -mr-2 flex">
@@ -56,7 +58,7 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
           <span className="font-semibold"><Rolito rol={p.rol_principal} /></span>
           {p.rol_secundario && <span className="text-gris"><Rolito rol={p.rol_secundario} /></span>}
         </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <InsigniaRango rango={p.rango} rr={p.rr} />
           {p.rango_pico && <span className="text-[13px] text-gris">Pico: {p.rango_pico}</span>}
           <RefrescarRango perfil={p} />

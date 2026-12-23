@@ -20,6 +20,8 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
     ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['puntuaciones_aim', 'perfil_id', 'borrar'],
     ['rutinas_hechas', 'perfil_id', 'borrar'], ['semanas_aim', 'perfil_id', 'borrar'], ['premios_aim', 'perfil_id', 'borrar'],
+    ['rutinas_equipo', 'creado_por', 'vaciar'], ['sesiones_rutina', 'perfil_id', 'borrar'],
+    ['objetivos', 'perfil_id', 'borrar'], ['objetivos', 'propuesto_por', 'vaciar'], ['registros_objetivo', 'perfil_id', 'borrar'],
     ['vods', 'perfil_id', 'vaciar'],
   ],
   mapas: [
@@ -32,6 +34,7 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
   vods: [['fallos', 'vod_id', 'vaciar'], ['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
   diario: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar']],
   fallos: [['comentarios', 'objeto_id', 'borrar'], ['reacciones', 'objeto_id', 'borrar'], ['rutinas_hechas', 'fallo_id', 'vaciar']],
+  objetivos: [['registros_objetivo', 'objetivo_id', 'borrar']],
 }
 
 type FilaSuelta = Record<string, unknown> & { id: string }

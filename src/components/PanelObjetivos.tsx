@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Plus, Sparkles } from 'lucide-react'
+import { ChevronDown, Plus, Sparkles, UserPlus } from 'lucide-react'
 import {
   etiquetaNivel,
   siguienteEscalonValor,
@@ -24,7 +24,8 @@ export function PanelObjetivos() {
   const [quien, setQuien] = useState<string>(yo!.id)
   const [ambito, setAmbito] = useState<FiltroAmbito>('Todos')
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false)
-  const [form, setForm] = useState<{ objetivo?: Objetivo; borrador?: BorradorObjetivo } | null>(null)
+  const [form, setForm] = useState<{ objetivo?: Objetivo; borrador?: BorradorObjetivo; proponiendo?: boolean } | null>(null)
+  const primerCompi = db.perfiles.find((p) => p.id !== yo!.id)
 
   const perfilSeleccionado = db.perfiles.find((p) => p.id === quien) ?? yo!
 
@@ -136,9 +137,24 @@ export function PanelObjetivos() {
           />
         </div>
 
-        <button className="btn-rojo" onClick={() => setForm({ borrador: quien ? { perfil_id: quien } : undefined })}>
-          <Plus size={17} />Añadir fila
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {primerCompi && (
+            <button
+              className="btn-gris"
+              onClick={() =>
+                setForm({
+                  proponiendo: true,
+                  borrador: { perfil_id: quien && quien !== yo!.id ? quien : primerCompi.id },
+                })
+              }
+            >
+              <UserPlus size={16} />Proponer a un compi
+            </button>
+          )}
+          <button className="btn-rojo" onClick={() => setForm({ borrador: quien ? { perfil_id: quien } : undefined })}>
+            <Plus size={17} />Añadir fila
+          </button>
+        </div>
       </div>
 
       {/* Recomendados en 1 clic */}
@@ -215,7 +231,7 @@ export function PanelObjetivos() {
         </section>
       )}
 
-      {form && <FormObjetivo objetivo={form.objetivo} borrador={form.borrador} cerrar={() => setForm(null)} />}
+      {form && <FormObjetivo objetivo={form.objetivo} borrador={form.borrador} proponiendo={form.proponiendo} cerrar={() => setForm(null)} />}
     </div>
   )
 }

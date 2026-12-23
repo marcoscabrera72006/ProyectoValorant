@@ -7,6 +7,7 @@
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build",
     "demo": "vite build --mode demo",
+    "compos:vlr": "node scripts/actualizar-compos-vlr.mjs",
     "preview": "vite preview --open"
   },
   "engines": {

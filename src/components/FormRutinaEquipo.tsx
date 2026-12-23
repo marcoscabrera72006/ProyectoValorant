@@ -63,10 +63,10 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
   }
 
   return (
-    <Modal titulo={rutina ? 'Editar rutina personalizada' : 'Crear rutina personalizada'} cerrar={cerrar} grande>
+    <Modal titulo={rutina ? 'Editar rutina del equipo' : 'Publicar rutina para el equipo'} cerrar={cerrar} grande>
       <Formulario
         cerrar={cerrar}
-        boton={rutina ? 'Guardar cambios' : 'Crear rutina'}
+        boton={rutina ? 'Guardar cambios' : 'Publicar para el equipo'}
         guardar={async () => {
           const n = nombre.trim()
           if (!n) { avisar('Ponle un nombre a la rutina.', true); return false }
@@ -115,7 +115,7 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
                 creado: new Date().toISOString(),
                 ...datos,
               })
-          if (ok) avisar(rutina ? 'Rutina actualizada' : 'Rutina creada para el equipo')
+          if (ok) avisar(rutina ? 'Rutina actualizada' : 'Rutina publicada para todo el equipo')
           return ok
         }}
       >

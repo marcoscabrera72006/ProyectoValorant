@@ -188,7 +188,7 @@ export function PanelRutinas() {
 
         <div className="flex flex-wrap gap-2">
           <button className="btn-rojo" onClick={() => setFormRutina('nueva')}>
-            <Plus size={16} />Crear rutina personalizada
+            <Plus size={16} />Publicar rutina para el equipo
           </button>
           <button className="btn-gris" onClick={() => setFormSesion({})}>
             <Plus size={16} />Sesión libre
@@ -196,12 +196,12 @@ export function PanelRutinas() {
         </div>
       </section>
 
-      {/* 1. Rutinas personalizadas en formato hoja */}
+      {/* 1. Rutinas publicadas por el equipo en formato hoja */}
       {personalizadas.length > 0 && (
         <section className="grid gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-3xl">Rutinas personalizadas</h2>
-            <p className="text-sm text-gris">Rellena los huecos en columna y compara todas tus veces de un vistazo.</p>
+            <h2 className="text-3xl">Rutinas del equipo</h2>
+            <p className="text-sm text-gris">Publicadas para que las haga todo el equipo: rellena tus huecos y compara con los compis.</p>
           </div>
 
           {personalizadas.map((p) => {

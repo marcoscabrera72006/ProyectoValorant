@@ -14,10 +14,12 @@ type TipoCasilla = 'numero' | 'check'
 export function FormObjetivo({
   objetivo,
   borrador,
+  proponiendo = false,
   cerrar,
 }: {
   objetivo?: Objetivo
   borrador?: BorradorObjetivo
+  proponiendo?: boolean
   cerrar: () => void
 }) {
   const { db, yo, crear, editar, avisar } = useStore()
@@ -58,11 +60,18 @@ export function FormObjetivo({
     setDireccion(def.direccion)
   }
 
+  const tituloModal = objetivo
+    ? 'Editar fila de objetivo'
+    : proponiendo
+      ? 'Proponer objetivo a un compi'
+      : 'Nueva fila de objetivo'
+  const textoBoton = objetivo ? 'Guardar' : proponiendo ? 'Proponer objetivo' : 'Añadir a la ficha'
+
   return (
-    <Modal titulo={objetivo ? 'Editar fila de objetivo' : 'Nueva fila de objetivo'} cerrar={cerrar}>
+    <Modal titulo={tituloModal} cerrar={cerrar}>
       <Formulario
         cerrar={cerrar}
-        boton={objetivo ? 'Guardar' : 'Añadir a la ficha'}
+        boton={textoBoton}
         guardar={async () => {
           const t = titulo.trim()
           const p = Math.round(Number(partidasMeta))
@@ -99,7 +108,15 @@ export function FormObjetivo({
                 creado: new Date().toISOString(),
                 ...datos,
               })
-          if (ok) avisar(objetivo ? 'Objetivo actualizado' : 'Añadido a la ficha')
+          if (ok) {
+            avisar(
+              objetivo
+                ? 'Objetivo actualizado'
+                : perfilId !== yo!.id
+                  ? `Objetivo propuesto a ${perfilDestino.nombre}`
+                  : 'Añadido a tu ficha',
+            )
+          }
           return ok
         }}
       >
@@ -116,11 +133,14 @@ export function FormObjetivo({
         </Campo>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo nombre="Para quién" ayuda={perfilId !== yo!.id ? `Saldrá propuesto por ${yo!.nombre}` : undefined}>
+          <Campo nombre="Para quién" ayuda={perfilId !== yo!.id ? `Le saldrá en su ficha como propuesto por ${yo!.nombre}` : undefined}>
             <Elegir
               valor={perfilId}
               cambiar={setPerfilId}
-              opciones={db.perfiles.map((p) => ({ v: p.id, t: p.id === yo!.id ? `${p.nombre} (yo)` : p.nombre }))}
+              opciones={(proponiendo ? db.perfiles.filter((p) => p.id !== yo!.id) : db.perfiles).map((p) => ({
+                v: p.id,
+                t: p.id === yo!.id ? `${p.nombre} (yo)` : p.nombre,
+              }))}
             />
           </Campo>
 

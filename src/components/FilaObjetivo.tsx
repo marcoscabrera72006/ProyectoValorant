@@ -90,12 +90,12 @@ export function FilaObjetivo({
     <li className={`grid items-center gap-3 border-l-4 px-4 py-3.5 transition-colors hover:bg-alza/40 lg:grid-cols-[minmax(190px,1.2fr)_minmax(260px,2fr)_auto] ${completado || ev.listoParaCompletar ? 'border-verde' : 'border-rojo'}`}>
       {/* 1. Objetivo y meta */}
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-gris">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gris">
           {mostrarJugador && <span className="font-semibold text-hueso">{perfil?.nombre ?? 'Jugador'}</span>}
           <span>{objetivo.ambito}</span>
           <span>·</span>
           <span className="font-semibold text-hueso">{textoMeta(objetivo.valor_meta, objetivo.unidad, objetivo.direccion, objetivo.metrica)}</span>
-          {proponente && <span className="text-ambar">· De {proponente.nombre}</span>}
+          {proponente && <span className="ficha py-0! text-[11px] text-ambar">De {proponente.nombre}</span>}
         </p>
         <p className="mt-0.5 truncate text-base font-semibold text-hueso">{objetivo.titulo}</p>
       </div>

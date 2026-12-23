@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Eye, Shield, Shuffle, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
 import type { Perfil, RolJugador } from '../types'
 import { agenteDeAvatar, tarjetaDeAvatar } from '../lib/avatar'
+import { sonarUi } from '../lib/sonidoUi'
 import { useStore } from '../lib/store'
 import { claveValorant, urlTarjetaValorant, useValorantMedia } from '../lib/valorantApi'
 
@@ -61,10 +62,11 @@ export function Rolito({ rol }: { rol: RolJugador }) {
 
 export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-linea/50 pb-5">
       <div>
-        <h1 className="text-5xl">{titulo}</h1>
-        {texto && <p className="max-w-[65ch] text-gris">{texto}</p>}
+        <span className="mb-2 block h-0.5 w-8 bg-rojo" aria-hidden />
+        <h1 className="text-5xl tracking-[0.01em]">{titulo}</h1>
+        {texto && <p className="mt-1 max-w-[65ch] text-gris">{texto}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
@@ -76,7 +78,10 @@ export function Modal({ titulo, cerrar, grande, children }: { titulo: string; ce
   const id = useId()
   useEffect(() => {
     const d = ref.current!
-    if (!d.open) d.showModal()
+    if (!d.open) {
+      d.showModal()
+      sonarUi('abrir')
+    }
     return () => d.close()
   }, [])
   return (
@@ -84,7 +89,7 @@ export function Modal({ titulo, cerrar, grande, children }: { titulo: string; ce
       ref={ref}
       aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); cerrar() }}
-      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-fondo/80 sm:p-7`}
+      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border border-linea/60 border-t-4 border-t-rojo bg-carta p-5 text-hueso shadow-2xl backdrop:bg-fondo/80 sm:p-7`}
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <h2 id={id} className="text-3xl">{titulo}</h2>
@@ -155,12 +160,12 @@ export function Pestanas<T extends string>({ valor, opciones, cambiar, nombre }:
     if (elegida) caja.current!.scrollLeft = elegida.offsetLeft - 40
   }, [valor])
   return (
-    <div ref={caja} role="group" aria-label={nombre} className="relative flex w-fit max-w-full overflow-x-auto bg-carta p-1">
+    <div ref={caja} role="group" aria-label={nombre} className="relative flex w-fit max-w-full overflow-x-auto border border-linea/50 bg-carta p-1">
       {opciones.map((o) => {
         const { v, t } = typeof o === 'string' ? { v: o, t: o as string } : o
         return (
           <button key={v} type="button" aria-pressed={v === valor} onClick={() => cambiar(v)}
-            className={`min-h-9 px-3.5 text-sm font-medium whitespace-nowrap ${v === valor ? 'bg-hueso text-fondo' : 'text-gris hover:text-hueso'}`}>
+            className={`min-h-9 px-3.5 text-sm font-medium whitespace-nowrap transition-colors ${v === valor ? 'bg-hueso text-fondo font-semibold' : 'text-gris hover:bg-alza/60 hover:text-hueso'}`}>
             {t}
           </button>
         )
@@ -263,7 +268,13 @@ export function Avisos() {
   const { avisos } = useStore()
   // Como "popover" para que se vea también por encima de los modales.
   const ref = useRef<HTMLDivElement>(null)
+  const ultimoId = useRef<number | null>(null)
   useEffect(() => {
+    const ultimo = avisos[avisos.length - 1]
+    if (ultimo && ultimo.id !== ultimoId.current) {
+      ultimoId.current = ultimo.id
+      sonarUi(ultimo.malo ? 'error' : 'exito')
+    }
     const d = ref.current
     if (!d?.showPopover) return
     if (d.matches(':popover-open')) d.hidePopover()
@@ -274,7 +285,7 @@ export function Avisos() {
       className="fixed inset-auto right-4 bottom-20 left-4 m-0 bg-transparent p-0 text-hueso sm:left-auto sm:w-96 lg:bottom-4">
       <div className="grid gap-2">
         {avisos.map((a) => (
-          <p key={a.id} className={`border-l-4 bg-alza px-4 py-3 text-sm ${a.malo ? 'border-rojo' : 'border-verde'}`}>{a.texto}</p>
+          <p key={a.id} className={`aviso-entrar border border-linea/60 border-l-4 bg-alza px-4 py-3 text-sm shadow-xl ${a.malo ? 'border-l-rojo' : 'border-l-verde'}`}>{a.texto}</p>
         ))}
       </div>
     </div>

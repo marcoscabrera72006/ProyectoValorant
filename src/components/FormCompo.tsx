@@ -36,14 +36,27 @@ export function Balance({ huecos }: { huecos: Hueco[] }) {
  * Constructor visual de composiciones inspirado en el Agent Select de Valorant.
  * Permite montar los 5 huecos en 5 clics, filtrar por rol y asignar jugadores viendo su Main Pool.
  */
-export function FormCompo({ mapa, compo, cerrar }: { mapa: Mapa; compo?: Composicion; cerrar: () => void }) {
+export function FormCompo({
+  mapa,
+  compo,
+  presetInicial,
+  cerrar,
+}: {
+  mapa: Mapa
+  compo?: Composicion
+  presetInicial?: PresetCompoMeta
+  cerrar: () => void
+}) {
   const { db, crear, editar, avisar } = useStore()
-  const [nombre, setNombre] = useState(compo?.nombre ?? '')
+  const [nombre, setNombre] = useState(compo?.nombre ?? presetInicial?.nombre ?? '')
   const [notas, setNotas] = useState(compo?.notas ?? '')
   const [huecos, setHuecos] = useState<Hueco[]>(() =>
-    Array.from({ length: 5 }, (_, i) => compo?.huecos[i] ?? { agente: null, perfil_id: null }),
+    Array.from({ length: 5 }, (_, i) =>
+      compo?.huecos[i] ?? { agente: presetInicial?.agentes[i] ?? null, perfil_id: null },
+    ),
   )
   const [activo, setActivo] = useState<number>(() => {
+    if (presetInicial) return 0
     const vacio = (compo?.huecos ?? []).findIndex((h) => !h.agente)
     return vacio >= 0 ? vacio : 0
   })
@@ -104,7 +117,7 @@ export function FormCompo({ mapa, compo, cerrar }: { mapa: Mapa; compo?: Composi
         if (ok) avisar('Composición guardada')
         return ok
       }}>
-        <PresetsMetaCompo mapa={mapa} inicialAbierto={!compo} alElegir={aplicarPreset} />
+        <PresetsMetaCompo mapa={mapa} inicialAbierto={!compo && !presetInicial} alElegir={aplicarPreset} />
 
         <Campo nombre="Nombre de la composición">
           <input className="campo" required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Doble iniciador, Default Haven…" />

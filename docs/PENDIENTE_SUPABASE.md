@@ -1,0 +1,63 @@
+# Guía de puesta al día en Supabase y Vercel (para Marcos / Claude Code)
+
+Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el PR #13 (`60c426d`)** y exactamente qué hay que aplicar en **Supabase** y **Vercel** para que producción esté 100 % al día.
+
+---
+
+## 1. Qué se ha añadido en el código (PR #14 → PR #24)
+
+1. **Entrenamiento (PR #14, #15, #16):**
+   - Rutinas personalizadas compartibles con el equipo (`rutinas_equipo`, `sesiones_rutina`), tabla de ejercicios con medias propias/del equipo y comparativa entre sesiones.
+   - Objetivos en formato ficha con casillas Sí/No y valores numéricos (`objetivos`, `registros_objetivo`), posibilidad de proponer objetivos a un compañero (`propuesto_por`) y barra de XP unificada.
+   - Botón **Sincronizar Rankeds** dentro de Objetivos para rellenar automáticamente objetivos de Solo/Duo/Trio sin mezclarlas con las partidas del equipo.
+2. **Mapas y Stratbook (PR #16, #17, #20):**
+   - Scraper Tier 1/2 de VLR.gg (`scripts/actualizar-compos-vlr.mjs` → `src/data/composMeta.ts`) con pickrates, winrates, parches y enlaces directos a VLR.gg, más presets para montar compos en 1 clic.
+   - Stratbook por capas en `tacticas`: estados (`Teoría`, `En pruebas`, `Activa`, `Archivada`), código IGL (`codigo_igl`), resumen 1 línea por rol (`por_rol`) y tipos `Micro-combo` / `Reacción` (`condicion`).
+3. **Partidas, HenrikDev y AAR post-scrim (PR #18, #20):**
+   - Edge Function unificada `supabase/functions/henrikdev-valorant/index.ts` (sirve a la vez para **rangos**, **importación de partidas del equipo** y **sincronizar Rankeds** con una sola clave `HENRIKDEV_API_KEY`).
+   - Deduplicación por `partidas.riot_match_id` y repaso post-scrim (`partidas.fallos_scrim` — *«¿Qué trabajamos?»* — y `partidas.aar`), con alerta de patrones repetidos en scrims consecutivos.
+   - Escudo oficial vectorizado (`src/data/escudoSvg.ts`, `EscudoAnimado.tsx`, `public/favicon.svg`) sustituyendo el mapa de Cádiz y el logo provisional.
+4. **Calendario y Disponibilidad (PR #19):**
+   - Calendario visual Mes/Semana/Lista (`CalendarioVisual.tsx`) con nuevo tipo de evento **`Premier`**.
+   - Rework de Disponibilidad (`PanelDisponibilidad.tsx`): rejilla horizontal L–D con nombres visibles, nueva franja **`Mañana` (10–14 h)** y atajos en 1 clic.
+5. **Equipo y Perfiles (PR #20, #21, #22, #23):**
+   - Manual fijo del equipo (`manual_equipo` en Equipo: jerarquía de voz y protocolo de timeout/reset).
+   - Iconos oficiales de rango y de los 4 roles clásicos de Valorant (desde `valorant-api.com`), más nuevo rol **`Flex`** para jugadores.
+   - Foto de perfil (`perfiles.avatar`): imagen subida y comprimida (~10 KB), retrato de agente (`agente:<Nombre>`) o Player Card oficial de Valorant en cuadrado (`tarjeta:<uuid>`).
+   - Baño de luz del color oficial del rango (`perfiles.brillo_rango`) activable desde *Editar mi perfil*.
+6. **Auditoría integral y rendimiento (PR #24):**
+   - Code-splitting por ruta con `React.lazy` (**-42 %** en el bundle inicial).
+   - Eliminada la tormenta de 29 `SELECT *` en `borrar()`, primer `SUBSCRIBED` y `visibilitychange`.
+   - Arreglados bugs en rutinas de 1 ejercicio, deduplicación de Objetivos/Partidas, `null` en tácticas, rol duplicado en perfil, PIN en Diario privado, confirmación en dos toques en Objetivos, paridad de `local.ts` y retirada de `recharts`/`react-is`.
+
+---
+
+## 2. Qué tiene que ejecutar Marcos (o su Claude) en Supabase y Vercel
+
+### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
+1. Hacer `git pull origin main`.
+2. Revisar `git diff 60c426d..main -- supabase/schema.sql` para ver todas las tablas, columnas y `CHECK` nuevos:
+   - `perfiles`: checks de `rol_principal`/`rol_secundario` con `'Flex'`, columnas `avatar` (con check de longitud `<= 120000`) y `brillo_rango` (`boolean default false`).
+   - `vods`: check `vods_tipo_error_check`.
+   - `eventos`: check de `tipo` incluyendo `'Premier'`.
+   - `disponibilidad`: check de franja incluyendo `'Mañana'`.
+   - `tacticas`: columnas `estado`, `codigo_igl`, `por_rol`, `condicion` y tipos `'Micro-combo'`, `'Reacción'`.
+   - `partidas`: `riot_match_id` + índice único parcial `partidas_riot_match_unico`, `fallos_scrim` (con check) y `aar`.
+   - Tablas nuevas: `rutinas_equipo`, `sesiones_rutina`, `objetivos` (con `propuesto_por` y `objetivos_rango_ref_check`), `registros_objetivo`, `manual_equipo` + sus políticas RLS y publicación realtime.
+3. Ejecutar el diff en **Supabase → SQL Editor** (todo está escrito de forma idempotente con `if not exists` / `drop constraint if exists`).
+   - **IMPORTANTE:** NO ejecutar el bloque de `configuracion` con el placeholder `ESCRIBE_AQUI_LA_CONTRASEÑA` para no sobrescribir la contraseña real del equipo.
+
+### Paso B — Desplegar la Edge Function de HenrikDev y variables de Vercel
+Seguir `docs/HENRIKDEV_SETUP.md`:
+1. Desplegar `supabase/functions/henrikdev-valorant/index.ts` en Supabase con `--no-verify-jwt`.
+2. Guardar el secreto `HENRIKDEV_API_KEY` en Supabase (`supabase secrets set HENRIKDEV_API_KEY=...`).
+3. En **Vercel → Settings → Environment Variables**, configurar ambas variables apuntando a la misma URL de esa función:
+   - `VITE_FUNCION_RANGO` = `https://<tu-proyecto>.supabase.co/functions/v1/henrikdev-valorant`
+   - `VITE_FUNCION_PARTIDAS` = `https://<tu-proyecto>.supabase.co/functions/v1/henrikdev-valorant`
+4. Hacer **Redeploy** en Vercel para que el frontend coja las nuevas variables.
+
+### Paso C — Comprobación rápida en producción
+- Editar un perfil: probar rol **Flex**, foto con **Tarjeta Valorant** y activar **Iluminar mi tarjeta con el color de mi rango**.
+- Pulsar el botón de refrescar rango en una tarjeta con Riot ID.
+- Crear un evento **Premier** en Calendario y marcar una franja de **Mañana** en Disponibilidad.
+- Probar **Importar partidas** en Partidas y **Sincronizar Rankeds** en Entrenamiento → Objetivos.

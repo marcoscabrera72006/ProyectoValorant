@@ -36,14 +36,20 @@ export default function Diario() {
     .filter((e) => (vista === 'equipo' ? e.publica && (!autor || e.perfil_id === autor) : e.perfil_id === yo!.id))
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
 
-  const guardar = async () => {
-    const e = form!
-    if (!e.publica && !estado?.abierto) { conPin(() => {}); return false }
+  const guardarEntrada = async (e: Partial<Entrada>) => {
     const datos = { fecha: e.fecha!, titulo: e.titulo!.trim(), texto: e.texto!.trim(), animo: e.animo!, publica: e.publica! }
     const ok = e.id ? await editar('diario', e.id, datos)
       : await crear('diario', { id: uid(), perfil_id: yo!.id, creado: new Date().toISOString(), ...datos })
     if (ok) { avisar(datos.publica ? 'Publicada para el equipo' : 'Guardada en privado'); setVista(datos.publica ? vista : 'mio') }
     return ok
+  }
+  const guardar = async () => {
+    const e = form!
+    if (!e.publica && !estado?.abierto) {
+      conPin(async () => { if (await guardarEntrada(e)) setForm(null) })
+      return false
+    }
+    return guardarEntrada(e)
   }
   const cambiarPrivacidad = (e: Entrada) => {
     const hacer = async () => { if (await editar('diario', e.id, { publica: !e.publica })) avisar(e.publica ? 'Ahora es privada' : 'Publicada para el equipo') }
@@ -75,7 +81,7 @@ export default function Diario() {
       <div className="grid gap-4">
         {entradas.map((e) => {
           const p = db.perfiles.find((x) => x.id === e.perfil_id)
-          const animo = ANIMOS[e.animo - 1]
+          const animo = ANIMOS[e.animo - 1] ?? ANIMOS[2]
           const mia = e.perfil_id === yo!.id
           return (
             <article key={e.id} className="carta grid gap-4">
@@ -85,10 +91,12 @@ export default function Diario() {
                   <h2 className="pt-1 text-3xl break-words">{e.titulo}</h2>
                   <p className="text-sm text-gris">{p?.nombre}, {fechaCorta(e.fecha)}. <span aria-hidden>{animo.emoji}</span> {animo.texto}</p>
                 </div>
-                <div className="-mt-1 -mr-2 flex">
-                  <button className="btn-icono" aria-label="Editar entrada" onClick={() => setForm(e)}><Pencil size={17} /></button>
-                  <Borrar que="entrada" alBorrar={() => borrar('diario', e.id)} />
-                </div>
+                {mia && (
+                  <div className="-mt-1 -mr-2 flex">
+                    <button className="btn-icono" aria-label="Editar entrada" onClick={() => setForm(e)}><Pencil size={17} /></button>
+                    <Borrar que="entrada" alBorrar={() => borrar('diario', e.id)} />
+                  </div>
+                )}
               </header>
               <p className="max-w-[75ch] break-words whitespace-pre-wrap">{e.texto}</p>
               {mia && (

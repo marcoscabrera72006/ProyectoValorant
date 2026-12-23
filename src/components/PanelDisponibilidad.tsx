@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Copy, Eraser, Plus, Sparkles } from 'lucide-react'
 import { DIAS, FRANJAS } from '../data/juego'
 import { DIAS_CORTOS, rangoSemana } from '../lib/calendario'
@@ -21,21 +21,34 @@ export function PanelDisponibilidad({ abrir }: { abrir: (e: Partial<Evento>) => 
     () => db.disponibilidad.filter((d) => d.semana === semana && db.perfiles.some((p) => p.id === d.perfil_id)),
     [db.disponibilidad, db.perfiles, semana],
   )
-  const mios = deSemana.find((d) => d.perfil_id === jugador.id)?.huecos ?? []
+  const miosDb = deSemana.find((d) => d.perfil_id === jugador.id)?.huecos ?? []
+  const [miosLocal, setMiosLocal] = useState<string[]>(miosDb)
+  const miosRef = useRef<string[]>(miosDb)
+  const claveMiosDb = `${jugador.id}|${semana}|${miosDb.join(',')}`
+  useEffect(() => {
+    setMiosLocal(miosDb)
+    miosRef.current = miosDb
+  }, [claveMiosDb])
+  const mios = miosLocal
   const anterior = db.disponibilidad.find((d) => d.semana === sumaDias(semana, -7) && d.perfil_id === jugador.id)?.huecos ?? []
 
-  const pon = (huecos: string[]) =>
-    guardar('disponibilidad', { id: uid(), perfil_id: jugador.id, semana, huecos: [...new Set(huecos)] }, ['perfil_id', 'semana'])
+  const pon = (huecos: string[]) => {
+    const limpios = [...new Set(huecos)]
+    miosRef.current = limpios
+    setMiosLocal(limpios)
+    return guardar('disponibilidad', { id: uid(), perfil_id: jugador.id, semana, huecos: limpios }, ['perfil_id', 'semana'])
+  }
 
   const quienes = (h: string) =>
     deSemana
-      .filter((d) => d.huecos.includes(h))
+      .filter((d) => (d.perfil_id === jugador.id ? mios.includes(h) : d.huecos.includes(h)))
       .map((d) => db.perfiles.find((p) => p.id === d.perfil_id)!)
       .filter(Boolean)
 
   const toggleHueco = (h: string) => {
-    const si = mios.includes(h)
-    void pon(si ? mios.filter((x) => x !== h) : [...mios, h])
+    const actual = miosRef.current
+    const si = actual.includes(h)
+    void pon(si ? actual.filter((x) => x !== h) : [...actual, h])
   }
 
   const aplicarAtajo = (lista: string[], mensaje: string) => {

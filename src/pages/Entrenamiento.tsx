@@ -136,7 +136,7 @@ export default function Entrenamiento() {
               {vod && <Link to={`/vods?ver=${vod.id}`} className="inline-flex items-center gap-2 text-sm underline underline-offset-4"><Clapperboard size={15} aria-hidden />{vod.titulo}</Link>}
               <div className="flex flex-wrap gap-2">
                 <RutinaHoy fallo={f} />
-                <button className={corregido ? 'btn-gris' : 'btn bg-verde text-fondo'} onClick={async () => {
+                <button className={corregido ? 'btn-gris' : 'btn-verde'} onClick={async () => {
                   if (await editar('fallos', f.id, corregido ? { estado: 'En progreso', corregido_en: null } : { estado: 'Corregido', corregido_en: new Date().toISOString() })) avisar(corregido ? 'De vuelta a En progreso' : '¡Uno menos! Marcado como corregido')
                 }}>{corregido ? <><RotateCcw size={16} />Volver a En progreso</> : <><Check size={16} />Marcar como corregido</>}</button>
               </div>

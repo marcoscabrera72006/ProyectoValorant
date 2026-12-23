@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Pencil, Plus, RotateCcw, X } from 'lucide-react'
 import { XP } from '../data/niveles'
 import {
@@ -30,6 +30,13 @@ export function FilaObjetivo({
   const { db, crear, editar, borrar, avisar } = useStore()
   const [valor, setValor] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [borrandoId, setBorrandoId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!borrandoId) return
+    const t = setTimeout(() => setBorrandoId(null), 3000)
+    return () => clearTimeout(t)
+  }, [borrandoId])
 
   const perfil = db.perfiles.find((p) => p.id === objetivo.perfil_id)
   const proponente = objetivo.propuesto_por ? db.perfiles.find((p) => p.id === objetivo.propuesto_por) : null
@@ -127,20 +134,34 @@ export function FilaObjetivo({
                 </button>
               )
             }
+            const confirmando = borrandoId === reg.id
             return (
               <button
                 key={reg.id}
                 type="button"
                 disabled={guardando || completado}
-                onClick={() => void borrar('registros_objetivo', reg.id)}
-                title={`${formatearMetrica(reg.valor, objetivo.unidad, objetivo.metrica)} (${fechaCorta(reg.fecha)}) · Pulsa para borrar`}
-                className={`h-9 min-w-12 border px-2 text-xs font-semibold transition-colors hover:opacity-75 ${
-                  ok
-                    ? 'border-verde/70 bg-verde/15 text-verde'
-                    : 'border-ambar/70 bg-ambar/15 text-ambar'
+                onClick={() => {
+                  if (confirmando) {
+                    setBorrandoId(null)
+                    void borrar('registros_objetivo', reg.id)
+                  } else {
+                    setBorrandoId(reg.id)
+                  }
+                }}
+                title={
+                  confirmando
+                    ? 'Pulsa otra vez para borrar este registro'
+                    : `${formatearMetrica(reg.valor, objetivo.unidad, objetivo.metrica)} (${fechaCorta(reg.fecha)}) · Pulsa dos veces para borrar`
+                }
+                className={`h-9 min-w-12 border px-2 text-xs font-semibold transition-colors ${
+                  confirmando
+                    ? 'border-rojo bg-rojo text-fondo'
+                    : ok
+                      ? 'border-verde/70 bg-verde/15 text-verde hover:opacity-80'
+                      : 'border-ambar/70 bg-ambar/15 text-ambar hover:opacity-80'
                 }`}
               >
-                {reg.valor.toLocaleString('es-ES', { maximumFractionDigits: def.decimales })}
+                {confirmando ? '¿Borrar?' : reg.valor.toLocaleString('es-ES', { maximumFractionDigits: def.decimales })}
               </button>
             )
           }
@@ -191,7 +212,7 @@ export function FilaObjetivo({
                   disabled={guardando}
                   title="Guardar dato"
                   aria-label={`Guardar dato en ${objetivo.titulo}`}
-                  className="grid size-9 place-items-center bg-rojo text-hueso hover:brightness-110"
+                  className="grid size-9 place-items-center bg-rojo text-fondo hover:brightness-110"
                 >
                   <Plus size={15} />
                 </button>
@@ -230,26 +251,31 @@ export function FilaObjetivo({
         {!completado ? (
           <button
             type="button"
-            className={ev.listoParaCompletar ? 'btn bg-verde px-3 py-1.5 text-xs text-fondo' : 'btn-gris px-3 py-1.5 text-xs'}
+            disabled={ev.total === 0}
+            className={ev.listoParaCompletar ? 'btn-verde btn-sm' : 'btn-gris btn-sm'}
             onClick={async () => {
               if (await editar('objetivos', objetivo.id, { estado: 'Completado' })) {
                 avisar(`¡Objetivo superado! +${XP.objetivoSuperado} XP`)
               }
             }}
-            title={`Completar objetivo (+${XP.objetivoSuperado} XP)`}
+            title={
+              ev.total === 0
+                ? 'Registra al menos una partida antes de completar este objetivo'
+                : `Completar objetivo (+${XP.objetivoSuperado} XP)`
+            }
           >
-            <Check size={14} />+{XP.objetivoSuperado} XP
+            <Check size={14} />{ev.listoParaCompletar ? `Completar (+${XP.objetivoSuperado} XP)` : `+${XP.objetivoSuperado} XP`}
           </button>
         ) : (
           <div className="flex items-center gap-1.5">
             {!esCheck && (
-              <button type="button" className="btn-rojo px-2.5 py-1.5 text-xs" onClick={alSubirListon}>
+              <button type="button" className="btn-rojo btn-sm" onClick={alSubirListon}>
                 <ArrowUpRight size={14} />Subir
               </button>
             )}
             <button
               type="button"
-              className="btn-gris px-2.5 py-1.5 text-xs"
+              className="btn-gris btn-sm"
               onClick={async () => {
                 if (await editar('objetivos', objetivo.id, { estado: 'Activo' })) avisar('Objetivo reabierto')
               }}

@@ -77,13 +77,16 @@ export default function Inicio() {
         <div className="mb-3 flex items-baseline justify-between"><h2 className="text-3xl">Del diario del equipo</h2><Link to="/diario" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ir al diario</Link></div>
         {entradas.length ? (
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
-            {entradas.map((e) => (
-              <article key={e.id} className="border-t-2 border-linea pt-4">
-                <p className="text-sm text-gris">{db.perfiles.find((p) => p.id === e.perfil_id)?.nombre}, {fechaCorta(e.fecha)} <span title={ANIMOS[e.animo - 1].texto}>{ANIMOS[e.animo - 1].emoji}</span></p>
-                <h3 className="mt-1 text-2xl">{e.titulo}</h3>
-                <p className="mt-1 line-clamp-4 text-hueso/85">{e.texto}</p>
-              </article>
-            ))}
+            {entradas.map((e) => {
+              const animo = ANIMOS[e.animo - 1] ?? ANIMOS[2]
+              return (
+                <article key={e.id} className="border-t-2 border-linea pt-4">
+                  <p className="text-sm text-gris">{db.perfiles.find((p) => p.id === e.perfil_id)?.nombre}, {fechaCorta(e.fecha)} <span title={animo.texto}>{animo.emoji}</span></p>
+                  <h3 className="mt-1 text-2xl break-words">{e.titulo}</h3>
+                  <p className="mt-1 line-clamp-4 text-hueso/85">{e.texto}</p>
+                </article>
+              )
+            })}
           </div>
         ) : <Vacio accion={<Link to="/diario" className="btn-gris">Escribir en el diario</Link>}>Todavía no hay entradas públicas.</Vacio>}
       </section>

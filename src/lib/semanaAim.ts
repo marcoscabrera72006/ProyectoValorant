@@ -14,7 +14,7 @@ import { deISO, lunesDe, sumaDias, uid } from './util'
 const reloj = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'medium' })
 /** 'AAAA-MM-DD HH:MM:SS' en España. */
 const enMadrid = (d: Date) => reloj.format(d)
-const diaMadrid = (d: Date) => enMadrid(d).slice(0, 10)
+export const diaMadrid = (d: Date) => enMadrid(d).slice(0, 10)
 
 /** El lunes de la semana en la que cae ese momento. */
 export const semanaDe = (momento = new Date()) => lunesDe(diaMadrid(momento))

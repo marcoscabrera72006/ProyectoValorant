@@ -141,6 +141,9 @@ alter table public.vods drop constraint if exists vods_url_check;
 alter table public.vods drop constraint if exists vods_origen;
 alter table public.vods add constraint vods_origen
   check (case when archivo is null then url ~* '^https?://' else url = '' and coalesce(tamano, 0) > 0 end);
+alter table public.vods drop constraint if exists vods_tipo_error_check;
+alter table public.vods add constraint vods_tipo_error_check
+  check (tipo_error is null or tipo_error in ('Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad'));
 
 create table if not exists public.fallos (
   id          uuid primary key default gen_random_uuid(),
@@ -279,6 +282,9 @@ create unique index if not exists partidas_riot_match_unico
   on public.partidas (riot_match_id) where riot_match_id is not null;
 -- Análisis post-scrim (AAR) y etiquetas de causa raíz en rondas perdidas.
 alter table public.partidas add column if not exists fallos_scrim text[] not null default '{}';
+alter table public.partidas drop constraint if exists partidas_fallos_scrim_check;
+alter table public.partidas add constraint partidas_fallos_scrim_check
+  check (fallos_scrim <@ array['Timing', 'Spacing', 'Comms', 'Utilidad', 'Mecánicas']::text[]);
 alter table public.partidas add column if not exists aar jsonb;
 
 create table if not exists public.partida_stats (
@@ -407,6 +413,9 @@ create table if not exists public.registros_objetivo (
   creado      timestamptz not null default now()
 );
 create index if not exists registros_objetivo_obj on public.registros_objetivo (objetivo_id, fecha desc, creado desc);
+alter table public.objetivos drop constraint if exists objetivos_rango_ref_check;
+alter table public.objetivos add constraint objetivos_rango_ref_check
+  check (rango_ref is null or rango_ref ~ '^((Hierro|Bronce|Plata|Oro|Platino|Diamante|Ascendente|Inmortal) [123]|Radiante)$');
 -- Manual fijo del equipo: jerarquía de voz en partida y protocolo de timeout/reset mental.
 create table if not exists public.manual_equipo (
   id              text primary key default 'principal',

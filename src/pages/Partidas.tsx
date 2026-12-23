@@ -36,7 +36,7 @@ function FormPartida({ partida, cerrar }: { partida?: Partida; cerrar: () => voi
         for (const perfil of db.perfiles) {
           const l = lineas[perfil.id]
           const previa = previas.find((s) => s.perfil_id === perfil.id)
-          const juega = l && (l.agente || l.k || l.d || l.a)
+          const juega = l && (l.k !== '' || l.d !== '' || l.a !== '')
           if (juega) {
             const s: Stat = { id: previa?.id ?? uid(), partida_id: id, perfil_id: perfil.id, agente: l.agente || null, k: Number(l.k), d: Number(l.d), a: Number(l.a) }
             if (!(await guardar('partida_stats', s, ['partida_id', 'perfil_id']))) return false

@@ -13,7 +13,7 @@ export const ESTILO_TIPO_EVENTO: Record<
   { borde: string; fondo: string; punto: string; texto: string }
 > = {
   Scrim: { borde: 'border-rojo', fondo: 'bg-rojo/15 hover:bg-rojo/25', punto: 'bg-rojo', texto: 'text-hueso' },
-  Premier: { borde: 'border-nivel-6', fondo: 'bg-nivel-6/15 hover:bg-nivel-6/25', punto: 'bg-nivel-6', texto: 'text-hueso' },
+  Premier: { borde: 'border-premier', fondo: 'bg-premier/15 hover:bg-premier/25', punto: 'bg-premier', texto: 'text-hueso' },
   Entrenamiento: { borde: 'border-verde', fondo: 'bg-verde/15 hover:bg-verde/25', punto: 'bg-verde', texto: 'text-hueso' },
   'Ranked 5-stack': { borde: 'border-ambar', fondo: 'bg-ambar/15 hover:bg-ambar/25', punto: 'bg-ambar', texto: 'text-hueso' },
   'Repaso de VODs': { borde: 'border-hueso/60', fondo: 'bg-alza hover:bg-linea', punto: 'bg-hueso', texto: 'text-hueso' },

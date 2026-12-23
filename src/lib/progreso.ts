@@ -9,7 +9,7 @@ import { aISO, deISO, hoy, lunesDe, sumaDias } from './util'
  * Rango de entreno y gráficas. Todo se calcula con lo que ya está guardado: no hay ningún contador
  * de XP en la base de datos. Suma Fallos, Rutinas, Objetivos, Aim, Duelos 1v1 y entrenos de equipo.
  */
-const DE_EQUIPO: ReadonlySet<TipoEvento> = new Set<TipoEvento>(['Scrim', 'Entrenamiento', 'Repaso de VODs'])
+const DE_EQUIPO: ReadonlySet<TipoEvento> = new Set<TipoEvento>(['Scrim', 'Premier', 'Entrenamiento', 'Repaso de VODs'])
 const diaDe = (momento: string) => aISO(new Date(momento))
 const suma = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
 

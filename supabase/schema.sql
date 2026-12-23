@@ -222,13 +222,16 @@ create table if not exists public.disponibilidad (
 
 create table if not exists public.eventos (
   id      uuid primary key default gen_random_uuid(),
-  tipo    text not null check (tipo in ('Scrim', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs')),
+  tipo    text not null check (tipo in ('Scrim', 'Premier', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs')),
   titulo  text not null,
   fecha   date not null,
   hora    text not null check (hora ~ '^\d{2}:\d{2}$'),
   mapa_id uuid references public.mapas (id) on delete set null,
   foco    text not null default ''
 );
+alter table public.eventos drop constraint if exists eventos_tipo_check;
+alter table public.eventos add constraint eventos_tipo_check
+  check (tipo in ('Scrim', 'Premier', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs'));
 
 create table if not exists public.asistencias (
   id        uuid primary key default gen_random_uuid(),

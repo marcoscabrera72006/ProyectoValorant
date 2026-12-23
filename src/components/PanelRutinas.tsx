@@ -1,24 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Flame, History, Pause, Pencil, Play, Plus, Square, Trophy } from 'lucide-react'
+import { Flame, History, Pause, Play, Plus, Square, Trophy } from 'lucide-react'
+import { XP } from '../data/niveles'
 import type { PlantillaRutina } from '../data/rutinasEntreno'
 import {
   combinarPlantillas,
   comparativaRutina,
-  cumpleObjetivoEjercicio,
   ejerciciosDePlantilla,
   formatearMarca,
   rankingConstanciaSemanal,
   rankingPorEjercicio,
   resumenSemanalJugador,
+  sesionesDeRutinaOrdenadas,
   valorDeEjercicioEnSesion,
 } from '../lib/rutinasEntreno'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
-import { fechaCorta, hoy } from '../lib/util'
+import { fechaCorta, hoy, uid } from '../lib/util'
 import type { DireccionMetrica, RutinaEquipo } from '../types'
 import { ComparativaSesionesRutina } from './ComparativaSesionesRutina'
 import { FormRutinaEquipo } from './FormRutinaEquipo'
 import { FormSesionRutina } from './FormSesionRutina'
+import { HojaRutinaPersonalizada } from './HojaRutinaPersonalizada'
+import { MiNivel } from './MiNivel'
 import { Avatar, Borrar, Vacio } from './ui'
 
 interface OpcionRanking {
@@ -31,10 +34,12 @@ interface OpcionRanking {
 }
 
 export function PanelRutinas() {
-  const { db, yo, borrar } = useStore()
+  const { db, yo, crear, borrar, avisar } = useStore()
   const hoyIso = hoy()
 
   const plantillas = useMemo(() => combinarPlantillas(db.rutinas_equipo), [db.rutinas_equipo])
+  const personalizadas = useMemo(() => plantillas.filter((p) => p.esEquipo), [plantillas])
+  const ejerciciosBase = useMemo(() => plantillas.filter((p) => !p.esEquipo), [plantillas])
 
   const opcionesRanking = useMemo<OpcionRanking[]>(() => {
     const lista: OpcionRanking[] = []
@@ -57,6 +62,8 @@ export function PanelRutinas() {
   const [rankClave, setRankClave] = useState<string>(() => opcionesRanking[0]?.clave ?? '')
   const [filtroJugador, setFiltroJugador] = useState('')
   const [verTodoHistorial, setVerTodoHistorial] = useState(false)
+  const [rapido, setRapido] = useState<Record<string, string>>({})
+  const [guardandoId, setGuardandoId] = useState<string | null>(null)
   const [formSesion, setFormSesion] = useState<{ inicial?: PlantillaRutina; minutos?: number } | null>(null)
   const [formRutina, setFormRutina] = useState<RutinaEquipo | 'nueva' | null>(null)
   const [comparando, setComparando] = useState<PlantillaRutina | null>(null)
@@ -90,10 +97,41 @@ export function PanelRutinas() {
     [db.sesiones_rutina, filtroJugador],
   )
 
+  const guardarBaseRapido = async (p: PlantillaRutina) => {
+    if (guardandoId) return
+    const texto = (rapido[p.id] ?? '').trim()
+    const valor = Number(texto)
+    if (!texto || !Number.isFinite(valor)) {
+      avisar(`Escribe tu marca en ${p.nombre}.`, true)
+      return
+    }
+    setGuardandoId(p.id)
+    const ok = await crear('sesiones_rutina', {
+      id: uid(),
+      perfil_id: yo!.id,
+      rutina_id: p.id,
+      nombre_rutina: p.nombre,
+      fecha: hoyIso,
+      minutos: p.minutos,
+      marca: valor,
+      unidad: p.unidad,
+      direccion: p.direccion,
+      notas: '',
+      creado: new Date().toISOString(),
+    })
+    setGuardandoId(null)
+    if (ok) {
+      setRapido((prev) => ({ ...prev, [p.id]: '' }))
+      avisar(`${p.nombre}: ${formatearMarca(valor, p.unidad)} (+${XP.rutina} XP)`)
+    }
+  }
+
   const faltaSql = backend.pendientes.has('sesiones_rutina') || backend.pendientes.has('rutinas_equipo')
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
+      <MiNivel />
+
       {faltaSql && (
         <p className="border-l-4 border-ambar bg-carta px-4 py-3 text-sm text-gris">
           Falta aplicar el bloque de <code className="text-hueso">supabase/schema.sql</code> en Supabase para guardar rutinas y sesiones en la nube.
@@ -128,7 +166,7 @@ export function PanelRutinas() {
         </section>
       )}
 
-      {/* Cabecera de resumen personal */}
+      {/* Resumen personal + botón crear personalizada */}
       <section className="flex flex-wrap items-center justify-between gap-6 border-l-4 border-rojo bg-carta p-5">
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           <div>
@@ -149,119 +187,143 @@ export function PanelRutinas() {
         </dl>
 
         <div className="flex flex-wrap gap-2">
-          <button className="btn-gris" onClick={() => setFormRutina('nueva')}>
+          <button className="btn-rojo" onClick={() => setFormRutina('nueva')}>
             <Plus size={16} />Crear rutina personalizada
           </button>
-          <button className="btn-rojo" onClick={() => setFormSesion({})}>
-            <Plus size={17} />Registrar sesión
+          <button className="btn-gris" onClick={() => setFormSesion({})}>
+            <Plus size={16} />Sesión libre
           </button>
         </div>
       </section>
 
-      {/* Rutinas + Comparativa directa (Tu media vs Media del equipo) */}
+      {/* 1. Rutinas personalizadas en formato hoja */}
+      {personalizadas.length > 0 && (
+        <section className="grid gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-3xl">Rutinas personalizadas</h2>
+            <p className="text-sm text-gris">Rellena los huecos en columna y compara todas tus veces de un vistazo.</p>
+          </div>
+
+          {personalizadas.map((p) => {
+            const plantillaEquipo = db.rutinas_equipo.find((r) => r.id === p.id)
+            if (!plantillaEquipo) return null
+            return (
+              <HojaRutinaPersonalizada
+                key={p.id}
+                plantilla={p}
+                rutinaEquipo={plantillaEquipo}
+                alEditar={() => setFormRutina(plantillaEquipo)}
+                alIniciarCrono={() => setCrono({ rutina: p, segundos: 0, pausado: false })}
+                alVerTodas={() => setComparando(p)}
+              />
+            )
+          })}
+        </section>
+      )}
+
+      {/* 2. Ejercicios base en una sola hoja de filas */}
       <section className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-3xl">Rutinas y comparativa</h2>
-          <p className="text-sm text-gris">Tu media frente a la media del equipo en cada ejercicio.</p>
+          <h2 className="text-3xl">Ejercicios sueltos</h2>
+          <p className="text-sm text-gris">Escribe el resultado en el hueco y pulsa + (también suma los de tus rutinas personalizadas).</p>
         </div>
 
-        <ul className="grid gap-4 md:grid-cols-2">
-          {plantillas.map((p) => {
-            const plantillaEquipo = p.esEquipo ? db.rutinas_equipo.find((r) => r.id === p.id) : undefined
-            const comp = comparativaRutina(db.sesiones_rutina, db.rutinas_equipo, p, yo!.id)
-            const totalSesionesRutina = db.sesiones_rutina.filter((s) => s.rutina_id === p.id).length
-            return (
-              <li
-                key={p.id}
-                className={`carta flex flex-col justify-between gap-4 ${p.esEquipo ? 'border-t-2 border-rojo' : ''}`}
-              >
-                <div className="grid gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-3xl break-words">{p.nombre}</h3>
-                        {p.esEquipo && <span className="ficha text-ambar">Personalizada</span>}
-                      </div>
-                      {p.pasos && <p className="mt-1 text-sm text-gris break-words">{p.pasos}</p>}
-                    </div>
-                    {plantillaEquipo && (
-                      <div className="-mt-1 -mr-2 flex shrink-0">
-                        <button className="btn-icono" aria-label={`Editar ${p.nombre}`} onClick={() => setFormRutina(plantillaEquipo)}>
-                          <Pencil size={16} />
+        <div className="bg-carta">
+          <div className="hidden grid-cols-[minmax(170px,1.2fr)_minmax(190px,1.5fr)_auto_84px_84px_auto] items-center gap-3 border-b border-linea px-5 py-2.5 text-xs font-semibold text-gris uppercase lg:grid">
+            <span>Ejercicio</span>
+            <span>Últimas marcas</span>
+            <span>Apuntar</span>
+            <span className="text-right">Tu media</span>
+            <span className="text-right">Equipo</span>
+            <span className="sr-only">Acciones</span>
+          </div>
+
+          <ul className="divide-y divide-linea">
+            {ejerciciosBase.map((p) => {
+              const comp = comparativaRutina(db.sesiones_rutina, db.rutinas_equipo, p, yo!.id)[0]
+              const misSesiones = sesionesDeRutinaOrdenadas(db.sesiones_rutina, p.id, yo!.id)
+              const ultimas4 = misSesiones.slice(-4)
+              const totalSesiones = db.sesiones_rutina.filter((s) => s.rutina_id === p.id).length
+
+              return (
+                <li
+                  key={p.id}
+                  className="grid items-center gap-3 px-5 py-3 transition-colors hover:bg-alza/40 lg:grid-cols-[minmax(170px,1.2fr)_minmax(190px,1.5fr)_auto_84px_84px_auto]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-hueso">{p.nombre}</p>
+                    <p className="text-xs text-gris">
+                      {p.minutos ? `~${p.minutos} min` : p.categoria} · {p.direccion === 'mayor' ? 'Más es mejor' : 'Menos tiempo'}
+                    </p>
+                  </div>
+
+                  {/* Últimas marcas como casillas en fila */}
+                  <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                    {ultimas4.length ? (
+                      ultimas4.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setComparando(p)}
+                          title={`${fechaCorta(s.fecha)} · Pulsa para ver todas`}
+                          className="h-8 min-w-11 border border-linea bg-fondo px-2 text-xs font-semibold text-hueso hover:border-hueso"
+                        >
+                          {s.marca !== null ? s.marca.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '—'}
                         </button>
-                        <Borrar que={p.nombre} alBorrar={() => borrar('rutinas_equipo', plantillaEquipo.id)} />
-                      </div>
+                      ))
+                    ) : (
+                      <span className="text-xs text-gris">Sin marcas</span>
                     )}
                   </div>
 
-                  {/* Tabla de comparativa por ejercicio */}
-                  {comp.length > 0 && (
-                    <table className="w-full text-sm tabular-nums">
-                      <thead>
-                        <tr className="border-b border-linea text-right text-xs text-gris">
-                          <th className="py-1 text-left font-medium">{comp.length > 1 ? 'Ejercicio' : 'Referencia'}</th>
-                          <th className="font-medium">Tu media</th>
-                          <th className="font-medium">Equipo</th>
-                          <th className="font-medium">Dif.</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-linea/60">
-                        {comp.map((c, idx) => {
-                          const repetido = comp.filter((x) => x.nombre === c.nombre).length > 1
-                          const serie = repetido ? comp.slice(0, idx + 1).filter((x) => x.nombre === c.nombre).length : 0
-                          const cumpleObj = c.miMedia !== null && c.objetivo !== null ? cumpleObjetivoEjercicio(c.miMedia, c.objetivo, c.direccion) : null
-                          const difTexto =
-                            c.ventaja === null
-                              ? '—'
-                              : `${c.ventaja >= 0 ? '+' : ''}${c.ventaja.toLocaleString('es-ES', { maximumFractionDigits: 1 })}`
-                          return (
-                            <tr key={c.id} className="text-right">
-                              <td className="py-1.5 pr-2 text-left font-medium text-hueso">
-                                <span className="block">
-                                  {comp.length > 1
-                                    ? `${c.nombre}${serie > 0 ? ` (#${serie})` : ''}`
-                                    : (c.miMejor !== null ? `Mejor: ${formatearMarca(c.miMejor, c.unidad)}` : 'Sin registros')}
-                                </span>
-                                {c.objetivo !== null && (
-                                  <span className="block text-[11px] font-normal text-gris">
-                                    Bien: {c.direccion === 'mayor' ? '≥' : '≤'} {formatearMarca(c.objetivo, c.unidad)}
-                                  </span>
-                                )}
-                              </td>
-                              <td className={`font-semibold ${cumpleObj === null ? 'text-hueso' : cumpleObj ? 'text-verde' : 'text-ambar'}`}>
-                                {c.miMedia !== null ? formatearMarca(c.miMedia, c.unidad) : <span className="text-gris">—</span>}
-                              </td>
-                              <td className="text-gris">
-                                {c.mediaEquipo !== null ? formatearMarca(c.mediaEquipo, c.unidad) : '—'}
-                              </td>
-                              <td className={`font-semibold ${c.ventaja === null ? 'text-gris' : c.ventaja >= 0 ? 'text-verde' : 'text-ambar'}`}>
-                                {difTexto}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
+                  {/* Hueco inline para apuntar rápido */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void guardarBaseRapido(p)
+                    }}
+                    className="flex items-center"
+                  >
+                    <input
+                      type="number"
+                      step="any"
+                      className="h-8 w-16 border border-linea bg-fondo px-2 text-center text-xs text-hueso placeholder:text-gris focus:border-hueso focus:outline-none"
+                      value={rapido[p.id] ?? ''}
+                      onChange={(e) => setRapido((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      placeholder={p.unidad || 'dato'}
+                      aria-label={`Nuevo resultado en ${p.nombre}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={guardandoId === p.id}
+                      title={`Guardar marca (+${XP.rutina} XP)`}
+                      aria-label={`Guardar en ${p.nombre}`}
+                      className="grid size-8 place-items-center bg-rojo text-hueso hover:brightness-110"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </form>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea pt-3">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-gris">
-                      {p.minutos ? `~${p.minutos} min` : p.categoria}
-                    </span>
-                    {totalSesionesRutina > 0 && (
+                  <p className="text-right text-sm font-semibold tabular-nums text-hueso">
+                    {comp?.miMedia != null ? formatearMarca(comp.miMedia, p.unidad) : <span className="text-gris">—</span>}
+                  </p>
+
+                  <p className="text-right text-sm tabular-nums text-gris">
+                    {comp?.mediaEquipo != null ? formatearMarca(comp.mediaEquipo, p.unidad) : '—'}
+                  </p>
+
+                  <div className="-mr-2 flex items-center justify-end">
+                    {totalSesiones > 0 && (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-hueso underline underline-offset-4 hover:text-ambar"
+                        className="btn-icono"
+                        title={`Comparar sesiones (${totalSesiones})`}
+                        aria-label={`Comparar sesiones de ${p.nombre}`}
                         onClick={() => setComparando(p)}
                       >
-                        <History size={13} aria-hidden />
-                        Comparar sesiones ({totalSesionesRutina})
+                        <History size={15} />
                       </button>
                     )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       className="btn-icono"
@@ -271,18 +333,15 @@ export function PanelRutinas() {
                     >
                       <Play size={15} />
                     </button>
-                    <button className="btn-gris" onClick={() => setFormSesion({ inicial: p })}>
-                      <Plus size={15} />Registrar
-                    </button>
                   </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </section>
 
-      {/* Pique entre compañeros */}
+      {/* 3. Pique entre compañeros */}
       <section className="grid items-start gap-6 lg:grid-cols-2">
         <div className="carta grid gap-4">
           <div className="flex items-center justify-between gap-2">
@@ -375,7 +434,7 @@ export function PanelRutinas() {
         </div>
       </section>
 
-      {/* Historial reciente */}
+      {/* 4. Historial reciente */}
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-3xl">Últimas sesiones</h2>

@@ -78,11 +78,18 @@ export function etiquetaNivel(rango?: Rango | null): string {
   return rango ?? 'Sin clasificar (base Plata/Oro)'
 }
 
+export const UNIDAD_CASILLA = 'check'
+
+export function esObjetivoCasilla(o: Pick<Objetivo, 'unidad'>): boolean {
+  return o.unidad === UNIDAD_CASILLA
+}
+
 export function cumpleRegistro(valor: number, meta: number, direccion: DireccionMetrica): boolean {
   return direccion === 'mayor' ? valor >= meta : valor <= meta
 }
 
 export function formatearMetrica(valor: number, unidad: string, metrica?: MetricaObjetivo): string {
+  if (unidad === UNIDAD_CASILLA) return valor >= 1 ? 'Sí' : 'No'
   const decimales = metrica ? MAPA_METRICAS[metrica].decimales : 2
   const n = valor.toLocaleString('es-ES', { maximumFractionDigits: decimales })
   if (!unidad) return n
@@ -90,6 +97,7 @@ export function formatearMetrica(valor: number, unidad: string, metrica?: Metric
 }
 
 export function textoMeta(valor: number, unidad: string, direccion: DireccionMetrica, metrica?: MetricaObjetivo): string {
+  if (unidad === UNIDAD_CASILLA) return 'Sí / No'
   return `${direccion === 'mayor' ? '≥' : '≤'} ${formatearMetrica(valor, unidad, metrica)}`
 }
 

@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Check, Star, TriangleAlert, X } from 'lucide-react'
+import { Check, Star, TriangleAlert, Users, X } from 'lucide-react'
+import type { PresetCompoMeta } from '../data/composMeta'
 import { ROLES } from '../data/juego'
+import { sugerirJugadoresParaCompo } from '../lib/composMeta'
 import { useStore } from '../lib/store'
 import { uid } from '../lib/util'
 import type { Composicion, Hueco, Mapa, Rol } from '../types'
 import { FotoAgente } from './MediaValorant'
+import { PresetsMetaCompo } from './PresetsMetaCompo'
 import { Campo, Formulario, ICONO_ROL, Modal, Pestanas } from './ui'
 
 type FiltroRol = 'Todos' | Rol
@@ -72,6 +75,24 @@ export function FormCompo({ mapa, compo, cerrar }: { mapa: Mapa; compo?: Composi
     else if (primerVacio !== -1) setActivo(primerVacio)
   }
 
+  const aplicarPreset = (preset: PresetCompoMeta) => {
+    setHuecos(Array.from({ length: 5 }, (_, i) => ({ agente: preset.agentes[i] ?? null, perfil_id: null })))
+    if (!nombre.trim()) setNombre(preset.nombre)
+    setActivo(0)
+    avisar('Preset cargado. Asigna un jugador a cada agente o pulsa «Sugerir jugadores».')
+  }
+
+  const sugerirJugadores = () => {
+    const agentesElegidos = huecos.map((h) => h.agente).filter((a): a is string => Boolean(a))
+    if (!agentesElegidos.length) {
+      avisar('Elige primero algún agente o un preset.', true)
+      return
+    }
+    const sugeridos = sugerirJugadoresParaCompo(agentesElegidos, db.agentes, db.perfiles)
+    setHuecos(sugeridos)
+    avisar('Jugadores sugeridos según su Main Pool y rol')
+  }
+
   return (
     <Modal titulo={compo ? 'Editar composición' : `Nueva composición para ${mapa.nombre}`} cerrar={cerrar} grande>
       <Formulario cerrar={cerrar} boton="Guardar composición" guardar={async () => {
@@ -83,15 +104,28 @@ export function FormCompo({ mapa, compo, cerrar }: { mapa: Mapa; compo?: Composi
         if (ok) avisar('Composición guardada')
         return ok
       }}>
+        <PresetsMetaCompo mapa={mapa} inicialAbierto={!compo} alElegir={aplicarPreset} />
+
         <Campo nombre="Nombre de la composición">
           <input className="campo" required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Doble iniciador, Default Haven…" />
         </Campo>
 
         {/* Barra táctica de los 5 huecos */}
         <div className="grid gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-medium">Quinteto <span className="font-normal text-gris">(pulsa un hueco y elige agente abajo)</span></span>
-            <span className="text-xs text-gris">{huecos.filter((h) => h.agente).length}/5 agentes</span>
+            <div className="flex items-center gap-3">
+              {huecos.some((h) => h.agente) && db.perfiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={sugerirJugadores}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-verde underline underline-offset-4 hover:text-hueso"
+                >
+                  <Users size={13} aria-hidden />Sugerir jugadores
+                </button>
+              )}
+              <span className="text-xs text-gris">{huecos.filter((h) => h.agente).length}/5 agentes</span>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, History, Pencil, Play } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, History, Pencil, Play, Users } from 'lucide-react'
 import { XP } from '../data/niveles'
 import type { PlantillaRutina } from '../data/rutinasEntreno'
 import {
@@ -11,7 +11,7 @@ import {
   valorDeEjercicioEnSesion,
 } from '../lib/rutinasEntreno'
 import { useStore } from '../lib/store'
-import { fechaCorta, hoy, uid } from '../lib/util'
+import { fechaCorta, hoy, lunesDe, uid } from '../lib/util'
 import type { RutinaEquipo } from '../types'
 import { Borrar } from './ui'
 
@@ -45,6 +45,18 @@ export function HojaRutinaPersonalizada({
     () => db.sesiones_rutina.filter((s) => s.rutina_id === plantilla.id).length,
     [db.sesiones_rutina, plantilla.id],
   )
+  const autor = rutinaEquipo.creado_por ? db.perfiles.find((p) => p.id === rutinaEquipo.creado_por) : null
+  const hechosSemana = useMemo(() => {
+    const lunes = lunesDe(hoy())
+    const cuentas = new Map<string, number>()
+    for (const s of db.sesiones_rutina) {
+      if (s.rutina_id !== plantilla.id || s.fecha < lunes) continue
+      cuentas.set(s.perfil_id, (cuentas.get(s.perfil_id) ?? 0) + 1)
+    }
+    return db.perfiles
+      .filter((p) => cuentas.has(p.id))
+      .map((p) => ({ perfil: p, veces: cuentas.get(p.id)! }))
+  }, [db.sesiones_rutina, db.perfiles, plantilla.id])
 
   const ultimas = misSesiones.slice(-4)
   const offset = Math.max(0, misSesiones.length - ultimas.length)
@@ -99,10 +111,28 @@ export function HojaRutinaPersonalizada({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-3xl break-words">{plantilla.nombre}</h3>
-            <span className="ficha text-ambar">Personalizada</span>
+            <span className="ficha text-ambar">
+              {autor ? `Publicada por ${autor.nombre}` : 'Del equipo'}
+            </span>
             {plantilla.minutos && <span className="text-xs text-gris">~{plantilla.minutos} min</span>}
           </div>
           {plantilla.pasos && <p className="mt-0.5 text-sm text-gris break-words">{plantilla.pasos}</p>}
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gris">
+            <Users size={13} className="shrink-0" aria-hidden />
+            {hechosSemana.length > 0 ? (
+              <>
+                <span>Esta semana:</span>
+                {hechosSemana.map(({ perfil, veces }) => (
+                  <span key={perfil.id} className="inline-flex items-center gap-1 bg-fondo px-2 py-0.5 font-medium text-verde">
+                    <Check size={11} strokeWidth={3} aria-hidden />
+                    {perfil.nombre}{veces > 1 ? ` ×${veces}` : ''}
+                  </span>
+                ))}
+              </>
+            ) : (
+              <span>Nadie del equipo la ha hecho todavía esta semana.</span>
+            )}
+          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">

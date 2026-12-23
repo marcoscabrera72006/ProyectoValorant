@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import type { Perfil, Rango, Rol } from '../types'
+import { useRef, useState } from 'react'
+import { Camera, Sparkles, X } from 'lucide-react'
+import type { Perfil, Rango, RolJugador } from '../types'
+import { PREFIJO_AGENTE, procesarFotoAvatar } from '../lib/avatar'
 import { useStore } from '../lib/store'
-import { RANGOS, ROLES } from '../data/juego'
+import { RANGOS, ROLES, ROLES_JUGADOR } from '../data/juego'
 import { PREMIOS, TIPOS_PREMIO, type ClavePremio, type TipoPremio } from '../data/premios'
 import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
 import { equipado, inventario } from '../lib/semanaAim'
@@ -10,7 +12,7 @@ import { buscaPerfil, uid } from '../lib/util'
 import { agenteAutomatico } from '../lib/vitrina'
 import { FotoAgente } from './MediaValorant'
 import { CamposSensibilidad } from './Sensibilidad'
-import { Campo, Elegir, Formulario, Rolito } from './ui'
+import { Avatar, Campo, Elegir, Formulario, Rolito } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   perfil?: Perfil; nombreInicial?: string; cerrar: () => void; alGuardar?: (id: string) => void
@@ -18,8 +20,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const { db, yo, crear, editar, avisar } = useStore()
   const [nombre, setNombre] = useState(perfil?.nombre ?? nombreInicial)
   const [riot, setRiot] = useState(perfil?.riot_id ?? '')
-  const [rol, setRol] = useState<Rol>(perfil?.rol_principal ?? 'Duelista')
-  const [rol2, setRol2] = useState<Rol | ''>(perfil?.rol_secundario ?? '')
+  const [rol, setRol] = useState<RolJugador>(perfil?.rol_principal ?? 'Duelista')
+  const [rol2, setRol2] = useState<RolJugador | ''>(perfil?.rol_secundario ?? '')
   const [rango, setRango] = useState<Rango | ''>(perfil?.rango ?? '')
   const [rr, setRr] = useState(String(perfil?.rr ?? ''))
   const [picoElegido, setPico] = useState<Rango | ''>(perfil?.rango_pico ?? '')
@@ -28,6 +30,9 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [raton, setRaton] = useState<Partial<TextosRaton>>({})
   const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
   const [mainElegido, setMain] = useState(perfil?.agente_main ?? '')
+  const [avatar, setAvatar] = useState<string | null>(perfil?.avatar ?? null)
+  const [subiendoFoto, setSubiendoFoto] = useState(false)
+  const inputFoto = useRef<HTMLInputElement>(null)
   // La vitrina es cosa de cada uno: en los perfiles de los demás no se ofrece.
   const mia = !!perfil && perfil.id === yo?.id
   const misPremios = mia ? inventario(db, perfil.id).map((p) => p.clave) : []
@@ -36,6 +41,21 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   // Si se quita del Main Pool, deja de ser el main.
   const main = agentes.includes(mainElegido) ? mainElegido : ''
   const automatico = perfil && agenteAutomatico(db, { id: perfil.id, agentes })
+  const agenteParaAvatar = main || automatico?.nombre || agentes[0] || ''
+
+  const elegirFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    setSubiendoFoto(true)
+    try {
+      const comprimida = await procesarFotoAvatar(archivo)
+      setAvatar(comprimida)
+    } catch (err) {
+      avisar((err as Error).message, true)
+    }
+    setSubiendoFoto(false)
+  }
 
   const guardar = async () => {
     const n = nombre.trim()
@@ -52,6 +72,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
       ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
       ...(perfil && main !== (perfil.agente_main ?? '') && { agente_main: main || null }),
+      ...(avatar !== (perfil?.avatar ?? null) && { avatar }),
       ...Object.fromEntries(Object.entries(premios).map(([tipo, clave]) => [tipo, clave || null])),
     }
     const id = perfil?.id ?? uid()
@@ -63,11 +84,59 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
 
   return (
     <Formulario guardar={guardar} cerrar={cerrar} boton="Guardar perfil">
+      <div className="flex flex-wrap items-center gap-4 bg-fondo p-3.5">
+        <Avatar
+          perfil={{
+            id: perfil?.id ?? 'preview',
+            nombre: nombre.trim() || '?',
+            riot_id: riot,
+            rol_principal: rol,
+            rol_secundario: rol2 || null,
+            agentes,
+            avatar,
+            creado: '',
+          }}
+          grande
+        />
+        <div className="grid min-w-0 flex-1 gap-2">
+          <p className="text-sm font-medium">Foto de perfil <span className="font-normal text-gris">(se recorta sola a cuadrado)</span></p>
+          <div className="flex flex-wrap gap-2">
+            <input ref={inputFoto} type="file" accept="image/*" className="hidden" onChange={(e) => void elegirFoto(e)} />
+            <button
+              type="button"
+              className="btn-gris py-1.5! text-xs!"
+              disabled={subiendoFoto}
+              onClick={() => inputFoto.current?.click()}
+            >
+              <Camera size={14} />{subiendoFoto ? 'Procesando…' : 'Subir foto'}
+            </button>
+            {agenteParaAvatar && (
+              <button
+                type="button"
+                className="btn-gris py-1.5! text-xs!"
+                onClick={() => setAvatar(`${PREFIJO_AGENTE}${agenteParaAvatar}`)}
+              >
+                <Sparkles size={14} />Usar a {agenteParaAvatar}
+              </button>
+            )}
+            {avatar && (
+              <button
+                type="button"
+                className="btn-gris py-1.5! text-xs! text-gris hover:text-rojo"
+                onClick={() => setAvatar(null)}
+              >
+                <X size={14} />Quitar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo nombre="Nombre o apodo"><input className="campo" required maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Campo>
         <Campo nombre="Riot ID"><input className="campo" value={riot} onChange={(e) => setRiot(e.target.value)} placeholder="Nombre#TAG" /></Campo>
-        <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES} cambiar={setRol} /></Campo>
-        <Campo nombre="Rol secundario"><Elegir valor={rol2} opciones={ROLES.filter((r) => r !== rol)} cambiar={setRol2} vacio="Ninguno" /></Campo>
+        <Campo nombre="Rol principal"><Elegir valor={rol} opciones={ROLES_JUGADOR} cambiar={setRol} /></Campo>
+        <Campo nombre="Rol secundario"><Elegir valor={rol2} opciones={ROLES_JUGADOR.filter((r) => r !== rol)} cambiar={setRol2} vacio="Ninguno" /></Campo>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Campo nombre="Rango competitivo"><Elegir valor={rango} opciones={RANGOS} cambiar={setRango} vacio="Sin clasificar" /></Campo>

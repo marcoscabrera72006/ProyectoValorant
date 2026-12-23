@@ -1,4 +1,5 @@
 export type Rol = 'Duelista' | 'Iniciador' | 'Controlador' | 'Centinela'
+export type RolJugador = Rol | 'Flex'
 export type Categoria = 'Mecánica/Aim' | 'Mental/Concentración' | 'Posicionamiento' | 'Utilidad'
 export type Lado = 'Ataque' | 'Defensa'
 export type TipoTactica = 'Default' | 'Execute' | 'Pistol' | 'Retake' | 'Anti-Eco' | 'Micro-combo' | 'Reacción'
@@ -38,10 +39,12 @@ export interface RangoCompetitivo { rango?: Rango | null; rr?: number | null; ra
  */
 export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | null }
 export interface Perfil extends RangoCompetitivo, AjustesRaton {
-  id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
+  id: string; nombre: string; riot_id: string; rol_principal: RolJugador; rol_secundario: RolJugador | null
   agentes: string[]; creado: string
   /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
   agente_main?: string | null
+  /** Foto de perfil comprimida (data URL) o retrato de agente (`agente:Jett`). */
+  avatar?: string | null
   /** Premios de aim que lleva puestos (claves de data/premios.ts). Para saber si los tiene: `equipado` en lib/semanaAim.ts. */
   marco?: string | null; titulo?: string | null; insignia?: string | null
 }

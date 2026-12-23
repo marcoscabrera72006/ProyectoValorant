@@ -1,6 +1,7 @@
-import type { Asistencia, Categoria, EstadoTactica, FalloScrim, Rango, Rol, TipoEvento, TipoPartida, TipoTactica } from '../types'
+import type { Asistencia, Categoria, EstadoTactica, FalloScrim, Rango, Rol, RolJugador, TipoEvento, TipoPartida, TipoTactica } from '../types'
 
 export const ROLES: Rol[] = ['Duelista', 'Iniciador', 'Controlador', 'Centinela']
+export const ROLES_JUGADOR: RolJugador[] = [...ROLES, 'Flex']
 /** De menor a mayor: el orden sirve para comparar. */
 export const RANGOS: Rango[] = [
   'Hierro 1', 'Hierro 2', 'Hierro 3', 'Bronce 1', 'Bronce 2', 'Bronce 3', 'Plata 1', 'Plata 2', 'Plata 3',

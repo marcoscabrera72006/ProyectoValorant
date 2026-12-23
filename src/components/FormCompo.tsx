@@ -8,7 +8,7 @@ import { uid } from '../lib/util'
 import type { Composicion, Hueco, Mapa, Rol } from '../types'
 import { FotoAgente } from './MediaValorant'
 import { PresetsMetaCompo } from './PresetsMetaCompo'
-import { Campo, Formulario, ICONO_ROL, Modal, Pestanas } from './ui'
+import { Campo, Formulario, IconoRol, Modal, Pestanas } from './ui'
 
 type FiltroRol = 'Todos' | Rol
 
@@ -21,8 +21,7 @@ export function Balance({ huecos }: { huecos: Hueco[] }) {
       <div className="flex flex-wrap gap-1.5">
         {ROLES.map((r) => {
           const n = roles.filter((x) => x === r).length
-          const I = ICONO_ROL[r]
-          return <span key={r} className={`ficha ${n ? '' : 'opacity-50'}`}><I size={14} aria-hidden />{r} {n}</span>
+          return <span key={r} className={`ficha ${n ? '' : 'opacity-50'}`}><IconoRol rol={r} size={13} />{r} {n}</span>
         })}
       </div>
       {roles.length === 5 && (faltan.length
@@ -232,7 +231,6 @@ export function FormCompo({
             {agentesVisibles.map((a) => {
               const elegido = huecos.some((h) => h.agente === a.nombre)
               const esMainDelActivo = !!jugadorActivo && jugadorActivo.agentes.includes(a.nombre)
-              const I = ICONO_ROL[a.rol]
               return (
                 <button
                   key={a.id}
@@ -258,7 +256,7 @@ export function FormCompo({
                   <FotoAgente nombre={a.nombre} tamano="md" />
                   <span className="w-full truncate text-xs font-semibold leading-tight">{a.nombre}</span>
                   <span className="flex items-center gap-0.5 text-[10px] text-gris">
-                    <I size={10} aria-hidden />{a.rol}
+                    <IconoRol rol={a.rol} size={10} />{a.rol}
                   </span>
                 </button>
               )

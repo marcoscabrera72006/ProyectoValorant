@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, Pencil, Plus, Star } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Star } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Balance, FormCompo } from '../components/FormCompo'
 import { FormMapa } from '../components/FormMapa'
 import { FondoMapa, FotoAgente } from '../components/MediaValorant'
 import { PanelMetaMapa } from '../components/PanelMetaMapa'
-import { Avatar, Borrar, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio, cuentaNombres } from '../components/ui'
+import { PanelTacticas } from '../components/PanelTacticas'
+import { Avatar, Borrar, Campo, Interruptor, Pestanas, Vacio } from '../components/ui'
 import type { PresetCompoMeta } from '../data/composMeta'
-import { TIPOS_TACTICA } from '../data/juego'
 import { useStore } from '../lib/store'
 import { media, num, uid } from '../lib/util'
-import type { Composicion, Lado, Mapa, Tactica, TipoTactica } from '../types'
+import type { Composicion, Mapa } from '../types'
 
 // ── Puntuaciones ────────────────────────────────────────────────────────────
 function Puntuaciones({ mapa }: { mapa: Mapa }) {
@@ -113,86 +113,6 @@ function Composiciones({ mapa }: { mapa: Mapa }) {
   )
 }
 
-// ── Tácticas ────────────────────────────────────────────────────────────────
-function FormTactica({ mapa, inicial, cerrar }: { mapa: Mapa; inicial: Partial<Tactica>; cerrar: () => void }) {
-  const { crear, editar, avisar } = useStore()
-  const [t, setT] = useState({ lado: 'Ataque' as Lado, tipo: 'Default' as TipoTactica, titulo: '', descripcion: '', claves: '', ...inicial })
-  return (
-    <Modal titulo={inicial.id ? 'Editar táctica' : `Nueva táctica en ${mapa.nombre}`} cerrar={cerrar}>
-      <Formulario cerrar={cerrar} boton="Guardar táctica" guardar={async () => {
-        const datos = { lado: t.lado, tipo: t.tipo, titulo: t.titulo.trim(), descripcion: t.descripcion.trim(), claves: t.claves.trim() }
-        const ok = inicial.id ? await editar('tacticas', inicial.id, datos)
-          : await crear('tacticas', { id: uid(), mapa_id: mapa.id, creado: new Date().toISOString(), ...datos })
-        if (ok) avisar('Táctica guardada')
-        return ok
-      }}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Campo nombre="Lado"><Elegir valor={t.lado} opciones={['Ataque', 'Defensa'] as const} cambiar={(lado) => setT({ ...t, lado })} /></Campo>
-          <Campo nombre="Tipo"><Elegir valor={t.tipo} opciones={TIPOS_TACTICA} cambiar={(tipo) => setT({ ...t, tipo })} /></Campo>
-        </div>
-        <Campo nombre="Título"><input className="campo" required value={t.titulo} onChange={(e) => setT({ ...t, titulo: e.target.value })} placeholder="Execute a A con doble humo" /></Campo>
-        <Campo nombre="Cómo se juega"><textarea className="campo min-h-32!" value={t.descripcion} onChange={(e) => setT({ ...t, descripcion: e.target.value })} /></Campo>
-        <Campo nombre="Notas clave" ayuda="Una por línea"><textarea className="campo" value={t.claves} onChange={(e) => setT({ ...t, claves: e.target.value })} /></Campo>
-      </Formulario>
-    </Modal>
-  )
-}
-
-function Tacticas({ mapa }: { mapa: Mapa }) {
-  const { db, yo, crear, borrar } = useStore()
-  const [lado, setLado] = useState<Lado>('Ataque')
-  const [form, setForm] = useState<Partial<Tactica> | null>(null)
-  const lista = db.tacticas.filter((t) => t.mapa_id === mapa.id && t.lado === lado)
-  return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Pestanas nombre="Lado" valor={lado} opciones={['Ataque', 'Defensa'] as const} cambiar={setLado} />
-        <button className="btn-rojo" onClick={() => setForm({ lado })}><Plus size={17} />Añadir táctica</button>
-      </div>
-      {TIPOS_TACTICA.map((tipo) => {
-        const deTipo = lista.filter((t) => t.tipo === tipo).sort((a, b) => a.creado.localeCompare(b.creado))
-        return (
-          <section key={tipo} className="grid gap-3 md:grid-cols-[8rem_1fr]">
-            <h2 className="pt-1 text-3xl">{tipo}</h2>
-            <div className="grid gap-3">
-              {!deTipo.length && (
-                <button className="flex min-h-12 items-center gap-2 border border-dashed border-linea px-4 text-left text-sm text-gris hover:text-hueso" onClick={() => setForm({ lado, tipo })}>
-                  <Plus size={16} aria-hidden />Añadir {tipo} de {lado.toLowerCase()}
-                </button>
-              )}
-              {deTipo.map((t) => {
-                const saben = db.dominadas.filter((d) => d.tactica_id === t.id)
-                const mia = saben.find((d) => d.perfil_id === yo!.id)
-                return (
-                  <article key={t.id} className="carta grid gap-3">
-                    <header className="flex items-start justify-between gap-3">
-                      <h3 className="pt-1 text-2xl">{t.titulo}</h3>
-                      <div className="-mt-1 -mr-2 flex">
-                        <button className="btn-icono" aria-label={`Editar ${t.titulo}`} onClick={() => setForm(t)}><Pencil size={17} /></button>
-                        <Borrar que={t.titulo} alBorrar={() => borrar('tacticas', t.id)} />
-                      </div>
-                    </header>
-                    {t.descripcion && <p className="max-w-[75ch] whitespace-pre-wrap">{t.descripcion}</p>}
-                    {t.claves && <ul className="list-disc pl-5 marker:text-rojo">{t.claves.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{l}</li>)}</ul>}
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button aria-pressed={!!mia} className={`btn ${mia ? 'bg-verde text-fondo' : 'bg-alza hover:bg-linea'}`}
-                        onClick={() => mia ? borrar('dominadas', mia.id) : crear('dominadas', { id: uid(), tactica_id: t.id, perfil_id: yo!.id })}>
-                        <Check size={16} aria-hidden />{mia ? 'Dominado' : 'Marcar como aprendido'}
-                      </button>
-                      <span className="text-sm text-gris" title={cuentaNombres(saben.map((d) => d.perfil_id), db.perfiles)}>La dominan {saben.length} de {db.perfiles.length}</span>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          </section>
-        )
-      })}
-      {form && <FormTactica mapa={mapa} inicial={form} cerrar={() => setForm(null)} />}
-    </div>
-  )
-}
-
 export default function MapaDetalle() {
   const { id } = useParams()
   const { db, editar, borrar } = useStore()
@@ -219,7 +139,7 @@ export default function MapaDetalle() {
       <div className="mb-6">
         <Pestanas nombre="Sección del mapa" valor={vista} cambiar={setVista} opciones={[{ v: 'tacticas', t: 'Tácticas' }, { v: 'compos', t: 'Composiciones' }, { v: 'notas', t: 'Puntuaciones' }]} />
       </div>
-      {vista === 'tacticas' ? <Tacticas mapa={mapa} /> : vista === 'compos' ? <Composiciones mapa={mapa} /> : <Puntuaciones mapa={mapa} />}
+      {vista === 'tacticas' ? <PanelTacticas mapa={mapa} /> : vista === 'compos' ? <Composiciones mapa={mapa} /> : <Puntuaciones mapa={mapa} />}
       {edita && <FormMapa mapa={mapa} cerrar={() => setEdita(false)} />}
     </>
   )

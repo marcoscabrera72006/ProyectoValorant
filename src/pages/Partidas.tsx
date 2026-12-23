@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { ChevronDown, Download, Pencil, Plus } from 'lucide-react'
+import { ChevronDown, Download, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { ModalImportarPartidas } from '../components/ImportarPartidas'
 import { Marcador } from '../components/Marcador'
 import { FotoAgente } from '../components/MediaValorant'
+import { RepasoScrim } from '../components/RepasoScrim'
 import { Borrar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas } from '../lib/calculos'
+import { falloRepetidoEnScrims } from '../lib/stratbook'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { fechaCorta, hoy, num, uid } from '../lib/util'
@@ -129,6 +131,7 @@ export default function Partidas() {
   const [importando, setImportando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   const lista = db.partidas.filter((p) => tipo === 'Todas' || p.tipo === tipo).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
+  const patronFallo = falloRepetidoEnScrims(db.partidas)
   return (
     <>
       <Cabecera titulo="Partidas y scrims" texto="Registra el resultado y las estadísticas salen solas.">
@@ -141,6 +144,14 @@ export default function Partidas() {
           <button className="btn-rojo" onClick={() => setForm('nueva')}><Plus size={17} />Registrar partida</button>
         </div>
       </Cabecera>
+      {patronFallo && (
+        <p className="mb-5 flex items-center gap-2 border-l-4 border-ambar bg-carta px-4 py-3 text-sm">
+          <TriangleAlert size={16} className="shrink-0 text-ambar" aria-hidden />
+          <span>
+            Foco sugerido para el próximo entreno: <b className="text-ambar">{patronFallo.fallo}</b> se ha repetido en los últimos {patronFallo.seguidos} scrims seguidos.
+          </span>
+        </p>
+      )}
       <div className="mb-6"><Pestanas nombre="Tipo de partida" valor={tipo} cambiar={setTipo} opciones={['Todas', ...TIPOS_PARTIDA] as const} /></div>
       {lista.length ? <Panel partidas={lista} /> : <Vacio>{tipo === 'Todas' ? 'Aún no hay partidas. Registra la primera y empezamos a sacar números.' : `No hay partidas de tipo ${tipo}.`}</Vacio>}
       {lista.length > 0 && <h2 className="mb-2 text-3xl">Historial</h2>}
@@ -153,7 +164,13 @@ export default function Partidas() {
               <div className="flex items-center gap-3">
                 <button className="flex min-w-0 flex-1 items-center gap-4 text-left" aria-expanded={ver} onClick={() => setAbierta(ver ? null : p.id)}>
                   <Marcador p={p} />
-                  <span className="min-w-0 flex-1"><b className="block truncate font-semibold">{p.rival}</b><span className="text-sm text-gris">{[db.mapas.find((m) => m.id === p.mapa_id)?.nombre, p.tipo, fechaCorta(p.fecha)].filter(Boolean).join(', ')}</span></span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold">{p.rival}</b>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gris">
+                      <span>{[db.mapas.find((m) => m.id === p.mapa_id)?.nombre, p.tipo, fechaCorta(p.fecha)].filter(Boolean).join(', ')}</span>
+                      {p.fallos_scrim?.map((f) => <span key={f} className="ficha py-0! text-[11px] text-ambar">{f}</span>)}
+                    </span>
+                  </span>
                   <ChevronDown size={18} className={`shrink-0 text-gris transition-transform ${ver ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
                 <button className="btn-icono" aria-label={`Editar partida contra ${p.rival}`} onClick={() => setForm(p)}><Pencil size={17} /></button>
@@ -168,6 +185,7 @@ export default function Partidas() {
                       <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="py-1 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="text-left"><span className="inline-flex items-center gap-1.5"><FotoAgente nombre={s.agente} tamano="xs" />{s.agente ?? '–'}</span></td><td>{s.k}</td><td>{s.d}</td><td>{s.a}</td></tr>)}</tbody>
                     </table>
                   ) : <p className="text-sm text-gris">Sin K/D/A apuntado.</p>}
+                  {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && <RepasoScrim partida={p} />}
                 </div>
               )}
             </li>

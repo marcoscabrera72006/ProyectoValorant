@@ -1,7 +1,9 @@
 export type Rol = 'Duelista' | 'Iniciador' | 'Controlador' | 'Centinela'
 export type Categoria = 'Mecánica/Aim' | 'Mental/Concentración' | 'Posicionamiento' | 'Utilidad'
 export type Lado = 'Ataque' | 'Defensa'
-export type TipoTactica = 'Default' | 'Execute' | 'Pistol' | 'Retake' | 'Anti-Eco'
+export type TipoTactica = 'Default' | 'Execute' | 'Pistol' | 'Retake' | 'Anti-Eco' | 'Micro-combo' | 'Reacción'
+export type EstadoTactica = 'Teoría' | 'En pruebas' | 'Activa' | 'Archivada'
+export type FalloScrim = 'Timing' | 'Spacing' | 'Comms' | 'Utilidad' | 'Mecánicas'
 export type TipoEvento = 'Scrim' | 'Premier' | 'Entrenamiento' | 'Ranked 5-stack' | 'Repaso de VODs'
 export type Asistencia = 'Voy' | 'En duda' | 'No puedo'
 export type TipoPartida = 'Scrim' | 'Ranked' | 'Torneo' | 'Amistoso'
@@ -68,6 +70,14 @@ export interface Composicion { id: string; mapa_id: string; nombre: string; huec
 export interface Tactica {
   id: string; mapa_id: string; lado: Lado; tipo: TipoTactica; titulo: string
   descripcion: string; claves: string; creado: string
+  /** Estado de madurez en el stratbook. Sin él se considera «Activa». */
+  estado?: EstadoTactica
+  /** Código corto de 1-2 sílabas para el IGL (ej. "Código Rojo"). */
+  codigo_igl?: string
+  /** Resumen rápido de 1 línea por rol para lectura en 30 s antes de partida. */
+  por_rol?: Partial<Record<Rol, string>>
+  /** Para tipo «Reacción»: SI pasa `condicion` -> ENTONCES hacemos `descripcion`. */
+  condicion?: string
 }
 export interface Dominada { id: string; tactica_id: string; perfil_id: string }
 export interface Disponibilidad { id: string; perfil_id: string; semana: string; huecos: string[] }
@@ -80,11 +90,28 @@ export interface Vod {
   id: string; titulo: string; url: string; archivo?: string | null; tamano?: number | null; mapa_id: string | null; jugadores: string[]
   tipo_error: Categoria | null; notas: string; perfil_id: string | null; creado: string
 }
+export interface AarScrim {
+  objetivo: string
+  realidad: string
+  cuello: string
+  mantener: string
+  cambiar: string
+}
 export interface Partida {
   id: string; fecha: string; rival: string; mapa_id: string | null; tipo: TipoPartida
   favor: number; contra: number; ot: boolean; notas: string; creado: string
   /** Identificador único de Riot/HenrikDev cuando se importa automáticamente (evita duplicados). */
   riot_match_id?: string | null
+  /** Etiquetas de causa raíz en rondas perdidas (Scrim/Torneo). */
+  fallos_scrim?: FalloScrim[]
+  /** Repaso estructurado post-scrim (After-Action Review). */
+  aar?: AarScrim | null
+}
+export interface ManualEquipo {
+  id: string
+  jerarquia_voz: string
+  protocolo_reset: string
+  actualizado: string
 }
 export interface Stat {
   id: string; partida_id: string; perfil_id: string; agente: string | null; k: number; d: number; a: number
@@ -177,6 +204,7 @@ export interface DB {
   sesiones_rutina: SesionRutina[]
   objetivos: Objetivo[]
   registros_objetivo: RegistroObjetivo[]
+  manual_equipo: ManualEquipo[]
 }
 export type Tabla = keyof DB
 export type Fila<T extends Tabla> = DB[T][number]
@@ -185,7 +213,7 @@ export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
   'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim',
-  'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
+  'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
 ]
 
 export type ModoImportacion = 'all' | 'competitive' | 'custom' | 'premier'

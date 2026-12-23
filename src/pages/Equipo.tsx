@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
 import { FormPerfil } from '../components/FormPerfil'
+import { ManualEquipo } from '../components/ManualEquipo'
 import { TarjetaJugador } from '../components/TarjetaJugador'
-import { Cabecera, Campo, Elegir, Formulario, Modal } from '../components/ui'
+import { Cabecera, Campo, Elegir, Formulario, Modal, Pestanas } from '../components/ui'
 import { ROLES } from '../data/juego'
 import { useStore } from '../lib/store'
 import { normaliza, uid } from '../lib/util'
@@ -32,6 +33,7 @@ function NuevoAgente({ cerrar }: { cerrar: () => void }) {
 
 export default function Equipo() {
   const { db } = useStore()
+  const [vista, setVista] = useState<'plantilla' | 'manual'>('plantilla')
   const [form, setForm] = useState<Perfil | 'nuevo' | null>(null)
   const [agente, setAgente] = useState(false)
   return (
@@ -40,11 +42,26 @@ export default function Equipo() {
         <button className="btn-gris" onClick={() => setAgente(true)}>Añadir agente nuevo</button>
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><UserPlus size={17} />Añadir jugador</button>
       </Cabecera>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (
-          <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
-        ))}
-      </ul>
+      <div className="mb-6">
+        <Pestanas
+          nombre="Sección de equipo"
+          valor={vista}
+          cambiar={setVista}
+          opciones={[
+            { v: 'plantilla', t: 'Plantilla' },
+            { v: 'manual', t: 'Manual del equipo' },
+          ]}
+        />
+      </div>
+      {vista === 'manual' ? (
+        <ManualEquipo />
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (
+            <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
+          ))}
+        </ul>
+      )}
       {form && (
         <Modal titulo={form === 'nuevo' ? 'Añadir jugador' : `Editar a ${form.nombre}`} cerrar={() => setForm(null)}>
           <FormPerfil perfil={form === 'nuevo' ? undefined : form} cerrar={() => setForm(null)} />

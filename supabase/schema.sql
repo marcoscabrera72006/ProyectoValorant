@@ -198,12 +198,20 @@ create table if not exists public.tacticas (
   id          uuid primary key default gen_random_uuid(),
   mapa_id     uuid not null references public.mapas (id) on delete cascade,
   lado        text not null check (lado in ('Ataque', 'Defensa')),
-  tipo        text not null check (tipo in ('Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco')),
+  tipo        text not null check (tipo in ('Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco', 'Micro-combo', 'Reacción')),
   titulo      text not null,
   descripcion text not null default '',
   claves      text not null default '',
   creado      timestamptz not null default now()
 );
+alter table public.tacticas drop constraint if exists tacticas_tipo_check;
+alter table public.tacticas add constraint tacticas_tipo_check
+  check (tipo in ('Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco', 'Micro-combo', 'Reacción'));
+alter table public.tacticas add column if not exists estado text not null default 'Activa'
+  check (estado in ('Teoría', 'En pruebas', 'Activa', 'Archivada'));
+alter table public.tacticas add column if not exists codigo_igl text not null default '';
+alter table public.tacticas add column if not exists por_rol jsonb not null default '{}';
+alter table public.tacticas add column if not exists condicion text not null default '';
 
 create table if not exists public.dominadas (
   id         uuid primary key default gen_random_uuid(),
@@ -257,6 +265,9 @@ create table if not exists public.partidas (
 alter table public.partidas add column if not exists riot_match_id text;
 create unique index if not exists partidas_riot_match_unico
   on public.partidas (riot_match_id) where riot_match_id is not null;
+-- Análisis post-scrim (AAR) y etiquetas de causa raíz en rondas perdidas.
+alter table public.partidas add column if not exists fallos_scrim text[] not null default '{}';
+alter table public.partidas add column if not exists aar jsonb;
 
 create table if not exists public.partida_stats (
   id         uuid primary key default gen_random_uuid(),
@@ -384,6 +395,14 @@ create table if not exists public.registros_objetivo (
   creado      timestamptz not null default now()
 );
 create index if not exists registros_objetivo_obj on public.registros_objetivo (objetivo_id, fecha desc, creado desc);
+-- Manual fijo del equipo: jerarquía de voz en partida y protocolo de timeout/reset mental.
+create table if not exists public.manual_equipo (
+  id              text primary key default 'principal',
+  jerarquia_voz   text not null default '',
+  protocolo_reset text not null default '',
+  actualizado     timestamptz not null default now()
+);
+
 -- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
 -- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
 create table if not exists public.cambios (
@@ -581,7 +600,7 @@ declare
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
     'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas','semanas_aim','premios_aim',
-    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo'];
+    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','manual_equipo'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;

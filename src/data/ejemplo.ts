@@ -12,7 +12,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
     partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], aim_semana: [], semanas_aim: [], premios_aim: [],
-    rutinas_hechas: [], rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [],
+    rutinas_hechas: [], rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [], manual_equipo: [],
   }
   if (!conEjemplos) return db
 
@@ -272,5 +272,15 @@ export function ejemplo(conEjemplos: boolean): DB {
   })
   reg(obj3, cal, 2, 'Scrim', 0.59, '13 muertes en 22 rondas')
   reg(obj3, cal, 1, 'Ranked', 0.62, 'Muy disciplinado en post-plant')
+
+  // Manual del equipo de ejemplo (comms y protocolo de reset).
+  db.manual_equipo.push({
+    id: 'principal',
+    jerarquia_voz:
+      '• Pre-ronda (0–10 s): solo habla el IGL para cantar el plan base.\n• Mid-round: el iniciador/centinela canta info corta (número + zona + utilidad rival) y el IGL decide rotación.\n• Clutch (1vX): silencio absoluto tras dar la última posición y vida.',
+    protocolo_reset:
+      '1. Al perder 3 rondas seguidas, se pide Timeout sin esperar.\n2. 15 s de silencio para soltar la ronda anterior (prohibido señalar fallos pasados).\n3. El IGL canta 1 jugada sencilla de confort para la siguiente ronda (ej. Default limpio o Execute conocido).',
+    actualizado: hace(5),
+  })
   return db
 }

@@ -180,6 +180,60 @@ export function obtenerCatalogoValorant(): Promise<CatalogoValorant> {
   return peticionEnCurso
 }
 
+export interface TarjetaValorant {
+  uuid: string
+  nombre: string
+  wide: string
+  large: string
+  small: string
+}
+
+/** URL determinista de una Player Card oficial de Valorant a partir de su UUID. */
+export function urlTarjetaValorant(uuid: string, formato: 'wide' | 'large' | 'small' = 'wide'): string {
+  return `https://media.valorant-api.com/playercards/${uuid}/${formato}art.png`
+}
+
+interface TarjetaApi {
+  uuid?: string
+  displayName?: string
+  wideArt?: string | null
+  largeArt?: string | null
+  smallArt?: string | null
+  isHiddenIfNotOwned?: boolean
+}
+
+let cacheTarjetas: TarjetaValorant[] | null = null
+let peticionTarjetas: Promise<TarjetaValorant[]> | null = null
+
+/** Descarga el catálogo oficial de Player Cards solo cuando se abre el selector. */
+export function obtenerTarjetasValorant(): Promise<TarjetaValorant[]> {
+  if (cacheTarjetas) return Promise.resolve(cacheTarjetas)
+  if (!peticionTarjetas) {
+    peticionTarjetas = fetch('https://valorant-api.com/v1/playercards?language=es-ES')
+      .then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<TarjetaApi>>) : null))
+      .then((res) => {
+        const lista: TarjetaValorant[] = []
+        for (const c of res?.data ?? []) {
+          if (!c.uuid || !c.displayName || !c.wideArt || !c.largeArt) continue
+          lista.push({
+            uuid: c.uuid,
+            nombre: c.displayName,
+            wide: c.wideArt,
+            large: c.largeArt,
+            small: c.smallArt ?? c.wideArt,
+          })
+        }
+        cacheTarjetas = lista
+        return lista
+      })
+      .catch(() => [])
+      .finally(() => {
+        peticionTarjetas = null
+      })
+  }
+  return peticionTarjetas
+}
+
 export function useValorantMedia(): CatalogoValorant {
   const [catalogo, setCatalogo] = useState<CatalogoValorant>(() => memoria ?? leerCache() ?? VACIO)
 

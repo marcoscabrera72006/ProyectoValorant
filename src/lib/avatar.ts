@@ -1,9 +1,16 @@
 /** Prefijo cuando el jugador elige el retrato de un agente como avatar. */
 export const PREFIJO_AGENTE = 'agente:'
+/** Prefijo cuando el jugador elige una Player Card oficial de Valorant (en formato cuadrado pequeño). */
+export const PREFIJO_TARJETA = 'tarjeta:'
 
 export function agenteDeAvatar(avatar?: string | null): string | null {
   if (!avatar || !avatar.startsWith(PREFIJO_AGENTE)) return null
   return avatar.slice(PREFIJO_AGENTE.length) || null
+}
+
+export function tarjetaDeAvatar(avatar?: string | null): string | null {
+  if (!avatar || !avatar.startsWith(PREFIJO_TARJETA)) return null
+  return avatar.slice(PREFIJO_TARJETA.length) || null
 }
 
 /**

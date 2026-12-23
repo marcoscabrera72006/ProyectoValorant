@@ -109,6 +109,8 @@ alter table public.perfiles add constraint perfiles_avatar_len check (avatar is 
 alter table public.perfiles add column if not exists marco text;
 alter table public.perfiles add column if not exists titulo text;
 alter table public.perfiles add column if not exists insignia text;
+-- Baño de luz sutil del color del rango competitivo en la tarjeta de Equipo y la vitrina.
+alter table public.perfiles add column if not exists brillo_rango boolean not null default false;
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),

@@ -83,6 +83,8 @@ export interface Vod {
 export interface Partida {
   id: string; fecha: string; rival: string; mapa_id: string | null; tipo: TipoPartida
   favor: number; contra: number; ot: boolean; notas: string; creado: string
+  /** Identificador único de Riot/HenrikDev cuando se importa automáticamente (evita duplicados). */
+  riot_match_id?: string | null
 }
 export interface Stat {
   id: string; partida_id: string; perfil_id: string; agente: string | null; k: number; d: number; a: number
@@ -186,6 +188,35 @@ export const TABLAS: Tabla[] = [
   'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
 ]
 
+export type ModoImportacion = 'all' | 'competitive' | 'custom' | 'premier'
+
+export interface JugadorImportable {
+  riot_id: string
+  agente: string
+  mismo_equipo: boolean
+  k: number
+  d: number
+  a: number
+  hs_pct: number | null
+  adr: number | null
+  acs: number | null
+  fk: number
+  dpr: number
+  apr: number
+}
+
+export interface PartidaImportable {
+  riot_match_id: string
+  fecha: string
+  mapa: string
+  tipo: TipoPartida
+  favor: number
+  contra: number
+  ot: boolean
+  rondas: number
+  jugadores: JugadorImportable[]
+}
+
 export interface Resultado { ok: boolean; mensaje?: string }
 export interface EstadoPin { tiene_pin: boolean; abierto: boolean }
 
@@ -215,6 +246,8 @@ export interface Backend {
   cerrarSemanasAim(): Promise<number>
   /** Pide el rango actual a una API externa. `null` si no hay ninguna conectada (ver docs/API_RANGOS.md). */
   refrescarRango: ((riotId: string) => Promise<RangoCompetitivo>) | null
+  /** Pide las últimas partidas de un Riot ID para importarlas sin duplicar (ver docs/HENRIKDEV_SETUP.md). */
+  importarPartidas: ((riotId: string, modo?: ModoImportacion) => Promise<PartidaImportable[]>) | null
   /** Avisa cuando otra persona cambia una tabla. `null` = refrescar todo. */
   suscribir(alCambiar: (tabla: Tabla | null) => void): () => void
 }

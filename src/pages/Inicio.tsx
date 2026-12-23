@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
+import { EscudoAnimado } from '../components/EscudoAnimado'
 import { RSVPBotones } from '../components/RSVP'
-import { Logo } from '../components/Logo'
-import { MapaCadiz } from '../components/MapaCadiz'
 import { Marcador } from '../components/Marcador'
 import { FondoMapa } from '../components/MediaValorant'
 import { Vacio } from '../components/ui'
@@ -20,28 +19,28 @@ export default function Inicio() {
 
   return (
     <div className="grid gap-10">
-      <section className="relative">
-        <MapaCadiz className="pointer-events-none mx-auto w-full max-w-md lg:absolute lg:-top-6 lg:right-0 lg:w-[58%] lg:max-w-none" />
-        <div className="relative grid gap-6 lg:min-h-[25rem] lg:content-between">
-          <div className="-mt-6 flex items-end gap-4 lg:mt-0">
-            <h1 className="text-[clamp(3.75rem,10vw,8rem)] leading-[.78] [text-shadow:0_0_24px_var(--color-fondo)]">Er Melo<br />de Cadiz</h1>
-            <span className="mb-2 hidden sm:block"><Logo alto={56} /></span>
+      <section className="grid items-center gap-8 border-b border-linea/70 pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-14">
+        <div className="grid gap-6">
+          <div className="grid gap-2">
+            <span className="h-1 w-12 bg-rojo" aria-hidden />
+            <h1 className="text-[clamp(3.5rem,8vw,6.5rem)] leading-[.82]">Er Melo de Cadiz</h1>
           </div>
           {prox ? (
-            <div className="grid max-w-xl gap-4 border-l-4 border-rojo bg-carta p-5">
+            <div className="grid gap-4 border-l-4 border-rojo bg-carta p-5">
               <div>
-                <p className="text-gris">{fechaLarga(prox.fecha)} a las {prox.hora}{nombreMapa(prox.mapa_id) && `, en ${nombreMapa(prox.mapa_id)}`}</p>
+                <p className="text-sm text-gris">{fechaLarga(prox.fecha)} a las {prox.hora}{nombreMapa(prox.mapa_id) && `, en ${nombreMapa(prox.mapa_id)}`}</p>
                 <h2 className="mt-1 text-4xl"><Link to="/calendario" className="hover:underline">{prox.titulo}</Link></h2>
-                {prox.foco && <p className="mt-1">{prox.foco}</p>}
+                {prox.foco && <p className="mt-1 text-hueso/90">{prox.foco}</p>}
               </div>
               <RSVPBotones evento={prox} />
             </div>
           ) : (
-            <div className="max-w-xl bg-carta">
+            <div className="bg-carta">
               <Vacio accion={<Link to="/calendario" className="btn-rojo">Ir al calendario</Link>}>No hay nada en la agenda. Mirad cuándo coincidís cinco y montad un scrim.</Vacio>
             </div>
           )}
         </div>
+        <EscudoAnimado className="pointer-events-none mx-auto w-44 sm:w-52 lg:mx-0 lg:w-72" />
       </section>
 
       <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">

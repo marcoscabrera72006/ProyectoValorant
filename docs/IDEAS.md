@@ -9,9 +9,7 @@ Lista viva de ideas pendientes para próximas sesiones de equipo (compartida ent
 - **Qué falta:**
   - Valorar una **GitHub Action semanal** (ej. todos los lunes) que ejecute `npm run compos:vlr` y abra un PR automático si cambia el meta del parche.
 
-## 2. Volcar partidas automáticamente desde Tracker / API
-- **Objetivo:** evitar meter a mano las partidas y los K/D/A en la pestaña **Partidas** (y de paso alimentar automáticamente las casillas numéricas de **Objetivos** como `% HS`, `ADR`, `ACS`, `KAST`, `Asist/ronda`).
-- **Enfoque técnico:**
-  - Igual que `docs/API_RANGOS.md`, usar una **Supabase Edge Function** (para no exponer claves de API en el repo público) que consulte las últimas partidas por `riot_id` (vía HenrikDev Valorant API o proveedor compatible; Tracker.gg suele bloquear scraping directo por Cloudflare).
-  - Cruzar los `riot_id` de `perfiles` para detectar automáticamente partidas donde hayan jugado 2+ miembros del equipo (o importar individuales para Objetivos) sin duplicar partidas ya guardadas (guardando el `match_id` de Riot).
-  - En la UI de **Partidas**, añadir un botón **"Importar últimas partidas"** con vista previa antes de confirmar el volcado.
+## 2. Volcar partidas automáticamente desde HenrikDev (Valorant)
+- **Estado actual:** implementado en `supabase/functions/henrikdev-valorant/index.ts`, `src/lib/importarPartidas.ts` y `src/components/ImportarPartidas.tsx` (funciona en modo local con partidas demo y en producción en cuanto se despliegue la Edge Function con la clave gratuita de HenrikDev; ver `docs/HENRIKDEV_SETUP.md`).
+- **Qué falta:**
+  - Que el administrador de Supabase saque la clave gratuita de HenrikDev, despliegue la función `henrikdev-valorant` y añada `VITE_FUNCION_RANGO=henrikdev-valorant` en Vercel.

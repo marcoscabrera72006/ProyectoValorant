@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Backend, DB, EstadoPin, RangoCompetitivo, Resultado, Tabla } from '../types'
+import type { Backend, DB, EstadoPin, ModoImportacion, PartidaImportable, RangoCompetitivo, Resultado, Tabla } from '../types'
 import { backendLocal } from './local'
 
 /**
@@ -9,8 +9,9 @@ import { backendLocal } from './local'
  */
 const URL_SUPABASE = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
 const CLAVE_PUBLICA = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
-/** Edge Function que consulta el rango. La clave de la API vive en ella, nunca aquí: esto lo ve cualquiera. */
+/** Edge Function que consulta el rango y/o partidas en HenrikDev. La clave vive solo en Supabase. */
 const FUNCION_RANGO = (import.meta.env.VITE_FUNCION_RANGO ?? '').trim()
+const FUNCION_PARTIDAS = (import.meta.env.VITE_FUNCION_PARTIDAS ?? FUNCION_RANGO).trim()
 
 /** Aviso si el .env está a medias, para no caer en modo local sin que nadie se entere. */
 export const errorConfig: string | null =
@@ -156,9 +157,19 @@ function crearBackend(sb: SupabaseClient): Backend {
     },
 
     refrescarRango: FUNCION_RANGO ? async (riotId) => {
-      const { data, error } = await sb.functions.invoke<RangoCompetitivo>(FUNCION_RANGO, { body: { riot_id: riotId } })
+      const { data, error } = await sb.functions.invoke<RangoCompetitivo>(FUNCION_RANGO, { body: { accion: 'rango', riot_id: riotId } })
       if (error || !data) throw new Error('No se ha podido consultar el rango. Prueba más tarde o ponlo a mano.')
       return data
+    } : null,
+
+    importarPartidas: FUNCION_PARTIDAS ? async (riotId, modo: ModoImportacion = 'all') => {
+      const { data, error } = await sb.functions.invoke<{ partidas: PartidaImportable[]; error?: string }>(FUNCION_PARTIDAS, {
+        body: { accion: 'partidas', riot_id: riotId, modo, limite: 6 },
+      })
+      if (error || !data?.partidas) {
+        throw new Error(data?.error || 'No se han podido traer las partidas de Valorant. Revisa el Riot ID o prueba en un minuto.')
+      }
+      return data.partidas
     } : null,
 
     suscribir(alCambiar) {

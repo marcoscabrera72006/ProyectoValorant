@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { ChevronDown, Pencil, Plus } from 'lucide-react'
+import { ChevronDown, Download, Pencil, Plus } from 'lucide-react'
+import { ModalImportarPartidas } from '../components/ImportarPartidas'
 import { Marcador } from '../components/Marcador'
 import { FotoAgente } from '../components/MediaValorant'
 import { Borrar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas } from '../lib/calculos'
 import { useStore } from '../lib/store'
+import { backend } from '../lib/supabase'
 import { fechaCorta, hoy, num, uid } from '../lib/util'
 import type { Partida, Stat, TipoPartida } from '../types'
 
@@ -124,12 +126,20 @@ export default function Partidas() {
   const { db, borrar } = useStore()
   const [tipo, setTipo] = useState<TipoPartida | 'Todas'>('Todas')
   const [form, setForm] = useState<Partida | 'nueva' | null>(null)
+  const [importando, setImportando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   const lista = db.partidas.filter((p) => tipo === 'Todas' || p.tipo === tipo).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
   return (
     <>
       <Cabecera titulo="Partidas y scrims" texto="Registra el resultado y las estadísticas salen solas.">
-        <button className="btn-rojo" onClick={() => setForm('nueva')}><Plus size={17} />Registrar partida</button>
+        <div className="flex flex-wrap gap-2">
+          {backend.importarPartidas && (
+            <button className="btn-gris" onClick={() => setImportando(true)}>
+              <Download size={16} />Importar de Valorant
+            </button>
+          )}
+          <button className="btn-rojo" onClick={() => setForm('nueva')}><Plus size={17} />Registrar partida</button>
+        </div>
       </Cabecera>
       <div className="mb-6"><Pestanas nombre="Tipo de partida" valor={tipo} cambiar={setTipo} opciones={['Todas', ...TIPOS_PARTIDA] as const} /></div>
       {lista.length ? <Panel partidas={lista} /> : <Vacio>{tipo === 'Todas' ? 'Aún no hay partidas. Registra la primera y empezamos a sacar números.' : `No hay partidas de tipo ${tipo}.`}</Vacio>}
@@ -165,6 +175,7 @@ export default function Partidas() {
         })}
       </ul>
       {form && <FormPartida partida={form === 'nueva' ? undefined : form} cerrar={() => setForm(null)} />}
+      {importando && <ModalImportarPartidas cerrar={() => setImportando(false)} />}
     </>
   )
 }

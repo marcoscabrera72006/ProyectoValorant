@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { Liga, Rango, RangoCompetitivo } from '../types'
 import { divisionDe, ligaDe } from '../lib/rangos'
+import { claveValorant, useValorantMedia } from '../lib/valorantApi'
 
 const TONO: Record<Liga, string> = {
   Hierro: 'bg-rango-hierro/12 text-rango-hierro',
@@ -28,9 +30,25 @@ function Emblema({ rango }: { rango: Rango }) {
 }
 
 export function InsigniaRango({ rango, rr }: Pick<RangoCompetitivo, 'rango' | 'rr'>) {
+  const { rangos } = useValorantMedia()
+  const [falloImg, setFalloImg] = useState(false)
+  const icono = rango ? rangos[claveValorant(rango)] : undefined
+
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[13px] font-semibold ${rango ? TONO[ligaDe(rango)] : 'bg-alza text-gris'}`}>
-      {rango && <Emblema rango={rango} />}
+      {rango && (
+        icono && !falloImg ? (
+          <img
+            src={icono}
+            alt=""
+            loading="lazy"
+            onError={() => setFalloImg(true)}
+            className="size-5 shrink-0 object-contain"
+          />
+        ) : (
+          <Emblema rango={rango} />
+        )
+      )}
       <span className="sr-only">Rango: </span>
       {rango ?? 'Sin clasificar'}
       {rango && rr != null && <span className="font-normal text-hueso">{rr} RR</span>}

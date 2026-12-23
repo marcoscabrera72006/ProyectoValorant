@@ -14,11 +14,21 @@ export function Logo({ alto = 36 }: { alto?: number }) {
   )
 }
 
-export function Marca({ alto }: { alto?: number }) {
+export function Marca({ alto = 54, compacto = false }: { alto?: number; compacto?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-3">
       <Logo alto={alto} />
-      <span className="pt-1 font-titulo text-2xl leading-none font-semibold whitespace-nowrap">ER MELO DE CADIZ</span>
+      {compacto ? (
+        <span className="pt-1 font-titulo text-2xl leading-none font-semibold whitespace-nowrap">
+          ER MELO DE CADIZ
+        </span>
+      ) : (
+        <span className="pt-0.5 font-titulo text-[1.75rem] leading-[0.88] font-semibold">
+          ER MELO
+          <br />
+          DE CADIZ
+        </span>
+      )}
     </span>
   )
 }

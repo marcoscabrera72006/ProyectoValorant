@@ -3,9 +3,27 @@ import { Plus, Trash2 } from 'lucide-react'
 import { CATEGORIAS } from '../data/juego'
 import { RUTINAS_BASE } from '../data/rutinasEntreno'
 import { useStore } from '../lib/store'
-import { uid } from '../lib/util'
+import { normaliza, uid } from '../lib/util'
 import type { Categoria, DireccionMetrica, EjercicioRutina, RutinaEquipo } from '../types'
 import { Campo, Elegir, Formulario, Modal } from './ui'
+
+interface FilaEjercicio {
+  id: string
+  nombre: string
+  unidad: string
+  direccion: DireccionMetrica
+  objetivo: string
+  origen_id: string | null
+}
+
+const aFila = (e: EjercicioRutina): FilaEjercicio => ({
+  id: e.id,
+  nombre: e.nombre,
+  unidad: e.unidad,
+  direccion: e.direccion,
+  objetivo: e.objetivo != null ? String(e.objetivo) : '',
+  origen_id: e.origen_id ?? null,
+})
 
 export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; cerrar: () => void }) {
   const { yo, crear, editar, avisar } = useStore()
@@ -13,28 +31,31 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
   const [categoria, setCategoria] = useState<Categoria>(rutina?.categoria ?? 'Mecánica/Aim')
   const [pasos, setPasos] = useState(rutina?.pasos ?? '')
   const [minutos, setMinutos] = useState(rutina?.minutos ? String(rutina.minutos) : '20')
-  const [ejercicios, setEjercicios] = useState<EjercicioRutina[]>(() => {
-    if (rutina?.ejercicios && rutina.ejercicios.length > 0) return rutina.ejercicios
+  const [ejercicios, setEjercicios] = useState<FilaEjercicio[]>(() => {
+    if (rutina?.ejercicios && rutina.ejercicios.length > 0) return rutina.ejercicios.map(aFila)
     if (rutina?.tiene_marca) {
-      return [{ id: uid(), nombre: rutina.nombre, unidad: rutina.unidad, direccion: rutina.direccion }]
+      return [{ id: uid(), nombre: rutina.nombre, unidad: rutina.unidad, direccion: rutina.direccion, objetivo: '', origen_id: null }]
     }
     return [
-      { id: uid(), nombre: '30 bots en Difícil', unidad: 'bots', direccion: 'mayor' },
-      { id: uid(), nombre: 'Deathmatch', unidad: 'bajas', direccion: 'mayor' },
+      { id: uid(), nombre: '30 bots en Difícil', unidad: 'bots', direccion: 'mayor', objetivo: '18', origen_id: 'base-bots-dificil' },
+      { id: uid(), nombre: 'Deathmatch', unidad: 'bajas', direccion: 'mayor', objetivo: '32', origen_id: 'base-deathmatch' },
     ]
   })
 
-  const actualizarEj = (id: string, cambios: Partial<EjercicioRutina>) => {
+  const actualizarEj = (id: string, cambios: Partial<FilaEjercicio>) => {
     setEjercicios((prev) => prev.map((e) => (e.id === id ? { ...e, ...cambios } : e)))
   }
 
+  /** Permite añadir el mismo ejercicio todas las veces que quieras (ej. 2 o 3 series). */
   const anadirPreset = (p: (typeof RUTINAS_BASE)[number]) => {
-    if (ejercicios.some((e) => e.nombre.toLowerCase() === p.nombre.toLowerCase())) return
-    setEjercicios((prev) => [...prev, { id: uid(), nombre: p.nombre, unidad: p.unidad, direccion: p.direccion }])
+    setEjercicios((prev) => [
+      ...prev,
+      { id: uid(), nombre: p.nombre, unidad: p.unidad, direccion: p.direccion, objetivo: '', origen_id: p.id },
+    ])
   }
 
   const anadirVacio = () => {
-    setEjercicios((prev) => [...prev, { id: uid(), nombre: '', unidad: 'pts', direccion: 'mayor' }])
+    setEjercicios((prev) => [...prev, { id: uid(), nombre: '', unidad: 'bots', direccion: 'mayor', objetivo: '', origen_id: null }])
   }
 
   const quitarEj = (id: string) => {
@@ -55,9 +76,25 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
             return false
           }
 
-          const limpios = ejercicios
-            .map((e) => ({ ...e, nombre: e.nombre.trim(), unidad: e.unidad.trim() }))
-            .filter((e) => e.nombre.length > 0)
+          const limpios: EjercicioRutina[] = []
+          for (const e of ejercicios) {
+            const nom = e.nombre.trim()
+            if (!nom) continue
+            const obj = e.objetivo.trim() ? Number(e.objetivo) : null
+            if (obj !== null && !Number.isFinite(obj)) {
+              avisar(`La referencia de «${nom}» tiene que ser un número válido.`, true)
+              return false
+            }
+            const baseMatch = RUTINAS_BASE.find((b) => normaliza(b.nombre) === normaliza(nom))
+            limpios.push({
+              id: e.id,
+              nombre: nom,
+              unidad: e.unidad.trim(),
+              direccion: e.direccion,
+              objetivo: obj,
+              origen_id: e.origen_id ?? baseMatch?.id ?? null,
+            })
+          }
 
           const datos = {
             nombre: n,
@@ -98,37 +135,33 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
             <Elegir valor={categoria} opciones={CATEGORIAS} cambiar={setCategoria} />
           </Campo>
           <Campo nombre="Descripción breve (opcional)">
-            <input className="campo" value={pasos} onChange={(e) => setPasos(e.target.value)} placeholder="Orden, descanso o enfoque de la sesión…" />
+            <input className="campo" value={pasos} onChange={(e) => setPasos(e.target.value)} placeholder="Orden, descanso o enfoque…" />
           </Campo>
         </div>
 
-        {/* Bloque de ejercicios medibles */}
+        {/* Bloque de ejercicios medibles (repetibles y sincronizados) */}
         <div className="grid gap-3 border border-linea bg-fondo/60 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-medium">Ejercicios y puntuaciones ({ejercicios.length})</p>
-              <p className="text-xs text-gris">Cada ejercicio se compara con tu media y la del equipo.</p>
+              <p className="text-sm font-medium">Ejercicios ({ejercicios.length})</p>
+              <p className="text-xs text-gris">Puedes añadir el mismo varias veces (series). Se sincronizan solos con su tarjeta individual.</p>
             </div>
             <button type="button" className="btn-gris" onClick={anadirVacio}>
               <Plus size={15} />Ejercicio libre
             </button>
           </div>
 
-          {/* Atajos 1 clic desde el catálogo */}
           <div className="flex flex-wrap gap-1.5">
             {RUTINAS_BASE.map((p) => {
-              const yaEsta = ejercicios.some((e) => e.nombre.toLowerCase() === p.nombre.toLowerCase())
+              const veces = ejercicios.filter((e) => e.origen_id === p.id || normaliza(e.nombre) === normaliza(p.nombre)).length
               return (
                 <button
                   key={p.id}
                   type="button"
-                  disabled={yaEsta}
                   onClick={() => anadirPreset(p)}
-                  className={`px-2.5 py-1 text-xs transition-colors ${
-                    yaEsta ? 'bg-alza/40 text-gris/50' : 'bg-alza text-hueso hover:bg-linea'
-                  }`}
+                  className="bg-alza px-2.5 py-1 text-xs text-hueso transition-colors hover:bg-linea"
                 >
-                  + {p.nombre}
+                  + {p.nombre}{veces > 0 ? ` (×${veces})` : ''}
                 </button>
               )
             })}
@@ -136,15 +169,32 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
 
           {ejercicios.length > 0 && (
             <div className="grid gap-2">
+              <div className="hidden grid-cols-[1fr_5.5rem_5.5rem_8.5rem_2.5rem] gap-2 text-[11px] text-gris sm:grid">
+                <span>Ejercicio</span>
+                <span>Referencia</span>
+                <span>Unidad</span>
+                <span>Orden</span>
+                <span />
+              </div>
               {ejercicios.map((ej, idx) => (
-                <div key={ej.id} className="grid grid-cols-1 gap-2 border-t border-linea/70 pt-2 sm:grid-cols-[1fr_6rem_9.5rem_auto] sm:items-center">
+                <div key={ej.id} className="grid grid-cols-2 gap-2 border-t border-linea/70 pt-2 sm:grid-cols-[1fr_5.5rem_5.5rem_8.5rem_2.5rem] sm:items-center">
                   <input
-                    className="campo"
+                    className="campo col-span-2 sm:col-span-1"
                     required
                     value={ej.nombre}
-                    onChange={(e) => actualizarEj(ej.id, { nombre: e.target.value })}
-                    placeholder={`Ejercicio ${idx + 1} (ej. 30 bots Difícil)`}
+                    onChange={(e) => actualizarEj(ej.id, { nombre: e.target.value, origen_id: null })}
+                    placeholder={`Ejercicio ${idx + 1}`}
                     aria-label={`Nombre del ejercicio ${idx + 1}`}
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    className="campo"
+                    value={ej.objetivo}
+                    onChange={(e) => actualizarEj(ej.id, { objetivo: e.target.value })}
+                    placeholder="Ej. 20"
+                    title="Cuántos bots / segundos están bien más o menos"
+                    aria-label={`Referencia del ejercicio ${idx + 1}`}
                   />
                   <input
                     className="campo"
@@ -159,8 +209,8 @@ export function FormRutinaEquipo({ rutina, cerrar }: { rutina?: RutinaEquipo; ce
                     onChange={(e) => actualizarEj(ej.id, { direccion: e.target.value as DireccionMetrica })}
                     aria-label={`Orden del ejercicio ${idx + 1}`}
                   >
-                    <option value="mayor">Más alto mejor</option>
-                    <option value="menor">Menos tiempo mejor</option>
+                    <option value="mayor">Más alto</option>
+                    <option value="menor">Menos tiempo</option>
                   </select>
                   <button
                     type="button"

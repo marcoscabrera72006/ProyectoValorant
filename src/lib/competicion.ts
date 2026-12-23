@@ -1,6 +1,8 @@
-import type { DB, Duelo, MarcoPerfil, Perfil } from '../types'
+import { NIVELES } from '../data/niveles'
+import type { DB, MarcoPerfil, Perfil } from '../types'
 import { cumpleRegistro } from './objetivos'
-import { rankingConstanciaSemanal, resumenSemanalJugador } from './rutinasEntreno'
+import { progresoDe } from './progreso'
+import { rankingConstanciaSemanal } from './rutinasEntreno'
 import { lunesDe, sumaDias } from './util'
 
 export type TonoTitulo = 'oro' | 'rojo' | 'verde' | 'cian' | 'morado' | 'hueso'
@@ -9,19 +11,26 @@ export interface DefinicionTitulo {
   id: string
   texto: string
   tono: TonoTitulo
+  /** `true` = recompensa semanal temporal; `false`/undefined = permanente por Rango de Entreno. */
   semanal?: boolean
+  /** Índice mínimo en `NIVELES` (0..7) cuando es permanente. */
+  nivelMin?: number
   requisito: string
 }
 
 export interface DefinicionMarco {
   id: MarcoPerfil
   nombre: string
+  semanal?: boolean
+  nivelMin?: number
   requisito: string
 }
 
 export interface DefinicionChapa {
   id: string
   nombre: string
+  semanal?: boolean
+  nivelMin?: number
   requisito: string
 }
 
@@ -33,15 +42,9 @@ export interface CoronaSemanal {
   dato: string
 }
 
-export interface RetoCooperativo {
-  titulo: string
-  actual: number
-  meta: number
-  porcentaje: number
-  completado: boolean
-}
-
 export interface Desbloqueos {
+  nivelIndice: number
+  nivelNombre: string
   titulos: ReadonlySet<string>
   marcos: ReadonlySet<MarcoPerfil>
   chapas: ReadonlySet<string>
@@ -49,61 +52,61 @@ export interface Desbloqueos {
   coronas: CoronaSemanal['id'][]
 }
 
+const nombreNivel = (i: number) => NIVELES[i]?.nombre ?? ''
+
+/**
+ * Títulos estilo Rocket League:
+ * - Permanentes: se desbloquean automáticamente al subir de Rango de Entreno.
+ * - Semanales: recompensas temporales por liderar una corona esta semana.
+ */
 export const TITULOS_CATALOGO: readonly DefinicionTitulo[] = [
-  { id: 'campeon-semana', texto: 'CAMPEÓN DE LA SEMANA', tono: 'oro', semanal: true, requisito: 'Lidera cualquiera de las 4 coronas esta semana' },
-  { id: 'rey-aim', texto: 'REY DEL AIM', tono: 'rojo', semanal: true, requisito: 'Lidera el ranking semanal de Aim' },
-  { id: 'currela', texto: 'EL CURRELA', tono: 'verde', semanal: true, requisito: 'Más sesiones de rutina esta semana' },
-  { id: 'cirujano', texto: 'CIRUJANO', tono: 'cian', semanal: true, requisito: 'Mejor % de objetivos cumplidos esta semana' },
-  { id: 'mvp-semana', texto: 'MVP SEMANAL', tono: 'oro', semanal: true, requisito: 'Mejor K/D en partidas esta semana' },
-  { id: 'primer-paso', texto: 'EN CALENTAMIENTO', tono: 'hueso', requisito: 'Registra tu primera rutina u objetivo' },
-  { id: 'racha-5', texto: 'IMPARABLE · RACHA', tono: 'verde', requisito: 'Entrena 3 o más días seguidos' },
-  { id: 'subiendo-liston', texto: 'SUBIENDO EL LISTÓN', tono: 'rojo', requisito: 'Supera 2 o más objetivos' },
-  { id: 'maestro-tactico', texto: 'MAESTRO TÁCTICO', tono: 'cian', requisito: 'Domina 3 o más tácticas del equipo' },
-  { id: 'duelista-1v1', texto: 'REY DEL 1V1', tono: 'rojo', requisito: 'Gana al menos un duelo 1v1' },
-  { id: 'nocturno', texto: 'NOCTURNO', tono: 'morado', requisito: 'Registra una sesión pasada la medianoche' },
-  { id: 'veterano', texto: 'VETERANO ER MELO', tono: 'oro', requisito: 'Juega 5 o más partidas con el equipo' },
+  // Permanentes (por Rango de Entreno)
+  { id: 'primer-paso', texto: 'CAMARÓN EN MARCHA', tono: 'hueso', nivelMin: 1, requisito: `Rango: ${nombreNivel(1)}` },
+  { id: 'pescaito', texto: 'CRUJIENTE POR FUERA', tono: 'verde', nivelMin: 2, requisito: `Rango: ${nombreNivel(2)}` },
+  { id: 'liquindoi', texto: 'AL LIQUINDÓI', tono: 'cian', nivelMin: 3, requisito: `Rango: ${nombreNivel(3)}` },
+  { id: 'caleta', texto: 'FIJO EN LA CALETA', tono: 'cian', nivelMin: 4, requisito: `Rango: ${nombreNivel(4)}` },
+  { id: 'chirigotero', texto: 'CHIRIGOTERO DEL FALLA', tono: 'morado', nivelMin: 5, requisito: `Rango: ${nombreNivel(5)}` },
+  { id: 'levante', texto: 'LEVANTE FUERZA 8', tono: 'rojo', nivelMin: 6, requisito: `Rango: ${nombreNivel(6)}` },
+  { id: 'er-melo', texto: 'ER MELO EN PERSONA', tono: 'oro', nivelMin: 7, requisito: `Rango: ${nombreNivel(7)}` },
+
+  // Semanales (recompensas temporales separadas)
+  { id: 'campeon-semana', texto: 'CAMPEÓN DE LA SEMANA', tono: 'oro', semanal: true, requisito: 'Lidera cualquier corona semanal' },
+  { id: 'rey-aim', texto: 'REY DEL AIM', tono: 'rojo', semanal: true, requisito: 'Corona semanal: Rey del Aim' },
+  { id: 'currela', texto: 'EL CURRELA', tono: 'verde', semanal: true, requisito: 'Corona semanal: El Currela' },
+  { id: 'cirujano', texto: 'CIRUJANO', tono: 'cian', semanal: true, requisito: 'Corona semanal: Cirujano' },
+  { id: 'mvp-semana', texto: 'MVP SEMANAL', tono: 'oro', semanal: true, requisito: 'Corona semanal: MVP de Partidas' },
 ]
 
 export const MARCOS_CATALOGO: readonly DefinicionMarco[] = [
-  { id: 'ninguno', nombre: 'Sin marco', requisito: 'Disponible siempre' },
-  { id: 'verde', nombre: 'Pulso Esmeralda', requisito: 'Registra 3+ sesiones o racha de 3 días' },
-  { id: 'diamante', nombre: 'Táctico Cian', requisito: 'Domina 3+ tácticas del equipo' },
-  { id: 'rojo', nombre: 'Carmesí Valorant', requisito: 'Supera un objetivo o gana un duelo 1v1' },
-  { id: 'oro', nombre: 'Corona Dorada', requisito: 'Lidera una corona semanal activa' },
+  { id: 'ninguno', nombre: 'Sin marco', nivelMin: 0, requisito: 'Disponible desde el inicio' },
+  { id: 'verde', nombre: 'Pulso Esmeralda', nivelMin: 2, requisito: `Rango: ${nombreNivel(2)}` },
+  { id: 'diamante', nombre: 'Táctico Cian', nivelMin: 4, requisito: `Rango: ${nombreNivel(4)}` },
+  { id: 'rojo', nombre: 'Carmesí Valorant', nivelMin: 6, requisito: `Rango: ${nombreNivel(6)}` },
+  { id: 'oro', nombre: 'Corona Dorada', semanal: true, requisito: 'Recompensa semanal activa' },
 ]
 
 export const CHAPAS_CATALOGO: readonly DefinicionChapa[] = [
-  { id: 'corona', nombre: 'Corona Semanal', requisito: 'Lidera cualquier corona de la semana' },
-  { id: 'mira', nombre: 'Puntería Letal', requisito: 'Lidera el Aim o registra 10.000+ pts' },
-  { id: 'llama', nombre: 'Sin Frenar', requisito: 'Racha de 3+ días o 3+ sesiones' },
-  { id: 'diana', nombre: 'Cumplidor', requisito: 'Supera al menos 1 objetivo' },
-  { id: 'tactica', nombre: 'Cerebro IGL', requisito: 'Domina 3+ tácticas del equipo' },
-  { id: 'espadas', nombre: 'Duelista 1v1', requisito: 'Gana al menos 1 duelo 1v1' },
-  { id: 'estrella', nombre: 'MVP de Equipo', requisito: 'Juega 3+ partidas con K/D ≥ 1,00' },
-  { id: 'escudo', nombre: 'Escudero', requisito: 'Propón un objetivo a un compañero' },
+  { id: 'llama', nombre: 'Sin Frenar', nivelMin: 1, requisito: `Rango: ${nombreNivel(1)}` },
+  { id: 'mira', nombre: 'Puntería Letal', nivelMin: 2, requisito: `Rango: ${nombreNivel(2)}` },
+  { id: 'diana', nombre: 'Cumplidor', nivelMin: 3, requisito: `Rango: ${nombreNivel(3)}` },
+  { id: 'tactica', nombre: 'Cerebro IGL', nivelMin: 4, requisito: `Rango: ${nombreNivel(4)}` },
+  { id: 'escudo', nombre: 'Escudero', nivelMin: 5, requisito: `Rango: ${nombreNivel(5)}` },
+  { id: 'espadas', nombre: 'Duelista 1v1', nivelMin: 6, requisito: `Rango: ${nombreNivel(6)}` },
+  { id: 'estrella', nombre: 'Leyenda Er Melo', nivelMin: 7, requisito: `Rango: ${nombreNivel(7)}` },
+  { id: 'corona', nombre: 'Corona Semanal', semanal: true, requisito: 'Recompensa semanal activa' },
 ]
-
-export function ganadorDuelo(d: Duelo): 'retador' | 'rival' | 'empate' | null {
-  if (d.valor_retador === null || d.valor_rival === null) return null
-  if (d.valor_retador === d.valor_rival) return 'empate'
-  const ganaRetador = d.direccion === 'mayor' ? d.valor_retador > d.valor_rival : d.valor_retador < d.valor_rival
-  return ganaRetador ? 'retador' : 'rival'
-}
 
 /** Calcula las 4 coronas semanales de forma automática (de lunes a domingo). */
 export function campeonesDeSemana(db: DB, hoyIso: string): CoronaSemanal[] {
   const lunes = lunesDe(hoyIso)
   const perfilDe = (id: string) => db.perfiles.find((p) => p.id === id) ?? null
 
-  // 1. Rey del Aim (puntuaciones de esta semana; si no hay aún, líder general)
   const aimSemana = db.puntuaciones_aim.filter((a) => a.creado.slice(0, 10) >= lunes)
   const fuenteAim = aimSemana.length ? aimSemana : db.puntuaciones_aim
   const mejorAim = [...fuenteAim].sort((a, b) => b.puntos - a.puntos || b.precision - a.precision)[0]
 
-  // 2. El Currela (constancia en rutinas esta semana)
   const mejorConstancia = rankingConstanciaSemanal(db.sesiones_rutina, db.perfiles, hoyIso)[0]
 
-  // 3. Cirujano (objetivos cumplidos esta semana)
   const regsSemana = db.registros_objetivo.filter((r) => r.fecha >= lunes && r.fecha <= hoyIso)
   const porJugadorObj = new Map<string, { ok: number; total: number }>()
   for (const r of regsSemana) {
@@ -119,7 +122,6 @@ export function campeonesDeSemana(db: DB, hoyIso: string): CoronaSemanal[] {
     .map(([id, c]) => ({ id, ok: c.ok, total: c.total, pct: Math.round((c.ok / c.total) * 100) }))
     .sort((a, b) => b.pct - a.pct || b.ok - a.ok)[0]
 
-  // 4. MVP de Partidas (K/D de esta semana; si no hubo esta semana, últimos 14 días)
   const hace14 = sumaDias(hoyIso, -14)
   const partidasRec = db.partidas.filter((p) => p.fecha >= lunes)
   const partidasFuente = partidasRec.length ? partidasRec : db.partidas.filter((p) => p.fecha >= hace14)
@@ -169,78 +171,44 @@ export function campeonesDeSemana(db: DB, hoyIso: string): CoronaSemanal[] {
   ]
 }
 
-export function retoCooperativoSemanal(db: DB, hoyIso: string): RetoCooperativo {
-  const lunes = lunesDe(hoyIso)
-  const sesionesSemana = db.sesiones_rutina.filter((s) => s.fecha >= lunes && s.fecha <= hoyIso).length
-  const meta = Math.max(10, Math.min(25, db.perfiles.length * 3))
-  return {
-    titulo: `Meta conjunta de la semana: ${meta} sesiones entre todo el equipo`,
-    actual: sesionesSemana,
-    meta,
-    porcentaje: Math.min(100, Math.round((sesionesSemana / meta) * 100)),
-    completado: sesionesSemana >= meta,
-  }
-}
-
-/** Calcula qué títulos, marcos, chapas y fondo tiene desbloqueados un jugador. */
+/**
+ * Todo cosmético permanente se rige por el Rango de Entreno (`progresoDe`).
+ * Las recompensas semanales van por separado según las coronas activas de esta semana.
+ */
 export function desbloqueosDePerfil(db: DB, perfil: Perfil, hoyIso: string): Desbloqueos {
+  const prog = progresoDe(db, perfil.id)
   const coronasLista = campeonesDeSemana(db, hoyIso)
   const coronas = coronasLista.filter((c) => c.ganador?.id === perfil.id).map((c) => c.id)
 
-  const misSesiones = db.sesiones_rutina.filter((s) => s.perfil_id === perfil.id)
-  const resumen = resumenSemanalJugador(db.sesiones_rutina, perfil.id, hoyIso)
-  const misObjSuperados = db.objetivos.filter((o) => o.perfil_id === perfil.id && o.estado === 'Completado').length
-  const misObjTotales = db.objetivos.filter((o) => o.perfil_id === perfil.id).length
-  const propusoOtro = db.objetivos.some((o) => o.propuesto_por === perfil.id && o.perfil_id !== perfil.id)
-  const misTacticas = db.dominadas.filter((d) => d.perfil_id === perfil.id).length
-  const misStats = db.partida_stats.filter((s) => s.perfil_id === perfil.id)
-  const kTotal = misStats.reduce((a, s) => a + s.k, 0)
-  const dTotal = misStats.reduce((a, s) => a + s.d, 0)
-  const kdGlobal = dTotal ? kTotal / dTotal : kTotal
-  const mejorAim = db.puntuaciones_aim.filter((a) => a.perfil_id === perfil.id).reduce((m, a) => Math.max(m, a.puntos), 0)
-
-  const duelosGanados = db.duelos.filter((d) => {
-    if (d.estado !== 'Cerrado') return false
-    const g = ganadorDuelo(d)
-    return (g === 'retador' && d.retador_id === perfil.id) || (g === 'rival' && d.rival_id === perfil.id)
-  }).length
-
-  const tieneNocturno = misSesiones.some((s) => {
-    const h = new Date(s.creado).getHours()
-    return h >= 0 && h < 5
-  })
-
   const titulos = new Set<string>()
+  for (const t of TITULOS_CATALOGO) {
+    if (!t.semanal && t.nivelMin !== undefined && prog.indice >= t.nivelMin) titulos.add(t.id)
+  }
   if (coronas.length > 0) titulos.add('campeon-semana')
   if (coronas.includes('aim')) titulos.add('rey-aim')
   if (coronas.includes('constancia')) titulos.add('currela')
   if (coronas.includes('objetivos')) titulos.add('cirujano')
   if (coronas.includes('mvp')) titulos.add('mvp-semana')
-  if (misSesiones.length > 0 || misObjTotales > 0) titulos.add('primer-paso')
-  if (resumen.rachaDias >= 3) titulos.add('racha-5')
-  if (misObjSuperados >= 2) titulos.add('subiendo-liston')
-  if (misTacticas >= 3) titulos.add('maestro-tactico')
-  if (duelosGanados >= 1) titulos.add('duelista-1v1')
-  if (tieneNocturno) titulos.add('nocturno')
-  if (misStats.length >= 5) titulos.add('veterano')
 
   const marcos = new Set<MarcoPerfil>(['ninguno'])
-  if (misSesiones.length >= 3 || resumen.rachaDias >= 3) marcos.add('verde')
-  if (misTacticas >= 3) marcos.add('diamante')
-  if (misObjSuperados >= 1 || duelosGanados >= 1) marcos.add('rojo')
+  for (const m of MARCOS_CATALOGO) {
+    if (!m.semanal && m.nivelMin !== undefined && prog.indice >= m.nivelMin) marcos.add(m.id)
+  }
   if (coronas.length > 0) marcos.add('oro')
 
   const chapas = new Set<string>()
+  for (const c of CHAPAS_CATALOGO) {
+    if (!c.semanal && c.nivelMin !== undefined && prog.indice >= c.nivelMin) chapas.add(c.id)
+  }
   if (coronas.length > 0) chapas.add('corona')
-  if (coronas.includes('aim') || mejorAim >= 10000) chapas.add('mira')
-  if (resumen.rachaDias >= 3 || misSesiones.length >= 3) chapas.add('llama')
-  if (misObjSuperados >= 1) chapas.add('diana')
-  if (misTacticas >= 3) chapas.add('tactica')
-  if (duelosGanados >= 1) chapas.add('espadas')
-  if (misStats.length >= 3 && kdGlobal >= 1) chapas.add('estrella')
-  if (propusoOtro) chapas.add('escudo')
 
-  const fondoDesbloqueado = misSesiones.length >= 1 || misObjTotales >= 1 || misStats.length >= 1
-
-  return { titulos, marcos, chapas, fondoDesbloqueado, coronas }
+  return {
+    nivelIndice: prog.indice,
+    nivelNombre: prog.nivel.nombre,
+    titulos,
+    marcos,
+    chapas,
+    fondoDesbloqueado: prog.indice >= 1,
+    coronas,
+  }
 }

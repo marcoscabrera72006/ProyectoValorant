@@ -350,21 +350,6 @@ create table if not exists public.registros_objetivo (
 );
 create index if not exists registros_objetivo_obj on public.registros_objetivo (objetivo_id, fecha desc, creado desc);
 
--- Duelos 1v1 entre compañeros («Te pico»).
-create table if not exists public.duelos (
-  id            uuid primary key default gen_random_uuid(),
-  retador_id    uuid not null references public.perfiles (id) on delete cascade,
-  rival_id      uuid not null references public.perfiles (id) on delete cascade,
-  titulo        text not null check (length(trim(titulo)) between 1 and 90),
-  unidad        text not null default '',
-  direccion     text not null default 'mayor' check (direccion in ('mayor', 'menor')),
-  valor_retador numeric,
-  valor_rival   numeric,
-  fecha_limite  date not null,
-  estado        text not null default 'Activo' check (estado in ('Activo', 'Cerrado')),
-  creado        timestamptz not null default now()
-);
-
 -- Un contador por tabla. La web escucha solo esta tabla en tiempo real y, cuando
 -- un contador sube, vuelve a pedir esa tabla (siempre con los permisos de cada uno).
 create table if not exists public.cambios (
@@ -550,7 +535,7 @@ declare
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
     'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas',
-    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','duelos'];
+    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;

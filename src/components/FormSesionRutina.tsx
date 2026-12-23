@@ -156,25 +156,33 @@ export function FormSesionRutina({
         {esMulti ? (
           <div className="grid gap-2.5 border border-linea bg-fondo/60 p-3">
             <span className="text-sm font-medium">Puntuaciones de cada ejercicio</span>
-            {ejercicios.map((ej) => (
-              <div key={ej.id} className="grid grid-cols-[1fr_7.5rem] items-center gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{ej.nombre}</p>
-                  <p className="text-xs text-gris">
-                    {ej.unidad || 'valor'} · {ej.direccion === 'mayor' ? 'más alto mejor' : 'menos tiempo mejor'}
-                  </p>
+            {ejercicios.map((ej, idx) => {
+              const repetido = ejercicios.filter((x) => x.nombre === ej.nombre).length > 1
+              const serie = repetido ? ejercicios.slice(0, idx + 1).filter((x) => x.nombre === ej.nombre).length : 0
+              return (
+                <div key={ej.id} className="grid grid-cols-[1fr_7.5rem] items-center gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {ej.nombre}{serie > 0 ? ` (#${serie})` : ''}
+                    </p>
+                    <p className="text-xs text-gris">
+                      {ej.objetivo != null
+                        ? `Bien: ${ej.direccion === 'mayor' ? '≥' : '≤'} ${ej.objetivo}${ej.unidad ? ` ${ej.unidad}` : ''}`
+                        : `${ej.unidad || 'valor'} · ${ej.direccion === 'mayor' ? 'más alto mejor' : 'menos tiempo mejor'}`}
+                    </p>
+                  </div>
+                  <input
+                    type="number"
+                    step="any"
+                    className="campo"
+                    value={marcasEj[ej.id] ?? ''}
+                    onChange={(e) => setMarcasEj((prev) => ({ ...prev, [ej.id]: e.target.value }))}
+                    placeholder={ej.objetivo != null ? String(ej.objetivo) : ej.unidad === 's' ? '52' : '20'}
+                    aria-label={`Puntuación de ${ej.nombre}${serie > 0 ? ` serie ${serie}` : ''}`}
+                  />
                 </div>
-                <input
-                  type="number"
-                  step="any"
-                  className="campo"
-                  value={marcasEj[ej.id] ?? ''}
-                  onChange={(e) => setMarcasEj((prev) => ({ ...prev, [ej.id]: e.target.value }))}
-                  placeholder={ej.unidad === 's' ? '52' : '20'}
-                  aria-label={`Puntuación de ${ej.nombre}`}
-                />
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (plantilla?.tiene_marca || seleccion === LIBRE) && (
           <div className="grid gap-4 sm:grid-cols-2">

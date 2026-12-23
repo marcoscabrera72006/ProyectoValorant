@@ -21,7 +21,6 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['rutinas_hechas', 'perfil_id', 'borrar'],
     ['rutinas_equipo', 'creado_por', 'vaciar'], ['sesiones_rutina', 'perfil_id', 'borrar'],
     ['objetivos', 'perfil_id', 'borrar'], ['objetivos', 'propuesto_por', 'vaciar'], ['registros_objetivo', 'perfil_id', 'borrar'],
-    ['duelos', 'retador_id', 'borrar'], ['duelos', 'rival_id', 'borrar'],
     ['vods', 'perfil_id', 'vaciar'],
   ],
   mapas: [

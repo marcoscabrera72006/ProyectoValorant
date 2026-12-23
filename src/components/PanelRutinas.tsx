@@ -4,6 +4,7 @@ import type { PlantillaRutina } from '../data/rutinasEntreno'
 import {
   combinarPlantillas,
   comparativaRutina,
+  cumpleObjetivoEjercicio,
   ejerciciosDePlantilla,
   formatearMarca,
   rankingConstanciaSemanal,
@@ -72,9 +73,9 @@ export function PanelRutinas() {
   const marcas = useMemo(
     () =>
       rankActual
-        ? rankingPorEjercicio(db.sesiones_rutina, db.perfiles, rankActual.rutinaId, rankActual.ejercicioId, rankActual.direccion)
+        ? rankingPorEjercicio(db.sesiones_rutina, db.rutinas_equipo, db.perfiles, rankActual.rutinaId, rankActual.ejercicioId, rankActual.direccion)
         : [],
-    [db.sesiones_rutina, db.perfiles, rankActual],
+    [db.sesiones_rutina, db.rutinas_equipo, db.perfiles, rankActual],
   )
 
   const historial = useMemo(
@@ -164,7 +165,7 @@ export function PanelRutinas() {
         <ul className="grid gap-4 md:grid-cols-2">
           {plantillas.map((p) => {
             const plantillaEquipo = p.esEquipo ? db.rutinas_equipo.find((r) => r.id === p.id) : undefined
-            const comp = comparativaRutina(db.sesiones_rutina, p, yo!.id)
+            const comp = comparativaRutina(db.sesiones_rutina, db.rutinas_equipo, p, yo!.id)
             return (
               <li
                 key={p.id}
@@ -201,7 +202,10 @@ export function PanelRutinas() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-linea/60">
-                        {comp.map((c) => {
+                        {comp.map((c, idx) => {
+                          const repetido = comp.filter((x) => x.nombre === c.nombre).length > 1
+                          const serie = repetido ? comp.slice(0, idx + 1).filter((x) => x.nombre === c.nombre).length : 0
+                          const cumpleObj = c.miMedia !== null && c.objetivo !== null ? cumpleObjetivoEjercicio(c.miMedia, c.objetivo, c.direccion) : null
                           const difTexto =
                             c.ventaja === null
                               ? '—'
@@ -209,9 +213,18 @@ export function PanelRutinas() {
                           return (
                             <tr key={c.id} className="text-right">
                               <td className="py-1.5 pr-2 text-left font-medium text-hueso">
-                                {comp.length > 1 ? c.nombre : (c.miMejor !== null ? `Mejor: ${formatearMarca(c.miMejor, c.unidad)}` : 'Sin registros')}
+                                <span className="block">
+                                  {comp.length > 1
+                                    ? `${c.nombre}${serie > 0 ? ` (#${serie})` : ''}`
+                                    : (c.miMejor !== null ? `Mejor: ${formatearMarca(c.miMejor, c.unidad)}` : 'Sin registros')}
+                                </span>
+                                {c.objetivo !== null && (
+                                  <span className="block text-[11px] font-normal text-gris">
+                                    Bien: {c.direccion === 'mayor' ? '≥' : '≤'} {formatearMarca(c.objetivo, c.unidad)}
+                                  </span>
+                                )}
                               </td>
-                              <td className="font-semibold text-hueso">
+                              <td className={`font-semibold ${cumpleObj === null ? 'text-hueso' : cumpleObj ? 'text-verde' : 'text-ambar'}`}>
                                 {c.miMedia !== null ? formatearMarca(c.miMedia, c.unidad) : <span className="text-gris">—</span>}
                               </td>
                               <td className="text-gris">

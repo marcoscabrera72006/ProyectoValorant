@@ -107,6 +107,10 @@ export interface DiaAim { id: string; perfil_id: string; dia: string; partidas: 
 /** Un ejercicio medible dentro de una rutina personalizada del equipo. */
 export interface EjercicioRutina {
   id: string; nombre: string; unidad: string; direccion: DireccionMetrica
+  /** Marca orientativa que se considera buena (ej. 20 bots o 50 s). */
+  objetivo?: number | null
+  /** Si viene de una rutina del catálogo base (ej. `base-bots-dificil`), sincroniza con su tarjeta y ranking. */
+  origen_id?: string | null
 }
 /** Plantilla de rutina compartida creada por el equipo (se suma al catálogo base). */
 export interface RutinaEquipo {
@@ -135,12 +139,6 @@ export interface RegistroObjetivo {
   id: string; objetivo_id: string; perfil_id: string; fecha: string; ambito: 'Ranked' | 'Scrim'
   valor: number; nota: string; creado: string
 }
-/** Reto 1v1 entre dos compañeros con fecha límite. */
-export interface Duelo {
-  id: string; retador_id: string; rival_id: string; titulo: string; unidad: string
-  direccion: DireccionMetrica; valor_retador: number | null; valor_rival: number | null
-  fecha_limite: string; estado: 'Activo' | 'Cerrado'; creado: string
-}
 
 export interface DB {
   agentes: Agente[]
@@ -168,7 +166,6 @@ export interface DB {
   sesiones_rutina: SesionRutina[]
   objetivos: Objetivo[]
   registros_objetivo: RegistroObjetivo[]
-  duelos: Duelo[]
 }
 export type Tabla = keyof DB
 export type Fila<T extends Tabla> = DB[T][number]
@@ -177,7 +174,7 @@ export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
   'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'rutinas_hechas',
-  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'duelos',
+  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
 ]
 
 export interface Resultado { ok: boolean; mensaje?: string }

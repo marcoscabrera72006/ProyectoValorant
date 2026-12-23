@@ -183,25 +183,27 @@ export function ModalCosmeticos({ perfil, cerrar }: { perfil: Perfil; cerrar: ()
           </div>
         </div>
 
-        {/* 1. Títulos estilo Rocket League */}
-        <div className="grid gap-2">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-2xl">Título</h3>
-            <span className="text-xs text-gris">{desb.titulos.size}/{TITULOS_CATALOGO.length} desbloqueados</span>
+        {/* 1. Títulos estilo Rocket League (separados: Rango vs. Semanales) */}
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-2xl">Títulos</h3>
+            <span className="text-xs text-gris">Tu rango: <b className="text-hueso">{desb.nivelNombre}</b> · {desb.titulos.size}/{TITULOS_CATALOGO.length}</span>
           </div>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setTitulo('')}
-              className={`flex items-center justify-between border px-3 py-2 text-left text-xs ${
-                !titulo ? 'border-hueso bg-alza text-hueso' : 'border-linea bg-fondo text-gris hover:bg-alza'
-              }`}
-            >
-              <span>Sin título</span>
-              {!titulo && <Check size={14} />}
-            </button>
 
-            {TITULOS_CATALOGO.map((t) => {
+          <button
+            type="button"
+            onClick={() => setTitulo('')}
+            className={`flex items-center justify-between border px-3 py-2 text-left text-xs ${
+              !titulo ? 'border-hueso bg-alza text-hueso' : 'border-linea bg-fondo text-gris hover:bg-alza'
+            }`}
+          >
+            <span>Sin título</span>
+            {!titulo && <Check size={14} />}
+          </button>
+
+          <p className="text-xs font-semibold tracking-wider text-gris uppercase">Permanentes por rango de entreno</p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {TITULOS_CATALOGO.filter((t) => !t.semanal).map((t) => {
               const libre = desb.titulos.has(t.id)
               const activo = titulo === t.id
               return (
@@ -215,6 +217,35 @@ export function ModalCosmeticos({ perfil, cerrar }: { perfil: Perfil; cerrar: ()
                       ? 'border-hueso bg-alza'
                       : libre
                         ? 'border-linea bg-fondo hover:bg-alza'
+                        : 'border-linea/50 bg-fondo/40 opacity-50'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <TituloRocket id={t.id} />
+                    <p className="truncate text-[11px] text-gris">{t.requisito}</p>
+                  </div>
+                  {!libre ? <Lock size={14} className="shrink-0 text-gris" /> : activo && <Check size={14} className="shrink-0 text-verde" />}
+                </button>
+              )
+            })}
+          </div>
+
+          <p className="mt-1 text-xs font-semibold tracking-wider text-ambar uppercase">Recompensas semanales (temporales)</p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {TITULOS_CATALOGO.filter((t) => t.semanal).map((t) => {
+              const libre = desb.titulos.has(t.id)
+              const activo = titulo === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={!libre}
+                  onClick={() => setTitulo(t.id)}
+                  className={`flex items-center justify-between gap-2 border px-3 py-2 text-left transition-colors ${
+                    activo
+                      ? 'border-ambar bg-alza'
+                      : libre
+                        ? 'border-ambar/50 bg-fondo hover:bg-alza'
                         : 'border-linea/50 bg-fondo/40 opacity-50'
                   }`}
                 >
@@ -296,7 +327,7 @@ export function ModalCosmeticos({ perfil, cerrar }: { perfil: Perfil; cerrar: ()
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-2xl">Fondo de mapa favorito</h3>
-            {!desb.fondoDesbloqueado && <span className="text-xs text-gris">Desbloqueado tras tu primera rutina o partida</span>}
+            {!desb.fondoDesbloqueado && <span className="text-xs text-gris">Desbloqueado al llegar a Camarón sin Freír (50 XP)</span>}
           </div>
           <select
             className="campo"

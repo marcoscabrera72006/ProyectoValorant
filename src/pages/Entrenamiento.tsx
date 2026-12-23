@@ -4,7 +4,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CalentamientoAim } from '../components/CalentamientoAim'
 import { FormFallo } from '../components/FormFallo'
 import { MiNivel } from '../components/MiNivel'
-import { PanelCompeticion } from '../components/PanelCompeticion'
 import { PanelObjetivos } from '../components/PanelObjetivos'
 import { PanelRutinas } from '../components/PanelRutinas'
 import { ProgresoEntreno } from '../components/ProgresoEntreno'
@@ -21,8 +20,7 @@ const SECCIONES = [
   { v: 'fallos', t: 'Fallos' },
   { v: 'rutinas', t: 'Rutinas' },
   { v: 'objetivos', t: 'Objetivos' },
-  { v: 'liga', t: 'Liga y Progreso' },
-  { v: 'progreso', t: 'Rango y gráficas' },
+  { v: 'progreso', t: 'Rango y recompensas' },
   { v: 'aim', t: 'Aim' },
 ] as const
 
@@ -30,10 +28,9 @@ type SeccionEntreno = (typeof SECCIONES)[number]['v']
 
 const TEXTOS_CABECERA: Record<SeccionEntreno, string> = {
   fallos: 'Apunta el fallo del día y sal con una rutina para corregirlo.',
-  rutinas: 'Registra tus sesiones diarias de práctica y compara tu media con la del equipo.',
-  objetivos: 'Ficha de objetivos medibles en Ranked y Scrim adaptados a tu rango y rol.',
-  liga: 'Coronas semanales, duelos 1v1, cosméticos para tu perfil y analítica de entreno.',
-  progreso: 'Cada rato que entrenas suma. Mira cómo vas tú y cómo van los demás.',
+  rutinas: 'Registra tus sesiones de práctica y compara tu media con la del equipo.',
+  objetivos: 'Ficha visual de metas en Ranked y Scrim adaptadas a tu rango y rol.',
+  progreso: 'Todo lo que entrenas sube tu rango y desbloquea cosméticos. Las coronas semanales se disputan aparte.',
   aim: 'Un minuto de aim antes de jugar, con tu sensibilidad de Valorant.',
 }
 
@@ -46,9 +43,10 @@ export default function Entrenamiento() {
   const filtrados = db.fallos.filter((f) => (!quien || f.perfil_id === quien) && (!cat || f.categoria === cat))
   const lista = filtrados.filter((f) => f.estado === estado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))
 
-  // En la dirección, para poder pasar el enlace directo: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso, etc.
+  // En la dirección: #/entrenamiento?ver=aim, #/entrenamiento?ver=progreso, etc.
   const [params, setParams] = useSearchParams()
-  const seccion: SeccionEntreno = SECCIONES.find((s) => s.v === params.get('ver'))?.v ?? 'fallos'
+  const ver = params.get('ver') === 'liga' ? 'progreso' : params.get('ver')
+  const seccion: SeccionEntreno = SECCIONES.find((s) => s.v === ver)?.v ?? 'fallos'
   const secciones = (
     <div className="mb-6">
       <Pestanas
@@ -91,14 +89,6 @@ export default function Entrenamiento() {
       <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.objetivos} />
       {secciones}
       <PanelObjetivos />
-    </>
-  )
-
-  if (seccion === 'liga') return (
-    <>
-      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA.liga} />
-      {secciones}
-      <PanelCompeticion />
     </>
   )
 

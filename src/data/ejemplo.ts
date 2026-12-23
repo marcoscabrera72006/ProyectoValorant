@@ -11,7 +11,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
     partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], rutinas_hechas: [],
-    rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [], duelos: [],
+    rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [],
   }
   if (!conEjemplos) return db
 
@@ -191,9 +191,9 @@ export function ejemplo(conEjemplos: boolean): DB {
     pasos: 'Bloque rápido antes de entrar a scrim: 30 bots en Difícil, 50 bots con strafe y 1 Deathmatch.',
     minutos: 20, tiene_marca: true, unidad: '', direccion: 'mayor',
     ejercicios: [
-      { id: ej1, nombre: '30 bots en Difícil', unidad: 'bots', direccion: 'mayor' },
-      { id: ej2, nombre: '50 bots con strafe', unidad: 's', direccion: 'menor' },
-      { id: ej3, nombre: 'Deathmatch', unidad: 'bajas', direccion: 'mayor' },
+      { id: ej1, nombre: '30 bots en Difícil', unidad: 'bots', direccion: 'mayor', objetivo: 18, origen_id: 'base-bots-dificil' },
+      { id: ej2, nombre: '50 bots con strafe', unidad: 's', direccion: 'menor', objetivo: 52, origen_id: 'base-50-bots-strafe' },
+      { id: ej3, nombre: 'Deathmatch', unidad: 'bajas', direccion: 'mayor', objetivo: 32, origen_id: 'base-deathmatch' },
     ],
     creado_por: cal, creado: hace(12),
   })
@@ -251,20 +251,8 @@ export function ejemplo(conEjemplos: boolean): DB {
   reg(obj3, cal, 2, 'Scrim', 0.59, '13 muertes en 22 rondas')
   reg(obj3, cal, 1, 'Ranked', 0.62, 'Muy disciplinado en post-plant')
 
-  // Duelos 1v1 de ejemplo y algún cosmético equipado.
-  db.duelos.push(
-    {
-      id: uid(), retador_id: lev, rival_id: pir, titulo: '30 bots en Difícil',
-      unidad: 'bots', direccion: 'mayor', valor_retador: 19, valor_rival: 17,
-      fecha_limite: sumaDias(H, 4), estado: 'Activo', creado: hace(2),
-    },
-    {
-      id: uid(), retador_id: cal, rival_id: tor, titulo: '50 bots con strafe',
-      unidad: 's', direccion: 'menor', valor_retador: 54, valor_rival: 52,
-      fecha_limite: sumaDias(H, -1), estado: 'Cerrado', creado: hace(6),
-    },
-  )
-  db.perfiles[0].cosmeticos = { titulo: 'rey-aim', marco: 'oro', chapas: ['corona', 'mira', 'tactica'], fondo_mapa: 'Haven' }
-  db.perfiles[1].cosmeticos = { titulo: 'currela', marco: 'verde', chapas: ['llama', 'escudo'], fondo_mapa: 'Lotus' }
+  // Cosméticos equipados de ejemplo.
+  db.perfiles[0].cosmeticos = { titulo: 'rey-aim', marco: 'oro', chapas: ['corona', 'mira', 'diana'], fondo_mapa: 'Haven' }
+  db.perfiles[1].cosmeticos = { titulo: 'currela', marco: 'verde', chapas: ['llama', 'mira'], fondo_mapa: 'Lotus' }
   return db
 }

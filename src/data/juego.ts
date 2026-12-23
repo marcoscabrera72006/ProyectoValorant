@@ -1,4 +1,4 @@
-import type { Asistencia, Categoria, Rango, Rol, TipoEvento, TipoPartida, TipoTactica } from '../types'
+import type { Asistencia, Categoria, EstadoTactica, FalloScrim, Rango, Rol, TipoEvento, TipoPartida, TipoTactica } from '../types'
 
 export const ROLES: Rol[] = ['Duelista', 'Iniciador', 'Controlador', 'Centinela']
 /** De menor a mayor: el orden sirve para comparar. */
@@ -8,7 +8,9 @@ export const RANGOS: Rango[] = [
   'Ascendente 1', 'Ascendente 2', 'Ascendente 3', 'Inmortal 1', 'Inmortal 2', 'Inmortal 3', 'Radiante',
 ]
 export const CATEGORIAS: Categoria[] = ['Mecánica/Aim', 'Mental/Concentración', 'Posicionamiento', 'Utilidad']
-export const TIPOS_TACTICA: TipoTactica[] = ['Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco']
+export const TIPOS_TACTICA: TipoTactica[] = ['Default', 'Execute', 'Pistol', 'Retake', 'Anti-Eco', 'Micro-combo', 'Reacción']
+export const ESTADOS_TACTICA: EstadoTactica[] = ['Activa', 'En pruebas', 'Teoría', 'Archivada']
+export const FALLOS_SCRIM: FalloScrim[] = ['Timing', 'Spacing', 'Comms', 'Utilidad', 'Mecánicas']
 export const TIPOS_EVENTO: TipoEvento[] = ['Scrim', 'Premier', 'Entrenamiento', 'Ranked 5-stack', 'Repaso de VODs']
 export const TIPOS_PARTIDA: TipoPartida[] = ['Scrim', 'Ranked', 'Torneo', 'Amistoso']
 export const ASISTENCIAS: Asistencia[] = ['Voy', 'En duda', 'No puedo']

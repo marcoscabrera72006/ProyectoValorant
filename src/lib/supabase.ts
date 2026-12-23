@@ -45,7 +45,7 @@ const faltaTabla = (codigo?: string) => codigo === 'PGRST205' || codigo === '42P
 // sin datos su sección: sin esto, no cargaría ninguna página.
 const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>([
   'puntuaciones_aim', 'dias_aim', 'rutinas_hechas', 'aim_semana', 'semanas_aim', 'premios_aim',
-  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
+  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
 ])
 
 // La tabla crece con cada partida y se vuelve a pedir en cada cambio. Para el ranking basta la

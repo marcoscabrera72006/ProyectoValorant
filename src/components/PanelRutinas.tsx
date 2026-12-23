@@ -304,12 +304,14 @@ export function PanelRutinas() {
                     </button>
                   </form>
 
-                  <p className="text-right text-sm font-semibold tabular-nums text-hueso">
-                    {comp?.miMedia != null ? formatearMarca(comp.miMedia, p.unidad) : <span className="text-gris">—</span>}
+                  <p className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums text-hueso lg:block lg:text-right">
+                    <span className="text-xs font-normal text-gris lg:hidden">Tu media</span>
+                    <span>{comp?.miMedia != null ? formatearMarca(comp.miMedia, p.unidad) : <span className="text-gris">—</span>}</span>
                   </p>
 
-                  <p className="text-right text-sm tabular-nums text-gris">
-                    {comp?.mediaEquipo != null ? formatearMarca(comp.mediaEquipo, p.unidad) : '—'}
+                  <p className="flex items-baseline justify-between gap-2 text-sm tabular-nums text-gris lg:block lg:text-right">
+                    <span className="text-xs lg:hidden">Equipo</span>
+                    <span>{comp?.mediaEquipo != null ? formatearMarca(comp.mediaEquipo, p.unidad) : '—'}</span>
                   </p>
 
                   <div className="-mr-2 flex items-center justify-end">

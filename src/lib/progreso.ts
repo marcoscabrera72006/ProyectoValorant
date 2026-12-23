@@ -3,7 +3,7 @@ import { CONSTANCIA, NIVELES, XP, type FuenteXP, type Nivel } from '../data/nive
 import type { Categoria, DB, Evento, TipoEvento } from '../types'
 import { haPasado } from './calculos'
 import { cumpleRegistro } from './objetivos'
-import { aISO, deISO, hoy, lunesDe, sumaDias } from './util'
+import { aISO, lunesDe } from './util'
 
 /**
  * Rango de entreno y gráficas. Todo se calcula con lo que ya está guardado: no hay ningún contador
@@ -140,45 +140,4 @@ export function progresoDe(db: DB, perfilId: string, ahora = new Date()): Progre
 export const enRutinas = (xp: number) => {
   const n = Math.ceil(xp / XP.rutina)
   return `${n} ${n === 1 ? 'rutina' : 'rutinas'}`
-}
-
-// ---------------------------------------------------------------------------
-// Gráficas
-// ---------------------------------------------------------------------------
-export type Escala = 'semana' | 'mes'
-/** De `desde` a `hasta`, los dos incluidos. */
-export interface Periodo { desde: string; hasta: string }
-export interface Cuenta { sesiones: number; objetivos: number }
-
-const MAXIMO: Record<Escala, number> = { semana: 8, mes: 6 }
-const MINIMO = 4
-
-const inicio = (escala: Escala, dia: string) => (escala === 'semana' ? lunesDe(dia) : `${dia.slice(0, 8)}01`)
-const avanza = (escala: Escala, desde: string, n: number) => {
-  if (escala === 'semana') return sumaDias(desde, 7 * n)
-  const d = deISO(desde)
-  d.setMonth(d.getMonth() + n)
-  return aISO(d)
-}
-
-export function periodos(escala: Escala, primerDia: string | undefined, hoyEs = hoy()): Periodo[] {
-  const actual = inicio(escala, hoyEs)
-  const tope = avanza(escala, actual, 1 - MAXIMO[escala])
-  const arranque = primerDia && primerDia < hoyEs ? inicio(escala, primerDia) : actual
-  const lista: Periodo[] = []
-  for (let d = arranque > tope ? arranque : tope; d <= actual || lista.length < MINIMO; d = avanza(escala, d, 1))
-    lista.push({ desde: d, hasta: sumaDias(avanza(escala, d, 1), -1) })
-  return lista
-}
-
-export const primerDia = (as: Actividad[]): string | undefined =>
-  as.flatMap((a) => [...a.dias, ...a.objetivos.map((o) => o.dia)]).sort()[0]
-
-/** Sesiones y objetivos dentro del periodo, sumando a todos los jugadores que se pasen. */
-export function cuenta(as: Actividad[], { desde, hasta }: Periodo, categoria?: Categoria): Cuenta {
-  const dentro = (dia: string) => dia >= desde && dia <= hasta
-  return {
-    sesiones: suma(as.map((a) => (categoria ? a.diasDe[categoria] : a.dias).filter(dentro).length)),
-    objetivos: suma(as.map((a) => a.objetivos.filter((o) => dentro(o.dia) && (!categoria || o.categoria === categoria)).length)),
-  }
 }

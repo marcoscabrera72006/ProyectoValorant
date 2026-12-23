@@ -109,8 +109,13 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
       }
 
       if (rellenarObjetivos) {
+        const marcaUnica = `[${m.riot_match_id}]`
         const rellenables = objetivosRellenablesDePartida(db, m, emparejados)
         for (const r of rellenables) {
+          const yaRegistrado = db.registros_objetivo.some(
+            (reg) => reg.objetivo_id === r.objetivo.id && reg.nota.includes(marcaUnica),
+          )
+          if (yaRegistrado) continue
           const okObj = await crear('registros_objetivo', {
             id: uid(),
             objetivo_id: r.objetivo.id,
@@ -118,7 +123,7 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
             fecha: m.fecha,
             ambito: r.ambito,
             valor: r.valor,
-            nota: `${m.mapa} (${m.favor}-${m.contra})`,
+            nota: `${m.mapa} (${m.favor}-${m.contra}) ${marcaUnica}`,
             creado: new Date().toISOString(),
           })
           if (okObj) casillasObj++

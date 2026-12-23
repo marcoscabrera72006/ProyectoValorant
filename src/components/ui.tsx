@@ -84,7 +84,7 @@ export function Modal({ titulo, cerrar, grande, children }: { titulo: string; ce
       ref={ref}
       aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); cerrar() }}
-      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-black/70 sm:p-7`}
+      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border-t-4 border-rojo bg-carta p-5 text-hueso backdrop:bg-fondo/80 sm:p-7`}
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <h2 id={id} className="text-3xl">{titulo}</h2>

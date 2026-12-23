@@ -1,8 +1,7 @@
 import { TABLAS, type Backend, type DB, type Fila, type ModoImportacion, type Perfil, type Tabla } from '../types'
 import { ejemplo } from '../data/ejemplo'
 import { partidasDemoImportables } from './importarPartidas'
-import { cierrePendiente, resultados, semanaDe } from './semanaAim'
-import { aISO } from './util'
+import { cierrePendiente, diaMadrid, resultados, semanaDe } from './semanaAim'
 
 /**
  * Modo local: guarda todo en localStorage, solo en este navegador.
@@ -55,11 +54,11 @@ function datos(): Datos {
   return nuevo
 }
 
-/** Lo mismo que la vista `dias_aim` de Supabase. */
+/** Lo mismo que la vista `dias_aim` de Supabase (en hora de España). */
 function diasAim(partidas: FilaSuelta[]): FilaSuelta[] {
   const dias = new Map<string, FilaSuelta & { partidas: number }>()
   for (const p of partidas) {
-    const dia = aISO(new Date(p.creado as string))
+    const dia = diaMadrid(new Date(p.creado as string))
     const id = `${p.perfil_id}_${dia}`
     dias.set(id, { id, perfil_id: p.perfil_id, dia, partidas: (dias.get(id)?.partidas ?? 0) + 1 })
   }
@@ -107,10 +106,16 @@ export const backendLocal: Backend = {
   },
 
   async cargar<T extends Tabla>(tabla: T) {
-    let filas = datos()[tabla] ?? []
-    if (tabla === 'dias_aim') filas = diasAim(datos().puntuaciones_aim)
-    if (tabla === 'aim_semana') return resultados((datos() as unknown as DB).puntuaciones_aim).filter((f) => f.semana === semanaDe()) as unknown as DB[T]
-    if (tabla === 'diario') filas = filas.filter((f) => f.publica || abiertos().includes(f.perfil_id as string))
+    const d = datos()
+    let filas = d[tabla] ?? []
+    if (tabla === 'dias_aim') filas = diasAim(d.puntuaciones_aim)
+    if (tabla === 'aim_semana') return resultados((d as unknown as DB).puntuaciones_aim).filter((f) => f.semana === semanaDe()) as unknown as DB[T]
+    const ab = abiertos()
+    if (tabla === 'diario') filas = filas.filter((f) => f.publica || ab.includes(f.perfil_id as string))
+    if (tabla === 'comentarios' || tabla === 'reacciones') {
+      const diariosVisibles = new Set(d.diario.filter((e) => e.publica || ab.includes(e.perfil_id as string)).map((e) => e.id))
+      filas = filas.filter((f) => f.objeto_tipo !== 'diario' || diariosVisibles.has(f.objeto_id as string))
+    }
     return filas as unknown as DB[T]
   },
   async insertar(tabla, filas) {
@@ -161,6 +166,7 @@ export const backendLocal: Backend = {
     return { ok: true }
   },
   async pinCambiar(perfilId, pin) {
+    if (!abiertos().includes(perfilId)) return { ok: false, mensaje: 'Abre primero tu diario con el PIN actual.' }
     if (!/^\d{6,12}$/.test(pin)) return { ok: false, mensaje: 'El PIN tiene que ser de 6 a 12 números.' }
     escribe(PINES, { ...lee<Record<string, string>>(PINES, {}), [perfilId]: pin })
     return { ok: true }

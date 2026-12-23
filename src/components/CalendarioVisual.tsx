@@ -114,7 +114,7 @@ export function CalendarioVisual({ abrir }: { abrir: (e: Partial<Evento>) => voi
               {t}
             </span>
           ))}
-          <span className="ml-auto hidden sm:inline">Pulsa un evento para confirmar asistencia o un día vacío para crear uno.</span>
+          <span className="ml-auto hidden sm:inline">Pulsa un evento para confirmar asistencia o el botón + de un día para crear uno.</span>
         </div>
       )}
 
@@ -336,7 +336,7 @@ export function CalendarioVisual({ abrir }: { abrir: (e: Partial<Evento>) => voi
           {!listaEventos.length && (
             <Vacio accion={filtroLista === 'proximos' && <button className="btn-rojo" onClick={() => abrir({})}>Crear evento</button>}>
               {filtroLista === 'proximos'
-                ? 'No hay nada previsto. Mira la cuadrícula de disponibilidad abajo: donde sale en rojo, coincidís cinco o más.'
+                ? 'No hay nada previsto. Mira la cuadrícula de disponibilidad abajo: donde sale en verde, coincidís cinco o más.'
                 : 'Aún no hay eventos pasados.'}
             </Vacio>
           )}

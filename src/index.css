@@ -39,9 +39,8 @@
   --color-nivel-6: #d884f0;
   --color-nivel-7: #3fd0c9;
   --color-nivel-8: var(--color-rojo);
-  /* Gráficas de entrenamiento. Comprobados para daltonismo sobre `carta`: no los cambies a ojo. */
-  --color-sesiones: #338ced;
-  --color-objetivos: #d28e05;
+  /* Evento Premier en el calendario (independiente de los rangos de entreno). */
+  --color-premier: #b68df5;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-titulo: 'Teko', 'Arial Narrow', sans-serif;
 }
@@ -60,15 +59,20 @@
 @layer components {
   /* Corte en diagonal: solo en lo que se pulsa y en la portada. */
   .corte, .btn-rojo { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
-  .btn, .btn-rojo, .btn-gris {
+  .btn, .btn-rojo, .btn-gris, .btn-verde {
     @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 text-sm font-semibold select-none;
     transition: background-color .12s;
   }
-  .btn:focus-visible, .btn-rojo:focus-visible, .btn-gris:focus-visible { outline-offset: -4px; }
-  .btn:disabled, .btn-rojo:disabled, .btn-gris:disabled { opacity: .5; }
-  .btn-rojo { @apply bg-rojo text-fondo hover:bg-[#ff6b77]; }
+  .btn:focus-visible, .btn-rojo:focus-visible, .btn-gris:focus-visible, .btn-verde:focus-visible { outline-offset: -4px; }
+  .btn:disabled, .btn-rojo:disabled, .btn-gris:disabled, .btn-verde:disabled { opacity: .5; }
+  .btn-rojo { @apply bg-rojo text-fondo; }
+  .btn-rojo:hover { background-color: color-mix(in srgb, var(--color-rojo) 82%, var(--color-hueso)); }
   .btn-rojo:focus-visible { outline-color: var(--color-fondo); }
+  .btn-verde { @apply bg-verde text-fondo; }
+  .btn-verde:hover { background-color: color-mix(in srgb, var(--color-verde) 82%, var(--color-hueso)); }
+  .btn-verde:focus-visible { outline-color: var(--color-fondo); }
   .btn-gris { @apply bg-alza text-hueso hover:bg-linea; }
+  .btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
   .btn-icono { @apply inline-flex items-center justify-center size-10 text-gris hover:text-hueso hover:bg-alza; }
   .campo {
     @apply w-full min-h-10 bg-fondo border border-linea px-3 py-2 text-hueso placeholder:text-gris/70;

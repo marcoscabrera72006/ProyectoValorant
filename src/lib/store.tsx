@@ -32,6 +32,23 @@ const VACIA = Object.fromEntries(TABLAS.map((t) => [t, []])) as unknown as DB
 // Lo que hay que volver a leer cuando cambia otra tabla: que se vea una entrada depende del
 // diario, y sus comentarios de ella; los días y la semana de aim se cuentan a partir de las partidas.
 const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim', 'aim_semana'] }
+// Tablas hijas afectadas por cascadas ON DELETE CASCADE / SET NULL al borrar una fila.
+const BORRADO_ARRASTRA: Partial<Record<Tabla, Tabla[]>> = {
+  perfiles: [
+    'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones', 'dominadas', 'disponibilidad',
+    'asistencias', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana',
+    'semanas_aim', 'premios_aim', 'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina',
+    'objetivos', 'registros_objetivo', 'vods',
+  ],
+  mapas: ['puntuaciones', 'composiciones', 'tacticas', 'dominadas', 'eventos', 'vods', 'partidas'],
+  tacticas: ['dominadas'],
+  eventos: ['asistencias'],
+  partidas: ['partida_stats'],
+  vods: ['fallos', 'comentarios', 'reacciones'],
+  diario: ['comentarios', 'reacciones'],
+  fallos: ['comentarios', 'reacciones', 'rutinas_hechas'],
+  objetivos: ['registros_objetivo'],
+}
 const YO = 'ermelo:yo'
 const NOMBRE = 'ermelo:nombre'
 
@@ -134,14 +151,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     enVuelo.current--
     ARRASTRA[tabla]?.forEach((t) => sucias.current.add(t))
-    if (conHijas) TABLAS.forEach((t) => sucias.current.add(t))
+    if (conHijas) BORRADO_ARRASTRA[tabla]?.forEach((t) => sucias.current.add(t))
     await vaciarSucias()
     return ok
   }, [avisar, vaciarSucias])
 
   const yo = useMemo(() => db.perfiles.find((p) => p.id === yoId) ?? null, [db.perfiles, yoId])
 
-  const valor: Store = {
+  const valor = useMemo<Store>(() => ({
     fase, error, db, yo, nombre, avisos, avisar, refrescar,
     reintentar: () => void arrancar(),
     elegirPerfil: (id) => { localStorage.setItem(YO, id); setYoId(id) },
@@ -176,6 +193,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }, async () => { await backend.guardar(tabla, fila, unicas); sucias.current.add(tabla) }),
     borrar: (tabla, id) =>
       mutar(tabla, (fs: { id: string }[]) => fs.filter((f) => f.id !== id), () => backend.borrar(tabla, id), true),
-  }
+  }), [fase, error, db, yo, nombre, avisos, avisar, refrescar, arrancar, cargarTodo, mutar])
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

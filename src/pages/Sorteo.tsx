@@ -85,8 +85,8 @@ export default function Sorteo() {
                 const a = agentes[p.id]
                 return (
                   <li key={p.id} className="flex items-center justify-between gap-4 py-2">
-                    <span className="font-semibold">{p.nombre}</span>
-                    <span className="flex items-center gap-2.5 text-right">
+                    <span className="min-w-0 truncate font-semibold">{p.nombre}</span>
+                    <span className="flex shrink-0 items-center gap-2.5 text-right">
                       {!girando && <FotoAgente nombre={a} tamano="sm" />}
                       <span className={`font-titulo text-3xl leading-none font-semibold ${girando ? 'text-gris' : ''}`}>{a}</span>
                       <span className="inline-block w-24 text-sm text-gris">{db.agentes.find((x) => x.nombre === a)?.rol}</span>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Check, Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CATEGORIAS, DIAS } from '../data/juego'
 import { CONSTANCIA, NIVELES, REGLAS_XP } from '../data/niveles'
@@ -7,10 +7,8 @@ import { actividadDe, cuenta, enRutinas, periodos, primerDia, progresoDe, type A
 import { useStore } from '../lib/store'
 import { deISO, hoy, lunesDe, num, sumaDias } from '../lib/util'
 import type { Perfil } from '../types'
-import { ModalCosmeticos } from './CosmeticosPerfil'
 import type { FilaGrafica } from './GraficasEntreno'
 import { BarraNivel, EmblemaNivel, InsigniaNivel } from './InsigniaNivel'
-import { PanelCompeticion } from './PanelCompeticion'
 import { Pestanas, Vacio } from './ui'
 
 // Aparte para que la librería de gráficas solo se descargue al abrir esta pestaña.
@@ -47,24 +45,17 @@ function Semana({ dias, tono }: { dias: string[]; tono: string }) {
   )
 }
 
-function TarjetaNivel({ progreso, dias, mio, alPersonalizar }: { progreso: Progreso; dias: string[]; mio: boolean; alPersonalizar: () => void }) {
+function TarjetaNivel({ progreso, dias }: { progreso: Progreso; dias: string[] }) {
   const { nivel, siguiente, xp, falta } = progreso
   return (
     <section className="carta grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-10">
       <div className="grid min-w-0 gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <EmblemaNivel nivel={nivel} tamano="lg" />
-            <div className="min-w-0">
-              <h2 className="text-4xl sm:text-5xl">{nivel.nombre}</h2>
-              <p className="text-gris">{nivel.frase}</p>
-            </div>
+        <div className="flex items-center gap-4">
+          <EmblemaNivel nivel={nivel} tamano="lg" />
+          <div className="min-w-0">
+            <h2 className="text-4xl sm:text-5xl">{nivel.nombre}</h2>
+            <p className="text-gris">{nivel.frase}</p>
           </div>
-          {mio && (
-            <button type="button" className="btn-gris" onClick={alPersonalizar}>
-              <Sparkles size={16} className="text-ambar" />Personalizar perfil
-            </button>
-          )}
         </div>
         <div className="grid gap-2">
           <BarraNivel progreso={progreso} gruesa />
@@ -107,7 +98,7 @@ function Escalera({ xp, mio }: { xp: number | null; mio: boolean }) {
     <section className="carta grid content-start gap-4">
       <div>
         <h2 className="text-3xl">Los rangos</h2>
-        <p className="text-sm text-gris">Cada rango desbloquea títulos, marcos y chapas permanentes para tu perfil.</p>
+        <p className="text-sm text-gris">Tu rango de entreno sube con tus rutinas, objetivos, fallos corregidos y aim.</p>
       </div>
       <ol className="grid gap-1">
         {NIVELES.map((n, i) => (
@@ -150,9 +141,7 @@ function ComoSeGana({ progreso, mio }: { progreso: Progreso | null; mio: boolean
 export function ProgresoEntreno() {
   const { db, yo } = useStore()
   const [params, setParams] = useSearchParams()
-  const [vista, setVista] = useState<'rango' | 'recompensas'>(() => (params.get('ver') === 'liga' ? 'recompensas' : 'rango'))
   const [escala, setEscala] = useState<Escala>('semana')
-  const [abriendoCosm, setAbriendoCosm] = useState(false)
 
   const pedido = params.get('jugador')
   const elegido = pedido === EQUIPO ? null : db.perfiles.find((p) => p.id === pedido) ?? yo!
@@ -177,71 +166,37 @@ export function ProgresoEntreno() {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Pestanas
-          nombre="Vista de progreso"
-          valor={vista}
-          cambiar={setVista}
-          opciones={[
-            { v: 'rango', t: 'Rango y gráficas' },
-            { v: 'recompensas', t: 'Recompensas y perfil' },
-          ]}
-        />
-
-        {vista === 'rango' && (
-          <select
-            className="campo w-auto! max-w-full"
-            aria-label="Ver progreso de"
-            value={suyo?.perfil.id ?? EQUIPO}
-            onChange={(e) => setParams({ ver: 'progreso', jugador: e.target.value }, { replace: true })}
-          >
-            <option value={EQUIPO}>Todo el equipo (comparativa)</option>
-            {db.perfiles.map((p) => <option key={p.id} value={p.id}>{p.id === yo!.id ? `${p.nombre} (yo)` : p.nombre}</option>)}
-          </select>
-        )}
+        <select
+          className="campo w-auto! max-w-full"
+          aria-label="Ver progreso de"
+          value={suyo?.perfil.id ?? EQUIPO}
+          onChange={(e) => setParams({ ver: 'progreso', jugador: e.target.value }, { replace: true })}
+        >
+          <option value={EQUIPO}>Todo el equipo (comparativa)</option>
+          {db.perfiles.map((p) => <option key={p.id} value={p.id}>{p.id === yo!.id ? `${p.nombre} (yo)` : p.nombre}</option>)}
+        </select>
+        <Pestanas nombre="Agrupar" valor={escala} cambiar={setEscala} opciones={[{ v: 'semana', t: 'Por semanas' }, { v: 'mes', t: 'Por meses' }]} />
       </div>
 
-      {vista === 'recompensas' ? (
-        <PanelCompeticion />
-      ) : (
-        <div className="grid gap-6">
-          {suyo && (
-            <TarjetaNivel
-              progreso={suyo.progreso}
-              dias={suyo.actividad.dias}
-              mio={suyo.perfil.id === yo!.id}
-              alPersonalizar={() => setAbriendoCosm(true)}
-            />
+      {suyo && <TarjetaNivel progreso={suyo.progreso} dias={suyo.actividad.dias} />}
+
+      <Suspense fallback={<div className="carta grid h-80 place-items-center text-gris" aria-busy>Cargando las gráficas…</div>}>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {!suyo && (
+            <>
+              <Clasificacion yoId={yo!.id} jugadores={[...todos].sort((a, b) => b.progreso.xp - a.progreso.xp)} />
+              <GraficaEntreno titulo="Uno a uno" texto={`Lo que ha hecho cada uno en ${escala === 'semana' ? 'estas semanas' : 'estos meses'}.`} primera="Jugador" forma="tumbadas" filas={deJugador} vacio={sinNada(deJugador) ? vacio : null} />
+            </>
           )}
-
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-3xl">{suyo ? `Gráficas de ${suyo.perfil.nombre}` : 'Gráficas del equipo'}</h2>
-              <p className="text-sm text-gris">Cuenta cada día con rutina, objetivo, aim o entreno en equipo.</p>
-            </div>
-            <Pestanas nombre="Agrupar" valor={escala} cambiar={setEscala} opciones={[{ v: 'semana', t: 'Por semanas' }, { v: 'mes', t: 'Por meses' }]} />
-          </div>
-
-          <Suspense fallback={<div className="carta grid h-80 place-items-center text-gris" aria-busy>Cargando las gráficas…</div>}>
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              {!suyo && (
-                <>
-                  <Clasificacion yoId={yo!.id} jugadores={[...todos].sort((a, b) => b.progreso.xp - a.progreso.xp)} />
-                  <GraficaEntreno titulo="Uno a uno" texto={`Lo que ha hecho cada uno en ${escala === 'semana' ? 'estas semanas' : 'estos meses'}.`} primera="Jugador" forma="tumbadas" filas={deJugador} vacio={sinNada(deJugador) ? vacio : null} />
-                </>
-              )}
-              <GraficaEntreno titulo="Constancia" texto={suyo ? `Sesiones y metas superadas, ${cuando}.` : `Todos sumados, ${cuando}.`} primera={escala === 'semana' ? 'Semana' : 'Mes'} forma="columnas" filas={deTiempo} vacio={sinNada(deTiempo) ? vacio : null} />
-              <GraficaEntreno titulo="Por tipo" texto="El aim y las rutinas de práctica cuentan en Mecánica/Aim." primera="Tipo" forma="tumbadas" filas={deCategoria} vacio={sinNada(deCategoria) ? vacio : null} />
-            </div>
-          </Suspense>
-
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <Escalera xp={suyo?.progreso.xp ?? null} mio={suyo?.perfil.id === yo!.id} />
-            <ComoSeGana progreso={suyo?.progreso ?? null} mio={suyo?.perfil.id === yo!.id} />
-          </div>
+          <GraficaEntreno titulo="Constancia" texto={suyo ? `Sesiones y metas superadas, ${cuando}.` : `Todos sumados, ${cuando}.`} primera={escala === 'semana' ? 'Semana' : 'Mes'} forma="columnas" filas={deTiempo} vacio={sinNada(deTiempo) ? vacio : null} />
+          <GraficaEntreno titulo="Por tipo" texto="El aim y las rutinas de práctica cuentan en Mecánica/Aim." primera="Tipo" forma="tumbadas" filas={deCategoria} vacio={sinNada(deCategoria) ? vacio : null} />
         </div>
-      )}
+      </Suspense>
 
-      {abriendoCosm && <ModalCosmeticos perfil={yo!} cerrar={() => setAbriendoCosm(false)} />}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Escalera xp={suyo?.progreso.xp ?? null} mio={suyo?.perfil.id === yo!.id} />
+        <ComoSeGana progreso={suyo?.progreso ?? null} mio={suyo?.perfil.id === yo!.id} />
+      </div>
     </div>
   )
 }

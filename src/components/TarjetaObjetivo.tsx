@@ -84,7 +84,7 @@ export function TarjetaObjetivo({
       </header>
 
       {/* Tres datos clave limpios */}
-      <dl className="grid grid-cols-3 gap-3 border-y border-linea/70 py-2.5 tabular-nums">
+      <dl className="grid grid-cols-3 gap-3 bg-fondo px-3.5 py-2.5 tabular-nums">
         <div>
           <dt className="text-xs text-gris">Meta</dt>
           <dd className="font-titulo text-3xl leading-none font-semibold">

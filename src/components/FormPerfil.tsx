@@ -2,7 +2,9 @@ import { useState } from 'react'
 import type { Perfil, Rango, Rol } from '../types'
 import { useStore } from '../lib/store'
 import { RANGOS, ROLES } from '../data/juego'
+import { PREMIOS, TIPOS_PREMIO, type ClavePremio, type TipoPremio } from '../data/premios'
 import { ajustaPico, rangosDesde, topeRR } from '../lib/rangos'
+import { equipado, inventario } from '../lib/semanaAim'
 import { comoTexto, leerCampo, type TextosRaton } from '../lib/sensibilidad'
 import { buscaPerfil, uid } from '../lib/util'
 import { agenteAutomatico } from '../lib/vitrina'
@@ -28,6 +30,9 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const [mainElegido, setMain] = useState(perfil?.agente_main ?? '')
   // La vitrina es cosa de cada uno: en los perfiles de los demás no se ofrece.
   const mia = !!perfil && perfil.id === yo?.id
+  const misPremios = mia ? inventario(db, perfil.id).map((p) => p.clave) : []
+  // Solo lo que se toque aquí, igual que con el ratón.
+  const [premios, setPremios] = useState<Partial<Record<TipoPremio, ClavePremio | ''>>>({})
   // Si se quita del Main Pool, deja de ser el main.
   const main = agentes.includes(mainElegido) ? mainElegido : ''
   const automatico = perfil && agenteAutomatico(db, { id: perfil.id, agentes })
@@ -47,6 +52,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
       ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
       ...(perfil && main !== (perfil.agente_main ?? '') && { agente_main: main || null }),
+      ...Object.fromEntries(Object.entries(premios).map(([tipo, clave]) => [tipo, clave || null])),
     }
     const id = perfil?.id ?? uid()
     const ok = perfil ? await editar('perfiles', id, datos)
@@ -97,7 +103,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
         <fieldset className="grid gap-2 border-l-4 border-rojo bg-fondo p-4">
           <legend className="sr-only">Tu vitrina</legend>
           <h3 className="text-2xl">Tu vitrina</h3>
-          <p className="text-sm text-gris">El agente que sale a lo grande en tu perfil.</p>
+          <p className="text-sm text-gris">El agente que sale a lo grande en tu perfil{misPremios.length ? ' y los premios de aim que llevas puestos' : ''}.</p>
           <div className="flex flex-wrap gap-1.5">
             {['', ...agentes].map((a) => (
               <button key={a} type="button" aria-pressed={main === a} onClick={() => setMain(a)}
@@ -109,6 +115,19 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
           <p className="text-sm text-gris">
             {agentes.length ? 'En automático sale el que más juegues según Partidas y, si no hay ninguna apuntada, el primero de tu Main Pool.' : 'Elige arriba tu Main Pool para poder fijar uno.'}
           </p>
+          {!!misPremios.length && (
+            <div className="mt-2 grid gap-4 sm:grid-cols-3">
+              {TIPOS_PREMIO.map(({ tipo, nombre }) => {
+                const mios = misPremios.filter((c) => PREMIOS[c].tipo === tipo)
+                return !!mios.length && (
+                  <Campo key={tipo} nombre={nombre}>
+                    <Elegir valor={premios[tipo] ?? equipado(db, perfil!)[tipo] ?? ''} opciones={mios.map((c) => ({ v: c, t: PREMIOS[c].nombre }))}
+                      cambiar={(c) => setPremios({ ...premios, [tipo]: c })} vacio="Ninguno" />
+                  </Campo>
+                )
+              })}
+            </div>
+          )}
         </fieldset>
       )}
     </Formulario>

@@ -55,6 +55,7 @@ export function PanelRutinas() {
 
   const [rankClave, setRankClave] = useState<string>(() => opcionesRanking[0]?.clave ?? '')
   const [filtroJugador, setFiltroJugador] = useState('')
+  const [verTodoHistorial, setVerTodoHistorial] = useState(false)
   const [formSesion, setFormSesion] = useState<{ inicial?: PlantillaRutina; minutos?: number } | null>(null)
   const [formRutina, setFormRutina] = useState<RutinaEquipo | 'nueva' | null>(null)
   const [crono, setCrono] = useState<{ rutina: PlantillaRutina; segundos: number; pausado: boolean } | null>(null)
@@ -278,23 +279,29 @@ export function PanelRutinas() {
           </div>
 
           {constancia.length ? (
-            <ol className="divide-y divide-linea">
-              {constancia.map((fila, idx) => (
-                <li key={fila.perfil.id} className="flex items-center gap-3 py-2.5">
-                  <span className={`w-6 font-titulo text-2xl leading-none font-semibold ${idx === 0 ? 'text-ambar' : 'text-gris'}`}>
-                    {idx + 1}.º
-                  </span>
-                  <Avatar perfil={fila.perfil} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{fila.perfil.nombre}</p>
-                    <p className="text-xs text-gris">Última: {fechaCorta(fila.ultimaFecha)}</p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p className="font-titulo text-2xl leading-none font-semibold">{fila.sesiones} {fila.sesiones === 1 ? 'sesión' : 'sesiones'}</p>
-                    {fila.minutos > 0 && <p className="text-xs text-gris">{fila.minutos} min</p>}
-                  </div>
-                </li>
-              ))}
+            <ol className="grid gap-1">
+              {constancia.map((fila, idx) => {
+                const soyYo = fila.perfil.id === yo!.id
+                return (
+                  <li key={fila.perfil.id} className={`flex items-center gap-3 border-l-4 px-3 py-2.5 ${soyYo ? 'border-rojo bg-alza' : 'border-transparent bg-fondo'}`}>
+                    <span className={`w-6 shrink-0 pt-0.5 text-center font-titulo text-3xl leading-none font-semibold tabular-nums ${idx === 0 ? 'text-ambar' : 'text-gris'}`}>
+                      {idx + 1}
+                    </span>
+                    <Avatar perfil={fila.perfil} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">
+                        {fila.perfil.nombre}
+                        {soyYo && <span className="font-normal text-gris"> (yo)</span>}
+                      </p>
+                      <p className="text-xs text-gris">Última: {fechaCorta(fila.ultimaFecha)}</p>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="font-titulo text-2xl leading-none font-semibold">{fila.sesiones} {fila.sesiones === 1 ? 'sesión' : 'sesiones'}</p>
+                      {fila.minutos > 0 && <p className="text-xs text-gris">{fila.minutos} min</p>}
+                    </div>
+                  </li>
+                )
+              })}
             </ol>
           ) : (
             <p className="text-sm text-gris">Nadie ha registrado sesiones esta semana todavía.</p>
@@ -322,24 +329,30 @@ export function PanelRutinas() {
           </div>
 
           {rankActual && marcas.length ? (
-            <ol className="divide-y divide-linea">
-              {marcas.map((fila, idx) => (
-                <li key={fila.perfil.id} className="flex items-center gap-3 py-2.5">
-                  <span className={`w-6 font-titulo text-2xl leading-none font-semibold ${idx === 0 ? 'text-rojo' : 'text-gris'}`}>
-                    {idx + 1}.º
-                  </span>
-                  <Avatar perfil={fila.perfil} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{fila.perfil.nombre}</p>
-                    <p className="truncate text-xs text-gris">
-                      {fechaCorta(fila.fecha)}{fila.notas ? ` · ${fila.notas}` : ''}
-                    </p>
-                  </div>
-                  <span className="font-titulo text-3xl leading-none font-semibold tabular-nums text-hueso">
-                    {formatearMarca(fila.valor, rankActual.unidad)}
-                  </span>
-                </li>
-              ))}
+            <ol className="grid gap-1">
+              {marcas.map((fila, idx) => {
+                const soyYo = fila.perfil.id === yo!.id
+                return (
+                  <li key={fila.perfil.id} className={`flex items-center gap-3 border-l-4 px-3 py-2.5 ${soyYo ? 'border-rojo bg-alza' : 'border-transparent bg-fondo'}`}>
+                    <span className={`w-6 shrink-0 pt-0.5 text-center font-titulo text-3xl leading-none font-semibold tabular-nums ${idx === 0 ? 'text-ambar' : 'text-gris'}`}>
+                      {idx + 1}
+                    </span>
+                    <Avatar perfil={fila.perfil} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">
+                        {fila.perfil.nombre}
+                        {soyYo && <span className="font-normal text-gris"> (yo)</span>}
+                      </p>
+                      <p className="truncate text-xs text-gris">
+                        {fechaCorta(fila.fecha)}{fila.notas ? ` · ${fila.notas}` : ''}
+                      </p>
+                    </div>
+                    <span className="shrink-0 pt-0.5 font-titulo text-3xl leading-none font-semibold tabular-nums text-hueso">
+                      {formatearMarca(fila.valor, rankActual.unidad)}
+                    </span>
+                  </li>
+                )
+              })}
             </ol>
           ) : (
             <p className="text-sm text-gris">Sin marcas todavía en este ejercicio.</p>
@@ -364,48 +377,59 @@ export function PanelRutinas() {
             Todavía no hay sesiones guardadas con este filtro.
           </Vacio>
         ) : (
-          <ul className="divide-y divide-linea bg-carta px-5">
-            {historial.map((s) => {
-              const perfil = db.perfiles.find((p) => p.id === s.perfil_id)
-              const plantilla = plantillas.find((p) => p.id === s.rutina_id)
-              const ejs = plantilla ? ejerciciosDePlantilla(plantilla) : []
-              const resumenMarcas =
-                ejs.length > 1
-                  ? ejs
-                      .map((ej) => {
-                        const v = valorDeEjercicioEnSesion(s, ej.id)
-                        return v !== null ? `${ej.nombre}: ${formatearMarca(v, ej.unidad)}` : null
-                      })
-                      .filter(Boolean)
-                      .join(' · ')
-                  : null
+          <div className="grid gap-2">
+            <ul className="divide-y divide-linea bg-carta px-5">
+              {(verTodoHistorial ? historial : historial.slice(0, 5)).map((s) => {
+                const perfil = db.perfiles.find((p) => p.id === s.perfil_id)
+                const plantilla = plantillas.find((p) => p.id === s.rutina_id)
+                const ejs = plantilla ? ejerciciosDePlantilla(plantilla) : []
+                const resumenMarcas =
+                  ejs.length > 1
+                    ? ejs
+                        .map((ej) => {
+                          const v = valorDeEjercicioEnSesion(s, ej.id)
+                          return v !== null ? `${ej.nombre}: ${formatearMarca(v, ej.unidad)}` : null
+                        })
+                        .filter(Boolean)
+                        .join(' · ')
+                    : null
 
-              return (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <Avatar perfil={perfil} />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{s.nombre_rutina}</p>
-                      <p className="truncate text-xs text-gris">
-                        {perfil?.nombre ?? 'Jugador'} · {fechaCorta(s.fecha)}
-                        {s.minutos ? ` · ${s.minutos} min` : ''}
-                        {s.notas ? ` · ${s.notas}` : ''}
-                      </p>
-                      {resumenMarcas && <p className="mt-0.5 truncate text-xs text-hueso/85">{resumenMarcas}</p>}
+                return (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <Avatar perfil={perfil} />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{s.nombre_rutina}</p>
+                        <p className="truncate text-xs text-gris">
+                          {perfil?.nombre ?? 'Jugador'} · {fechaCorta(s.fecha)}
+                          {s.minutos ? ` · ${s.minutos} min` : ''}
+                          {s.notas ? ` · ${s.notas}` : ''}
+                        </p>
+                        {resumenMarcas && <p className="mt-0.5 truncate text-xs text-hueso/85">{resumenMarcas}</p>}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {!resumenMarcas && s.marca !== null && (
-                      <span className="ficha font-semibold text-hueso">
-                        {formatearMarca(s.marca, s.unidad)}
-                      </span>
-                    )}
-                    <Borrar que={`sesión de ${s.nombre_rutina}`} alBorrar={() => borrar('sesiones_rutina', s.id)} />
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                    <div className="flex items-center gap-2">
+                      {!resumenMarcas && s.marca !== null && (
+                        <span className="ficha font-semibold text-hueso">
+                          {formatearMarca(s.marca, s.unidad)}
+                        </span>
+                      )}
+                      <Borrar que={`sesión de ${s.nombre_rutina}`} alBorrar={() => borrar('sesiones_rutina', s.id)} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            {historial.length > 5 && (
+              <button
+                type="button"
+                className="justify-self-start text-sm text-gris hover:text-hueso"
+                onClick={() => setVerTodoHistorial((v) => !v)}
+              >
+                {verTodoHistorial ? 'Ver menos' : `Ver las ${historial.length} sesiones`}
+              </button>
+            )}
+          </div>
         )}
       </section>
 

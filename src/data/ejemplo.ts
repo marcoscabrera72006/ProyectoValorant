@@ -1,5 +1,6 @@
 import type { Asistencia, DB, Hueco, ModoAim, Rango, Rol } from '../types'
-import { hoy, lunesDe, sumaDias, uid } from '../lib/util'
+import { cierrePendiente } from '../lib/semanaAim'
+import { deISO, hoy, lunesDe, sumaDias, uid } from '../lib/util'
 import { AGENTES, MAPAS, ROLES } from './juego'
 import { RUTINAS, textoRutina } from './rutinas'
 
@@ -10,8 +11,8 @@ export function ejemplo(conEjemplos: boolean): DB {
     mapas: MAPAS.map((m) => ({ id: uid(), ...m })),
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
-    partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], rutinas_hechas: [],
-    rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [],
+    partida_stats: [], mirillas: [], puntuaciones_aim: [], dias_aim: [], aim_semana: [], semanas_aim: [], premios_aim: [],
+    rutinas_hechas: [], rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [],
   }
   if (!conEjemplos) return db
 
@@ -167,19 +168,40 @@ export function ejemplo(conEjemplos: boolean): DB {
   mira(tor, 'La de MaKo', '0;s;1;P;c;1;o;1;f;0;0l;4;0a;1;0f;0;1b;0', 0.4, 400, 'Verde, se ve bien en todos los mapas')
 
   // Partidas de aim. Los puntos salen de la misma cuenta que en el juego: ver `disparar` en lib/aim.ts.
-  const aim = (perfil_id: string, dias: number, modo: ModoAim, puntos: number, aciertos: number, fallos: number, sensibilidad: number) =>
+  // `dia` va de 0 (lunes) a 6. Los de esta semana que aún no han llegado se quedan en hoy.
+  const hoyEs = (deISO(H).getDay() + 6) % 7
+  const aim = (perfil_id: string, semanasAtras: number, dia: number, modo: ModoAim, puntos: number, aciertos: number, fallos: number, sensibilidad: number) => {
+    const fecha = sumaDias(lunes, (semanasAtras ? dia : Math.min(dia, hoyEs)) - 7 * semanasAtras)
     db.puntuaciones_aim.push({
-      id: uid(), perfil_id, modo, puntos, precision: Math.round((1000 * aciertos) / (aciertos + fallos)) / 10, aciertos, fallos, sensibilidad, creado: hace(dias, '21:05'),
+      id: uid(), perfil_id, modo, puntos, precision: Math.round((1000 * aciertos) / (aciertos + fallos)) / 10, aciertos, fallos, sensibilidad,
+      creado: new Date(Math.min(Date.now() - 60e3, Date.parse(`${fecha}T21:05:00`))).toISOString(),
     })
-  aim(lev, 1, 'Gridshot', 12375, 102, 9, 0.32)
-  aim(lev, 6, 'Gridshot', 10355, 95, 13, 0.32)
-  aim(pir, 2, 'Gridshot', 10895, 99, 13, 0.45)
-  aim(tor, 3, 'Gridshot', 10325, 84, 7, 0.2)
-  aim(cal, 1, 'Gridshot', 10075, 78, 5, 0.125)
-  aim(moj, 5, 'Gridshot', 7125, 71, 14, 0.5)
-  aim(cal, 1, 'Microshot', 8750, 67, 4, 0.125)
-  aim(lev, 2, 'Microshot', 6900, 70, 15, 0.32)
-  aim(tor, 3, 'Microshot', 6790, 60, 7, 0.2)
+  }
+  aim(lev, 0, 0, 'Gridshot', 12375, 102, 9, 0.32)
+  aim(lev, 0, 1, 'Microshot', 6900, 70, 15, 0.32)
+  aim(cal, 0, 0, 'Gridshot', 10075, 78, 5, 0.125)
+  aim(cal, 0, 1, 'Microshot', 8750, 67, 4, 0.125)
+  aim(pir, 0, 1, 'Gridshot', 10895, 99, 13, 0.45)
+  aim(lev, 1, 1, 'Gridshot', 10355, 95, 13, 0.32)
+  aim(lev, 1, 3, 'Gridshot', 9860, 92, 14, 0.32)
+  aim(lev, 1, 5, 'Microshot', 6420, 64, 13, 0.32)
+  aim(tor, 1, 2, 'Gridshot', 10325, 84, 7, 0.2)
+  aim(tor, 1, 2, 'Microshot', 6790, 60, 7, 0.2)
+  aim(cal, 1, 0, 'Gridshot', 9480, 75, 6, 0.125)
+  aim(cal, 1, 4, 'Microshot', 5910, 52, 6, 0.125)
+  aim(moj, 1, 3, 'Gridshot', 7125, 71, 14, 0.5)
+  aim(cal, 2, 0, 'Gridshot', 9120, 73, 7, 0.125)
+  aim(cal, 2, 2, 'Microshot', 7940, 63, 5, 0.125)
+  aim(cal, 2, 5, 'Gridshot', 8890, 72, 8, 0.125)
+  aim(lev, 2, 3, 'Gridshot', 9640, 90, 14, 0.32)
+  aim(pir, 2, 1, 'Gridshot', 8015, 80, 17, 0.45)
+
+  // Las semanas ya acabadas, cerradas. Lo de la última está sin reclamar; lo de antes, ya puesto.
+  const { semanas, premios } = cierrePendiente(db.puntuaciones_aim, [])
+  db.semanas_aim = semanas
+  db.premios_aim = premios.map((p) => ({ ...p, reclamado: p.semana < sumaDias(lunes, -7) ? hace(6) : null }))
+  Object.assign(db.perfiles[1], { marco: 'marco-campeon', titulo: 'titulo-campeon', insignia: 'insignia-constancia' })
+  Object.assign(db.perfiles[5], { marco: 'marco-podio' })
 
   // Rutinas del equipo y sesiones de ejemplo.
   const rPre = uid()
@@ -250,9 +272,5 @@ export function ejemplo(conEjemplos: boolean): DB {
   })
   reg(obj3, cal, 2, 'Scrim', 0.59, '13 muertes en 22 rondas')
   reg(obj3, cal, 1, 'Ranked', 0.62, 'Muy disciplinado en post-plant')
-
-  // Cosméticos equipados de ejemplo.
-  db.perfiles[0].cosmeticos = { titulo: 'rey-aim', marco: 'oro', chapas: ['corona', 'mira', 'diana'], fondo_mapa: 'Haven' }
-  db.perfiles[1].cosmeticos = { titulo: 'currela', marco: 'verde', chapas: ['llama', 'mira'], fondo_mapa: 'Lotus' }
   return db
 }

@@ -1,5 +1,6 @@
 import { TABLAS, type Backend, type DB, type Fila, type Tabla } from '../types'
 import { ejemplo } from '../data/ejemplo'
+import { cierrePendiente, resultados, semanaDe } from './semanaAim'
 import { aISO } from './util'
 
 /**
@@ -18,7 +19,7 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['comentarios', 'perfil_id', 'borrar'], ['puntuaciones', 'perfil_id', 'borrar'], ['dominadas', 'perfil_id', 'borrar'],
     ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
     ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['puntuaciones_aim', 'perfil_id', 'borrar'],
-    ['rutinas_hechas', 'perfil_id', 'borrar'],
+    ['rutinas_hechas', 'perfil_id', 'borrar'], ['semanas_aim', 'perfil_id', 'borrar'], ['premios_aim', 'perfil_id', 'borrar'],
     ['rutinas_equipo', 'creado_por', 'vaciar'], ['sesiones_rutina', 'perfil_id', 'borrar'],
     ['objetivos', 'perfil_id', 'borrar'], ['objetivos', 'propuesto_por', 'vaciar'], ['registros_objetivo', 'perfil_id', 'borrar'],
     ['vods', 'perfil_id', 'vaciar'],
@@ -107,6 +108,7 @@ export const backendLocal: Backend = {
   async cargar<T extends Tabla>(tabla: T) {
     let filas = datos()[tabla] ?? []
     if (tabla === 'dias_aim') filas = diasAim(datos().puntuaciones_aim)
+    if (tabla === 'aim_semana') return resultados((datos() as unknown as DB).puntuaciones_aim).filter((f) => f.semana === semanaDe()) as unknown as DB[T]
     if (tabla === 'diario') filas = filas.filter((f) => f.publica || abiertos().includes(f.perfil_id as string))
     return filas as unknown as DB[T]
   },
@@ -161,6 +163,13 @@ export const backendLocal: Backend = {
     if (!/^\d{6,12}$/.test(pin)) return { ok: false, mensaje: 'El PIN tiene que ser de 6 a 12 números.' }
     escribe(PINES, { ...lee<Record<string, string>>(PINES, {}), [perfilId]: pin })
     return { ok: true }
+  },
+
+  async cerrarSemanasAim() {
+    const d = datos() as unknown as DB
+    const { semanas, premios } = cierrePendiente(d.puntuaciones_aim, d.semanas_aim)
+    if (semanas.length) escribe(DATOS, { ...d, semanas_aim: [...d.semanas_aim, ...semanas], premios_aim: [...d.premios_aim, ...premios] })
+    return new Set(semanas.map((s) => s.semana)).size
   },
 
   refrescarRango: null,

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Sparkles } from 'lucide-react'
+import { ChevronDown, Plus, Sparkles } from 'lucide-react'
 import {
   etiquetaNivel,
   siguienteEscalonValor,
@@ -22,6 +22,7 @@ export function PanelObjetivos() {
   const [estado, setEstado] = useState<Objetivo['estado']>('Activo')
   const [quien, setQuien] = useState<string>(yo!.id)
   const [ambito, setAmbito] = useState<FiltroAmbito>('Todos')
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false)
   const [form, setForm] = useState<{ objetivo?: Objetivo; borrador?: BorradorObjetivo } | null>(null)
 
   const perfilSeleccionado = db.perfiles.find((p) => p.id === quien) ?? yo!
@@ -143,39 +144,50 @@ export function PanelObjetivos() {
         </button>
       </div>
 
-      {/* Activación rápida en 1 clic adaptada al rango y rol (sin formularios) */}
-      {sugerenciasDisponibles.length > 0 && (
-        <section className="grid gap-3 border-l-4 border-ambar bg-carta p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="inline-flex items-center gap-2 text-2xl">
-              <Sparkles size={18} className="text-ambar" aria-hidden />
-              Recomendados para {perfilSeleccionado.nombre}
-            </h2>
-            <span className="text-xs text-gris">
-              {perfilSeleccionado.rol_principal} · {etiquetaNivel(perfilSeleccionado.rango)} · Pulsa para añadir a la ficha
-            </span>
-          </div>
+      {/* Activación rápida en 1 clic adaptada al rango y rol (abierta si la ficha está vacía, plegable si ya tiene metas) */}
+      {sugerenciasDisponibles.length > 0 && (() => {
+        const abiertas = !lista.length || mostrarSugerencias
+        return (
+          <section className="grid gap-3 border-l-4 border-ambar bg-carta px-5 py-3.5">
+            <button
+              type="button"
+              onClick={() => setMostrarSugerencias((v) => !v)}
+              className="flex flex-wrap items-center justify-between gap-2 text-left"
+              aria-expanded={abiertas}
+            >
+              <span className="inline-flex items-center gap-2 font-titulo text-2xl leading-none font-semibold">
+                <Sparkles size={17} className="text-ambar" aria-hidden />
+                Recomendados para {perfilSeleccionado.nombre}
+              </span>
+              <span className="inline-flex items-center gap-2 text-xs text-gris">
+                {perfilSeleccionado.rol_principal} · {etiquetaNivel(perfilSeleccionado.rango)}
+                {lista.length > 0 && <ChevronDown size={15} className={`transition-transform ${abiertas ? 'rotate-180' : ''}`} aria-hidden />}
+              </span>
+            </button>
 
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {sugerenciasDisponibles.map((s) => (
-              <button
-                key={s.metrica}
-                type="button"
-                onClick={() => void activarEnUnClic(s)}
-                className="flex items-center justify-between gap-3 bg-fondo p-3 text-left transition-colors hover:bg-alza"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{s.titulo}</p>
-                  <p className="text-xs text-gris">
-                    <span className="font-semibold text-verde">{textoMeta(s.valor_meta, s.unidad, s.direccion, s.metrica)}</span> · {s.ambito}
-                  </p>
-                </div>
-                <Plus size={16} className="shrink-0 text-gris" aria-hidden />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+            {abiertas && (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {sugerenciasDisponibles.map((s) => (
+                  <button
+                    key={s.metrica}
+                    type="button"
+                    onClick={() => void activarEnUnClic(s)}
+                    className="flex items-center justify-between gap-3 bg-fondo p-3 text-left transition-colors hover:bg-alza"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{s.titulo}</p>
+                      <p className="text-xs text-gris">
+                        <span className="font-semibold text-verde">{textoMeta(s.valor_meta, s.unidad, s.direccion, s.metrica)}</span> · {s.ambito}
+                      </p>
+                    </div>
+                    <Plus size={16} className="shrink-0 text-gris" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })()}
 
       {/* Fichas con gráficas */}
       {!lista.length ? (

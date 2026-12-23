@@ -30,13 +30,6 @@ export interface Agente { id: string; nombre: string; rol: Rol }
 export interface Mapa { id: string; nombre: string; en_rotacion: boolean; sitios: number; descripcion: string }
 /** Sin `rango` es "Sin clasificar". Todo es opcional: los perfiles creados antes no lo traen. */
 export interface RangoCompetitivo { rango?: Rango | null; rr?: number | null; rango_pico?: Rango | null }
-export type MarcoPerfil = 'ninguno' | 'oro' | 'rojo' | 'verde' | 'diamante'
-export interface CosmeticosPerfil {
-  titulo?: string | null
-  marco?: MarcoPerfil | null
-  chapas?: string[]
-  fondo_mapa?: string | null
-}
 /**
  * DPI del ratón y sensibilidad dentro de Valorant. Solo se guardan en el perfil: Mirillas, Equipo y
  * Entrenamiento leen y cambian estos dos valores. Los perfiles creados antes no los traen.
@@ -44,9 +37,11 @@ export interface CosmeticosPerfil {
 export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | null }
 export interface Perfil extends RangoCompetitivo, AjustesRaton {
   id: string; nombre: string; riot_id: string; rol_principal: Rol; rol_secundario: Rol | null
-  agentes: string[]; cosmeticos?: CosmeticosPerfil | null; creado: string
+  agentes: string[]; creado: string
   /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
   agente_main?: string | null
+  /** Premios de aim que lleva puestos (claves de data/premios.ts). Para saber si los tiene: `equipado` en lib/semanaAim.ts. */
+  marco?: string | null; titulo?: string | null; insignia?: string | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string
@@ -140,6 +135,16 @@ export interface RegistroObjetivo {
   valor: number; nota: string; creado: string
 }
 
+/** Lo que lleva hecho alguien en una semana de aim. `semana` es su lunes. Solo se lee: sale de `puntuaciones_aim`. */
+export interface AimSemana {
+  id: string; semana: string; perfil_id: string; puntos: number; gridshot: number; microshot: number
+  precision: number; partidas: number; dias: number; logrado: string
+}
+/** Resultado de una semana ya cerrada. */
+export interface SemanaAim extends Omit<AimSemana, 'logrado'> { puesto: number }
+/** Un premio ganado. Sin `reclamado` todavía no está en el inventario. */
+export interface PremioAim { id: string; perfil_id: string; premio: string; semana: string; reclamado: string | null }
+
 export interface DB {
   agentes: Agente[]
   mapas: Mapa[]
@@ -161,6 +166,10 @@ export interface DB {
   mirillas: Mirilla[]
   puntuaciones_aim: PuntuacionAim[]
   dias_aim: DiaAim[]
+  /** Solo la semana en marcha. */
+  aim_semana: AimSemana[]
+  semanas_aim: SemanaAim[]
+  premios_aim: PremioAim[]
   rutinas_hechas: RutinaHecha[]
   rutinas_equipo: RutinaEquipo[]
   sesiones_rutina: SesionRutina[]
@@ -173,8 +182,8 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'rutinas_hechas',
-  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
+  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim',
+  'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
 ]
 
 export interface Resultado { ok: boolean; mensaje?: string }
@@ -202,6 +211,8 @@ export interface Backend {
   pinEstado(perfilId: string): Promise<EstadoPin>
   pinUsar(perfilId: string, pin: string): Promise<Resultado>
   pinCambiar(perfilId: string, pin: string): Promise<Resultado>
+  /** Cierra las semanas de aim que ya han acabado y reparte sus premios. Devuelve cuántas ha cerrado. */
+  cerrarSemanasAim(): Promise<number>
   /** Pide el rango actual a una API externa. `null` si no hay ninguna conectada (ver docs/API_RANGOS.md). */
   refrescarRango: ((riotId: string) => Promise<RangoCompetitivo>) | null
   /** Avisa cuando otra persona cambia una tabla. `null` = refrescar todo. */

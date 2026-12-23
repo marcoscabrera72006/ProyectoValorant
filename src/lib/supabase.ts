@@ -43,7 +43,7 @@ const faltaTabla = (codigo?: string) => codigo === 'PGRST205' || codigo === '42P
 // Tablas añadidas con la web ya en marcha. Si aún no se ha ejecutado su SQL, solo se queda
 // sin datos su sección: sin esto, no cargaría ninguna página.
 const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>([
-  'puntuaciones_aim', 'dias_aim', 'rutinas_hechas',
+  'puntuaciones_aim', 'dias_aim', 'rutinas_hechas', 'aim_semana', 'semanas_aim', 'premios_aim',
   'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo',
 ])
 
@@ -148,6 +148,11 @@ function crearBackend(sb: SupabaseClient): Backend {
     },
     async pinCambiar(perfilId, pin) {
       return comprueba(await sb.rpc('pin_cambiar', { p_perfil: perfilId, p_pin: pin })) as Resultado
+    },
+
+    async cerrarSemanasAim() {
+      if (pendientes.has('semanas_aim')) return 0
+      return comprueba(await sb.rpc('cerrar_semanas_aim')) as number
     },
 
     refrescarRango: FUNCION_RANGO ? async (riotId) => {

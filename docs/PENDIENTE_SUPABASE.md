@@ -35,6 +35,8 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ## 2. Qué tiene que ejecutar Marcos (o su Claude) en Supabase y Vercel
 
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
+> **Hecho el 24/12/2026** (migración `puesta_al_dia_pr15_a_pr25`): la base real coincide con `schema.sql` hasta el PR #25. No hace falta repetirlo.
+
 1. Hacer `git pull origin main`.
 2. Revisar `git diff 60c426d..main -- supabase/schema.sql` para ver todas las tablas, columnas y `CHECK` nuevos:
    - `perfiles`: checks de `rol_principal`/`rol_secundario` con `'Flex'`, columnas `avatar` (con check de longitud `<= 120000`) y `brillo_rango` (`boolean default false`).
@@ -51,9 +53,10 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 Seguir `docs/HENRIKDEV_SETUP.md`:
 1. Desplegar `supabase/functions/henrikdev-valorant/index.ts` en Supabase con `--no-verify-jwt`.
 2. Guardar el secreto `HENRIKDEV_API_KEY` en Supabase (`supabase secrets set HENRIKDEV_API_KEY=...`).
-3. En **Vercel → Settings → Environment Variables**, configurar ambas variables apuntando a la misma URL de esa función:
-   - `VITE_FUNCION_RANGO` = `https://<tu-proyecto>.supabase.co/functions/v1/henrikdev-valorant`
-   - `VITE_FUNCION_PARTIDAS` = `https://<tu-proyecto>.supabase.co/functions/v1/henrikdev-valorant`
+3. En **Vercel → Settings → Environment Variables**, configurar ambas variables con el nombre de esa función:
+   - `VITE_FUNCION_RANGO` = `henrikdev-valorant`
+   - `VITE_FUNCION_PARTIDAS` = `henrikdev-valorant`
+   - Va **solo el nombre** de la función, no la URL: la web le añade delante la dirección de Supabase y con la URL entera no la encontraría.
 4. Hacer **Redeploy** en Vercel para que el frontend coja las nuevas variables.
 
 ### Paso C — Comprobación rápida en producción

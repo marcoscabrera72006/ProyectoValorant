@@ -16,6 +16,8 @@ function Dato({ nombre, children, tono = '' }: { nombre: string; children: React
     </div>
   )
 }
+// En un móvil tumbado apenas hay alto: los botones se quedan en el icono para que todo quepa en una fila.
+const SI_CABE = '[@media(max-height:480px)]:sr-only'
 const pct = (n: number | null) => (n === null ? '–' : `${num(n, 0)} %`)
 
 const TEXTO_TRIGGER: Record<EstadoTrigger, { t: string; tono: string }> = {
@@ -82,16 +84,16 @@ export function HudAbajo({ config, fase, partida, reiniciar, finalizar }: {
   const tiempo = m && mediaDe(m.tiempos)
   return (
     <footer className="relative z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-linea/60 bg-carta px-3 py-1.5 sm:px-5 sm:py-2">
-      <dl className="flex gap-1 sm:gap-4">
+      <dl className="flex gap-3 sm:gap-4">
         <Dato nombre="Precisión">{pct(m ? precisionDe(m) : bots || !('aciertos' in partida) || !(partida.aciertos + partida.fallos) ? null : precision(partida))}</Dato>
         {m && <Dato nombre="HS">{pct(hsDe(m))}</Dato>}
         {m && <Dato nombre={config.modo === 'Trigger' ? 'Reacción' : 'Por bot'}>{tiempo === null ? '–' : `${num(tiempo!, 0)} ms`}</Dato>}
       </dl>
       <div className="w-full min-w-0 sm:w-72 lg:w-96"><SelectorMirilla compacto /></div>
-      {capturado ? <p className="text-sm text-gris"><kbd className="ficha font-sans">Esc</kbd> para la pausa y los controles</p> : (
+      {capturado ? <p className="text-sm text-gris">{config.modo === 'Flicks' && <><kbd className="ficha font-sans">R</kbd> reinicia la oleada, </>}<kbd className="ficha font-sans">Esc</kbd> para la pausa y los controles</p> : (
         <div className="flex flex-wrap gap-2">
-          {config.modo === 'Flicks' && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={reiniciar}><RotateCcw size={16} />Reiniciar oleada</button>}
-          {bots && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={finalizar}><Flag size={16} />Finalizar sesión</button>}
+          {config.modo === 'Flicks' && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={reiniciar}><RotateCcw size={16} /><span className={SI_CABE}>Reiniciar oleada</span></button>}
+          {bots && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={finalizar}><Flag size={16} /><span className={SI_CABE}>Finalizar sesión</span></button>}
         </div>
       )}
     </footer>

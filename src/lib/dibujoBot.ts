@@ -1,3 +1,4 @@
+import { TIEMPOS_TRIGGER } from '../data/entreno'
 import type { Punto } from './aim'
 import { ALTO_BOT, DETALLES, SILUETA, type Contorno, type Material, type Zona } from './bot'
 import { crearSala, enPantalla, mezcla, rellenar, type Paleta, type Vista } from './escenaAim'
@@ -20,7 +21,7 @@ function tintas(c: Paleta): Record<Animo, Tintas> {
   const crear = (borde: string, luz: string, claro: number): Tintas => ({
     borde, luz,
     materiales: {
-      casco: mezcla(c.linea, c.gris, claro), chapa: mezcla(c.linea, c.gris, claro * 0.6), cuello: mezcla(c.fondo, c.linea, 0.6),
+      casco: mezcla(c.linea, c.gris, claro), chapa: mezcla(c.linea, c.gris, claro * 0.8), malla: mezcla(c.linea, c.gris, claro * 0.28),
       oscuro: mezcla(c.fondo, c.linea, 0.45), canto: mezcla(c.linea, c.hueso, claro * 0.85), luz,
     },
   })
@@ -184,7 +185,7 @@ function rotulo(e: Efecto, c: Paleta): { texto: string; detalle: string; color: 
   switch (e.tipo) {
     case 'cabeza': case 'cuerpo':
       return e.modo === 'Trigger'
-        ? { texto: '¡TRIGGER PERFECTO!', detalle: `${Math.round(e.ms ?? 0)} ms · ${donde} · ${signo(e.puntos)}`, color: e.tipo === 'cabeza' ? c.rojo : c.verde, tamano: 34 }
+        ? { texto: '¡TRIGGER PERFECTO!', detalle: `${Math.round(e.ms ?? 0)} ms${(e.ms ?? 0) < TIEMPOS_TRIGGER.reaccionMinima ? ' (de suerte)' : ''} · ${donde} · ${signo(e.puntos)}`, color: e.tipo === 'cabeza' ? c.rojo : c.verde, tamano: 34 }
         : { texto: `${donde} ${signo(e.puntos)}`, detalle: '', color: e.tipo === 'cabeza' ? c.rojo : c.gris, tamano: e.tipo === 'cabeza' ? 26 : 19 }
     case 'fallo': return { texto: `FALLO ${signo(e.puntos)}`, detalle: '', color: c.gris, tamano: 18 }
     case 'anticipado': return { texto: '¡DEMASIADO PRONTO!', detalle: `${e.ms} ms antes ${signo(e.puntos)}`, color: c.ambar, tamano: 30 }

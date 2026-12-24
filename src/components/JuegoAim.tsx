@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Crosshair, Flag, LogOut, Play, RotateCcw } from 'lucide-react'
-import { MODOS_ENTRENO, type AjustesAim } from '../lib/ajustesAim'
+import { controlesPosibles, MODOS_ENTRENO, type AjustesAim } from '../lib/ajustesAim'
 import { conBots, haJugado, type ConfigCampo } from '../lib/entreno'
 import { usePartidaAim, type FinCampo } from '../lib/partidaAim'
 import { prepararSonido } from '../lib/sonido'
@@ -24,11 +24,15 @@ export function JuegoAim({ ajustes, config, sensibilidad, directo, cambiar, term
   const jugando = fase === 'jugando' || fase === 'cuenta'
 
   const iniciar = () => { prepararSonido(); void empezar() }
+  const alReiniciar = useEffectEvent(reiniciarOleada)
   const alEscape = useEffectEvent(() => { if (jugando) pausar(); else salir() })
   useEffect(() => {
     // El Esc que ha soltado el ratón o la pantalla completa no debe hacer además otra cosa.
     const desde = performance.now()
-    const alPulsar = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.repeat && performance.now() - desde > 400) alEscape() }
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat && performance.now() - desde > 400) alEscape()
+      if (e.key.toLowerCase() === 'r' && !e.repeat && !e.ctrlKey && !e.metaKey && fase === 'jugando') alReiniciar()
+    }
     document.addEventListener('keydown', alPulsar)
     return () => document.removeEventListener('keydown', alPulsar)
   }, [fase])
@@ -79,7 +83,7 @@ export function JuegoAim({ ajustes, config, sensibilidad, directo, cambiar, term
             onSubmit={(e) => { e.preventDefault(); if (config.control !== 'Ratón' || sensibilidad) iniciar() }}>
             <div className="grid gap-4">
               <h2 className="text-3xl">Listo para entrenar</h2>
-              <Pestanas nombre="Modo" valor={ajustes.modo} opciones={MODOS_ENTRENO} cambiar={(modo) => cambiar({ modo })} />
+              <Pestanas nombre="Modo" valor={ajustes.modo} opciones={MODOS_ENTRENO.filter((m) => controlesPosibles(m).length)} cambiar={(modo) => cambiar({ modo })} />
               <AjustesPartida ajustes={ajustes} cambiar={cambiar} />
               {config.control === 'Ratón' && !sensibilidad && <MiSensibilidad obligatoria />}
               <button className="btn-rojo min-h-12 text-base" autoFocus><Play size={19} />Iniciar entrenamiento</button>

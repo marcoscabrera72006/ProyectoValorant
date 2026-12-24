@@ -75,7 +75,7 @@ export function ResumenBots({ fin, repetir, volver }: { fin: FinCampo & { partid
         ))}
       </dl>
       <div className="grid gap-2 bg-fondo px-4 py-3 text-sm">
-        {metas.map(({ clave, t }) => {
+        {daXP(s) && metas.map(({ clave, t }) => {
           const si = logrados.includes(clave)
           return (
             <p key={clave} className={`flex items-center gap-2 ${si ? 'text-verde' : 'text-gris'}`}>
@@ -83,7 +83,7 @@ export function ResumenBots({ fin, repetir, volver }: { fin: FinCampo & { partid
             </p>
           )
         })}
-        <p className="border-t border-linea/50 pt-2">
+        <p className={xp ? 'border-t border-linea/50 pt-2' : ''}>
           {xp ? <><b>{xp} XP</b> <span className="text-gris">si está entre tus {XP.aimDia} mejores de hoy.</span></>
             : <span className="text-gris">Sin XP: hacen falta {MERITOS.segundos} segundos y {MERITOS.disparos} disparos.</span>}
         </p>

@@ -284,11 +284,15 @@ export function usePartidaAim({ config, sensibilidad, sonido, directo, mira, alT
 
   /** Mide el campo y ajusta el canvas a los píxeles de verdad de la pantalla. */
   const medir = useEffectEvent((anchoReal?: number, altoReal?: number) => {
-    const [v, canvas] = [vivo.current, lienzo.current!]
+    const [v, canvas] = [vivo.current, lienzo.current]
+    // Al cerrarse el campo, el observador todavía puede avisar una última vez.
+    if (!canvas) return
     const [ancho, alto] = [canvas.clientWidth, canvas.clientHeight]
     if (!ancho || !alto) return
-    canvas.width = anchoReal ?? Math.round(ancho * devicePixelRatio)
-    canvas.height = altoReal ?? Math.round(alto * devicePixelRatio)
+    // La medida exacta solo corrige el redondeo. Si se aleja más de un píxel, es que no cuenta con el zoom de la pantalla.
+    const enPixeles = (css: number, exacto = NaN) => (Math.abs(exacto - css * devicePixelRatio) <= 1 ? exacto : Math.round(css * devicePixelRatio))
+    canvas.width = enPixeles(ancho, anchoReal)
+    canvas.height = enPixeles(alto, altoReal)
     // Con el ratón capturado, 103° de ancho siempre: es lo que hace que la sensibilidad sea la de Valorant.
     v.focal = conRaton ? focal(ancho) : Math.max(focal(ancho), alto * FOCAL_VERTICAL)
     const escala = canvas.width / ancho

@@ -7,7 +7,7 @@ export type Zona = 'HEAD' | 'BODY'
 export type Vertice = readonly [u: number, v: number]
 export type Contorno = readonly Vertice[]
 /** Con qué se pinta cada pieza. Los colores están en dibujoBot.ts. */
-export type Material = 'casco' | 'cuello' | 'chapa' | 'oscuro' | 'luz' | 'canto'
+export type Material = 'casco' | 'chapa' | 'malla' | 'oscuro' | 'luz' | 'canto'
 export interface Pieza { zona: Zona; material: Material; puntos: Contorno }
 
 export const ALTO_BOT = 1.86
@@ -21,10 +21,10 @@ const par = (zona: Zona, material: Material, puntos: Contorno): Pieza[] =>
 
 /** La silueta, de atrás hacia delante. Un disparo cuenta si cae dentro de alguna de estas piezas. */
 export const SILUETA: readonly Pieza[] = [
-  ...par('BODY', 'oscuro', [[0.05, 0], [0.19, 0], [0.18, 0.1], [0.165, 0.5], [0.175, 0.88], [0.02, 0.88], [0.035, 0.5]]),
-  ...par('BODY', 'oscuro', [[0.225, 0.84], [0.3, 0.84], [0.32, 1.08], [0.32, 1.34], [0.23, 1.34], [0.225, 1.08]]),
-  { zona: 'BODY', material: 'oscuro', puntos: simetrico([[0.14, 0.8], [0.17, 0.92], [0.14, 1.04]]) },
-  { zona: 'BODY', material: 'cuello', puntos: simetrico([[0.075, 1.46], [0.06, 1.61]]) },
+  ...par('BODY', 'malla', [[0.05, 0], [0.19, 0], [0.18, 0.1], [0.165, 0.5], [0.175, 0.88], [0.02, 0.88], [0.035, 0.5]]),
+  ...par('BODY', 'malla', [[0.225, 0.84], [0.3, 0.84], [0.32, 1.08], [0.32, 1.34], [0.23, 1.34], [0.225, 1.08]]),
+  { zona: 'BODY', material: 'malla', puntos: simetrico([[0.14, 0.8], [0.17, 0.92], [0.14, 1.04]]) },
+  { zona: 'BODY', material: 'malla', puntos: simetrico([[0.075, 1.46], [0.06, 1.61]]) },
   { zona: 'BODY', material: 'chapa', puntos: simetrico([[0.13, 1], [0.2, 1.14], [0.215, 1.46], [0.12, 1.53]]) },
   ...par('BODY', 'chapa', [[0.19, 1.31], [0.31, 1.27], [0.33, 1.42], [0.27, 1.52], [0.17, 1.53]]),
   { zona: 'HEAD', material: 'casco', puntos: simetrico([[0.055, 1.57], [0.1, 1.61], [0.12, 1.7], [0.112, 1.79], [0.065, 1.86]]) },

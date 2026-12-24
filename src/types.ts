@@ -102,11 +102,17 @@ export interface AarScrim {
   mantener: string
   cambiar: string
 }
+export interface ResumenPartida {
+  rondas: number
+  jugadores: JugadorImportable[]
+}
 export interface Partida {
   id: string; fecha: string; rival: string; mapa_id: string | null; tipo: TipoPartida
   favor: number; contra: number; ot: boolean; notas: string; creado: string
   /** Identificador único de Riot/HenrikDev cuando se importa automáticamente (evita duplicados). */
   riot_match_id?: string | null
+  /** Marcador completo (10 jugadores + ACS, HS%, ADR, FK) guardado al importar desde Valorant. */
+  resumen?: ResumenPartida | null
   /** Etiquetas de causa raíz en rondas perdidas (Scrim/Torneo). */
   fallos_scrim?: FalloScrim[]
   /** Repaso estructurado post-scrim (After-Action Review). */

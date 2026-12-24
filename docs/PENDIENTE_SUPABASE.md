@@ -36,6 +36,11 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
 > **Hecho el 24/12/2026** (migración `puesta_al_dia_pr15_a_pr25`): la base real coincide con `schema.sql` hasta el PR #25. No hace falta repetirlo.
+>
+> **Pendiente tras PR #27 (marcador completo 5v5 en Partidas):** ejecutar esta única línea en el SQL Editor para guardar los 10 jugadores + ACS/% HS/ADR/FK al importar (sin ella la web funciona igual gracias al fallback automático, pero solo guarda K/D/A del equipo):
+> ```sql
+> alter table public.partidas add column if not exists resumen jsonb;
+> ```
 
 1. Hacer `git pull origin main`.
 2. Revisar `git diff 60c426d..main -- supabase/schema.sql` para ver todas las tablas, columnas y `CHECK` nuevos:

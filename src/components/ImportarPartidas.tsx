@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Check, Download, RefreshCw, Target } from 'lucide-react'
+import { Check, ChevronDown, Download, RefreshCw, Target, Users } from 'lucide-react'
 import {
   buscarMapaId,
+  clasificarPartida,
   emparejarEquipoEnPartida,
+  etiquetaGrupo,
   objetivosRellenablesDePartida,
   yaEstaImportada,
 } from '../lib/importarPartidas'
@@ -10,6 +12,7 @@ import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { fechaCorta, uid } from '../lib/util'
 import type { ModoImportacion, PartidaImportable } from '../types'
+import { MarcadorCompleto } from './MarcadorCompleto'
 import { FotoAgente } from './MediaValorant'
 import { Modal, Pestanas, Vacio } from './ui'
 
@@ -34,6 +37,7 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
   const [rivales, setRivales] = useState<Record<string, string>>({})
   const [rellenarObjetivos, setRellenarObjetivos] = useState(true)
   const [importando, setImportando] = useState(false)
+  const [previewId, setPreviewId] = useState<string | null>(null)
 
   const perfilElegido = conRiot.find((p) => p.id === perfilId)
 
@@ -71,9 +75,11 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
     for (const m of resultados) {
       if (!seleccionadas.has(m.riot_match_id) || yaEstaImportada(db, m.riot_match_id)) continue
       const partidaId = uid()
+      const emparejados = emparejarEquipoEnPartida(m, db.perfiles)
+      const grupo = etiquetaGrupo(m, emparejados.length)
       const rivalTexto =
         (rivales[m.riot_match_id] ?? '').trim() ||
-        (m.tipo === 'Ranked' ? 'Ranked' : m.tipo === 'Torneo' ? 'Premier' : 'Scrim')
+        (m.tipo === 'Ranked' ? (grupo ? `Ranked (${grupo})` : 'Ranked') : m.tipo === 'Torneo' ? 'Premier' : 'Scrim')
 
       const okPartida = await crear('partidas', {
         id: partidaId,
@@ -87,11 +93,11 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
         notas: 'Importada automáticamente desde Valorant',
         creado: new Date().toISOString(),
         riot_match_id: m.riot_match_id,
+        resumen: { rondas: m.rondas, jugadores: m.jugadores },
       })
       if (!okPartida) continue
       guardadas++
 
-      const emparejados = emparejarEquipoEnPartida(m, db.perfiles)
       for (const { perfil, datos } of emparejados) {
         await guardar(
           'partida_stats',
@@ -191,7 +197,10 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                     const marcada = seleccionadas.has(m.riot_match_id)
                     const emparejados = emparejarEquipoEnPartida(m, db.perfiles)
                     const rellenables = objetivosRellenablesDePartida(db, m, emparejados)
+                    const ambito = clasificarPartida(m, emparejados.length)
+                    const grupo = etiquetaGrupo(m, emparejados.length)
                     const ganada = m.favor > m.contra
+                    const viendoCompleta = previewId === m.riot_match_id
 
                     return (
                       <li
@@ -216,6 +225,9 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                               <p className="flex flex-wrap items-center gap-2 font-semibold">
                                 <span>{m.mapa}</span>
                                 <span className="ficha py-0! text-[11px]">{m.tipo}</span>
+                                <span className={`ficha py-0! text-[11px] ${ambito === 'equipo' ? 'text-verde' : 'text-ambar'}`}>
+                                  {ambito === 'equipo' ? `Equipo${grupo ? ` · ${grupo}` : ''}` : grupo ?? 'Solo / Dúo / Trío'}
+                                </span>
                                 {m.ot && <span className="ficha py-0! text-[11px]">OT</span>}
                                 {repetida && (
                                   <span className="inline-flex items-center gap-1 text-xs text-verde">
@@ -225,11 +237,12 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                               </p>
                               <p className="text-xs text-gris">
                                 {fechaCorta(m.fecha)} ·{' '}
-                                <span className={emparejados.length >= 5 ? 'font-semibold text-verde' : ''}>
-                                  {emparejados.length >= 5
-                                    ? 'Equipo completo (5/5)'
-                                    : `${emparejados.length === 1 ? 'SoloQ (1 del equipo)' : `Grupo (${emparejados.length} del equipo)`}`}
+                                <span className={emparejados.length >= 4 ? 'font-semibold text-verde' : ''}>
+                                  {emparejados.length === 1
+                                    ? '1 del equipo detectado'
+                                    : `${emparejados.length} del equipo detectados`}
                                 </span>
+                                {m.jugadores.length > 0 && ` · ${m.jugadores.length} jugadores en marcador`}
                                 {rellenables.length > 0 && (
                                   <span className="ml-2 inline-flex items-center gap-1 text-ambar">
                                     <Target size={11} aria-hidden />
@@ -240,15 +253,29 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                             </div>
                           </label>
 
-                          {!repetida && (m.tipo === 'Scrim' || m.tipo === 'Torneo') && (
-                            <input
-                              className="campo w-48! py-1.5! text-xs!"
-                              placeholder="Nombre del rival…"
-                              value={rivales[m.riot_match_id] ?? ''}
-                              onChange={(e) => setRivales((prev) => ({ ...prev, [m.riot_match_id]: e.target.value }))}
-                              aria-label={`Nombre del rival en ${m.mapa}`}
-                            />
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!repetida && (m.tipo === 'Scrim' || m.tipo === 'Torneo') && (
+                              <input
+                                className="campo w-44! py-1.5! text-xs!"
+                                placeholder="Nombre del rival…"
+                                value={rivales[m.riot_match_id] ?? ''}
+                                onChange={(e) => setRivales((prev) => ({ ...prev, [m.riot_match_id]: e.target.value }))}
+                                aria-label={`Nombre del rival en ${m.mapa}`}
+                              />
+                            )}
+                            {m.jugadores.length > 0 && (
+                              <button
+                                type="button"
+                                className="btn-gris btn-sm"
+                                aria-expanded={viendoCompleta}
+                                onClick={() => setPreviewId(viendoCompleta ? null : m.riot_match_id)}
+                              >
+                                <Users size={13} aria-hidden />
+                                {viendoCompleta ? 'Ocultar' : 'Ver 5v5'}
+                                <ChevronDown size={13} className={`transition-transform ${viendoCompleta ? 'rotate-180' : ''}`} />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {emparejados.length > 0 && (
@@ -259,10 +286,17 @@ export function ModalImportarPartidas({ cerrar }: { cerrar: () => void }) {
                                 <b className="font-semibold text-hueso">{perfil.nombre}</b>
                                 <span className="tabular-nums text-gris">
                                   {datos.k}/{datos.d}/{datos.a}
+                                  {datos.acs != null ? ` · ${datos.acs} ACS` : ''}
                                   {datos.hs_pct != null ? ` · ${datos.hs_pct}% HS` : ''}
                                 </span>
                               </span>
                             ))}
+                          </div>
+                        )}
+
+                        {viendoCompleta && (
+                          <div className="pt-1 pl-7">
+                            <MarcadorCompleto jugadores={m.jugadores} favor={m.favor} contra={m.contra} rondas={m.rondas} />
                           </div>
                         )}
                       </li>

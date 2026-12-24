@@ -146,14 +146,14 @@ export function Layout({ children }: { children: ReactNode }) {
     <NavLink key={ruta} to={ruta} end={ruta === '/'}
       onMouseEnter={() => precargarRuta(ruta)}
       onFocus={() => precargarRuta(ruta)}
-      className={({ isActive }) => `group flex min-h-10 items-center gap-3 border-l-4 px-4 text-[14.5px] transition-colors ${
+      className={({ isActive }) => `group flex min-h-9 items-center gap-3 border-l-4 px-4 text-sm transition-colors ${
         isActive
           ? 'border-rojo bg-gradient-to-r from-rojo/15 via-alza/85 to-transparent font-semibold text-hueso'
           : 'border-transparent text-gris hover:bg-alza/70 hover:text-hueso'
       }`}>
       {({ isActive }) => (
         <>
-          <Icono size={17} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
+          <Icono size={16} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
           <span className="flex-1 truncate">{texto}</span>
           {ruta === '/calendario' && rsvpPendiente && (
             <span className="size-2 shrink-0 bg-rojo" title="Tienes un evento próximo sin confirmar asistencia" aria-label="Asistencia pendiente" />
@@ -163,7 +163,7 @@ export function Layout({ children }: { children: ReactNode }) {
     </NavLink>
   )
   const usuario = (
-    <div className="flex items-center gap-2 border-t border-linea/50 p-3.5">
+    <div className="flex items-center gap-2 border-t border-linea/50 p-3">
       <Avatar perfil={yo!} />
       <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate pl-1 font-semibold hover:underline">{yo!.nombre}</Link>
       <RegaloPendiente />
@@ -174,22 +174,22 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
-      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta lg:flex">
-        <Link to="/" className="group block px-5 pt-5 pb-4"><Marca alto={40} /></Link>
-        <div className="px-4 pb-3">
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
+        <Link to="/" className="group block px-5 pt-4 pb-3"><Marca alto={38} /></Link>
+        <div className="px-4 pb-2">
           <button
             type="button"
             onClick={() => setPaleta(true)}
-            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-2 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
+            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-1.5 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
           >
             <span className="inline-flex items-center gap-2"><Search size={14} aria-hidden />Ir rápido…</span>
             <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] tracking-wider text-gris">Ctrl K</kbd>
           </button>
         </div>
-        <nav className="grid flex-1 content-start gap-2 pb-2" aria-label="Secciones">
+        <nav className="grid flex-1 content-start gap-1 pb-1" aria-label="Secciones">
           {GRUPOS_NAV.map((g) => (
             <div key={g.titulo} className="grid">
-              <p className="px-4 pt-2 pb-1 text-[10px] font-semibold tracking-[0.2em] text-gris/65 uppercase select-none">
+              <p className="px-4 pt-1.5 pb-0.5 text-[10px] font-semibold tracking-[0.2em] text-gris/65 uppercase select-none">
                 {g.titulo}
               </p>
               {g.items.map(enlace)}

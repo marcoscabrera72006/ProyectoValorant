@@ -16,15 +16,15 @@ export default function Entrada() {
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   return (
-    <main className="grid min-h-dvh content-center gap-8 overflow-hidden p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16 lg:p-16">
+    <main className="lienzo-tactico mx-auto grid min-h-dvh max-w-6xl content-center gap-8 overflow-hidden p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16 lg:p-16">
       <div className="grid gap-6">
-        <h1>
+        <h1 className="hero-titulo">
           <span className="sr-only">El Melo</span>
           <Wordmark className="h-auto w-[min(100%,22rem)] sm:w-[min(100%,28rem)]" destacarM />
         </h1>
         <EscudoAnimado className="hidden w-64 sm:block lg:w-80" />
       </div>
-      <form className="grid w-full max-w-md gap-4 bg-carta p-6 sm:p-8" onSubmit={async (e) => {
+      <form className="carta grid w-full max-w-md gap-4 border-t-2 border-t-rojo p-6 shadow-2xl sm:p-8" onSubmit={async (e) => {
         e.preventDefault()
         if (ocupado) return
         setOcupado(true)

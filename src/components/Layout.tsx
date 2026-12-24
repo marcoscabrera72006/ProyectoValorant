@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
 } from 'lucide-react'
+import { proximos } from '../lib/calculos'
 import { reiniciarLocal } from '../lib/local'
 import { precargarEnSegundoPlano, precargarRuta } from '../lib/precarga'
 import { porReclamar } from '../lib/semanaAim'
@@ -10,14 +11,41 @@ import { fijarSonidoUi, instalarSonidosGlobales, sonidoUiActivo, suscribirSonido
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { Marca } from './Logo'
-import { PaletaComandos } from './PaletaComandos'
 import { Avatar } from './ui'
 
-const SECCIONES: [string, string, LucideIcon][] = [
-  ['/', 'Inicio', House], ['/calendario', 'Calendario', CalendarDays], ['/diario', 'Diario', NotebookPen], ['/mapas', 'Mapas', Map],
-  ['/entrenamiento', 'Entrenamiento', Dumbbell], ['/vods', 'VODs y clips', Clapperboard], ['/partidas', 'Partidas', Trophy],
-  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas y DPI', Crosshair], ['/sorteo', 'Sorteo', Dices],
+const PaletaComandos = lazy(() => import('./PaletaComandos').then((m) => ({ default: m.PaletaComandos })))
+
+type ItemNav = [string, string, LucideIcon]
+
+const GRUPOS_NAV: { titulo: string; items: ItemNav[] }[] = [
+  {
+    titulo: 'Competición',
+    items: [
+      ['/', 'Inicio', House],
+      ['/calendario', 'Calendario', CalendarDays],
+      ['/partidas', 'Partidas', Trophy],
+      ['/mapas', 'Mapas', Map],
+    ],
+  },
+  {
+    titulo: 'Mejora',
+    items: [
+      ['/entrenamiento', 'Entrenamiento', Dumbbell],
+      ['/vods', 'VODs y clips', Clapperboard],
+      ['/diario', 'Diario', NotebookPen],
+    ],
+  },
+  {
+    titulo: 'Club',
+    items: [
+      ['/equipo', 'Equipo', Users],
+      ['/mirillas', 'Mirillas y DPI', Crosshair],
+      ['/sorteo', 'Sorteo', Dices],
+    ],
+  },
 ]
+
+const SECCIONES: ItemNav[] = GRUPOS_NAV.flatMap((g) => g.items)
 
 function ModoLocal() {
   const [ver, setVer] = useState(false)
@@ -66,11 +94,14 @@ function BotonSonido() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { yo, salir } = useStore()
+  const { db, yo, salir } = useStore()
   const { pathname } = useLocation()
   const [mas, setMas] = useState(false)
   const [paleta, setPaleta] = useState(false)
   const lienzoRef = useRef<HTMLDivElement>(null)
+  const rsvpPendiente = proximos(db.eventos).some(
+    (e) => !db.asistencias.some((a) => a.evento_id === e.id && a.perfil_id === yo!.id),
+  )
   useEffect(() => { setMas(false); window.scrollTo(0, 0) }, [pathname])
   useEffect(() => instalarSonidosGlobales(), [])
   useEffect(() => precargarEnSegundoPlano(), [])
@@ -112,25 +143,28 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', alTecla)
   }, [])
 
-  const enlace = ([ruta, texto, Icono]: (typeof SECCIONES)[number]) => (
+  const enlace = ([ruta, texto, Icono]: ItemNav) => (
     <NavLink key={ruta} to={ruta} end={ruta === '/'}
       onMouseEnter={() => precargarRuta(ruta)}
       onFocus={() => precargarRuta(ruta)}
-      className={({ isActive }) => `group flex min-h-11 items-center gap-3 border-l-4 px-4 text-[15px] transition-colors ${
+      className={({ isActive }) => `group flex min-h-9 items-center gap-3 border-l-4 px-4 text-sm transition-colors ${
         isActive
           ? 'border-rojo bg-gradient-to-r from-rojo/15 via-alza/85 to-transparent font-semibold text-hueso'
           : 'border-transparent text-gris hover:bg-alza/70 hover:text-hueso'
       }`}>
       {({ isActive }) => (
         <>
-          <Icono size={18} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
-          {texto}
+          <Icono size={16} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
+          <span className="flex-1 truncate">{texto}</span>
+          {ruta === '/calendario' && rsvpPendiente && (
+            <span className="size-2 shrink-0 bg-rojo" title="Tienes un evento próximo sin confirmar asistencia" aria-label="Asistencia pendiente" />
+          )}
         </>
       )}
     </NavLink>
   )
   const usuario = (
-    <div className="flex items-center gap-2 border-t border-linea/50 p-3.5">
+    <div className="flex items-center gap-2 border-t border-linea/50 p-3">
       <Avatar perfil={yo!} />
       <Link to={`/equipo/${yo!.id}`} title="Ver mi perfil" className="min-w-0 flex-1 truncate pl-1 font-semibold hover:underline">{yo!.nombre}</Link>
       <RegaloPendiente />
@@ -141,19 +175,28 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
-      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta lg:flex">
-        <Link to="/" className="group block px-5 pt-5 pb-4"><Marca alto={40} /></Link>
-        <div className="px-4 pb-3">
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
+        <Link to="/" className="group block px-5 pt-4 pb-3"><Marca alto={38} /></Link>
+        <div className="px-4 pb-2">
           <button
             type="button"
             onClick={() => setPaleta(true)}
-            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-2 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
+            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-1.5 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
           >
             <span className="inline-flex items-center gap-2"><Search size={14} aria-hidden />Ir rápido…</span>
             <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] tracking-wider text-gris">Ctrl K</kbd>
           </button>
         </div>
-        <nav className="grid flex-1 content-start" aria-label="Secciones">{SECCIONES.map(enlace)}</nav>
+        <nav className="grid flex-1 content-start gap-1 pb-1" aria-label="Secciones">
+          {GRUPOS_NAV.map((g) => (
+            <div key={g.titulo} className="grid">
+              <p className="px-4 pt-1.5 pb-0.5 text-[10px] font-semibold tracking-[0.2em] text-gris/65 uppercase select-none">
+                {g.titulo}
+              </p>
+              {g.items.map(enlace)}
+            </div>
+          ))}
+        </nav>
         {usuario}
       </aside>
 
@@ -180,7 +223,11 @@ export function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <PaletaComandos abierto={paleta} cerrar={() => setPaleta(false)} />
+      {paleta && (
+        <Suspense fallback={null}>
+          <PaletaComandos abierto={paleta} cerrar={() => setPaleta(false)} />
+        </Suspense>
+      )}
 
       {mas && (
         <div className="fixed inset-x-0 bottom-16 z-30 max-h-[70dvh] overflow-y-auto border-t border-linea bg-carta lg:hidden">
@@ -191,8 +238,11 @@ export function Layout({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-linea bg-carta lg:hidden" aria-label="Secciones principales">
         {SECCIONES.slice(0, 4).map(([ruta, texto, Icono]) => (
           <NavLink key={ruta} to={ruta} end={ruta === '/'}
-            className={({ isActive }) => `grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${isActive && !mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}>
+            className={({ isActive }) => `relative grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${isActive && !mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}>
             <Icono size={20} aria-hidden />{texto}
+            {ruta === '/calendario' && rsvpPendiente && (
+              <span className="absolute top-2 right-[28%] size-1.5 bg-rojo" aria-label="Asistencia pendiente" />
+            )}
           </NavLink>
         ))}
         <button className={`grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}

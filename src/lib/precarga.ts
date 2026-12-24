@@ -18,6 +18,9 @@ export const cargadores = {
 
 type RutaCargable = keyof typeof cargadores
 
+/** Rutas más visitadas que se precargan cuando el navegador queda libre; el resto se precarga al hacer hover/focus. */
+const PRIORITARIAS: readonly RutaCargable[] = ['/partidas', '/calendario', '/entrenamiento']
+
 const iniciados = new Set<RutaCargable>()
 
 export function precargarRuta(ruta: string) {
@@ -28,21 +31,22 @@ export function precargarRuta(ruta: string) {
   void cargadores[clave]().catch(() => { iniciados.delete(clave) })
 }
 
-/** Precarga el resto de pestañas cuando el navegador está libre tras el arranque. */
+/** Precarga las rutas más usadas cuando el navegador está libre, respetando el modo ahorro de datos. */
 export function precargarEnSegundoPlano(): () => void {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } }
+  if (nav.connection?.saveData) return () => {}
+
   const lanzar = () => {
-    for (const clave of Object.keys(cargadores) as RutaCargable[]) {
-      precargarRuta(clave)
-    }
+    for (const clave of PRIORITARIAS) precargarRuta(clave)
   }
   const win = window as Window & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
     cancelIdleCallback?: (id: number) => void
   }
   if (win.requestIdleCallback) {
-    const id = win.requestIdleCallback(lanzar, { timeout: 1500 })
+    const id = win.requestIdleCallback(lanzar, { timeout: 2000 })
     return () => win.cancelIdleCallback?.(id)
   }
-  const t = window.setTimeout(lanzar, 600)
+  const t = window.setTimeout(lanzar, 1200)
   return () => window.clearTimeout(t)
 }

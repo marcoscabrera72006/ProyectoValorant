@@ -280,6 +280,8 @@ create table if not exists public.partidas (
 alter table public.partidas add column if not exists riot_match_id text;
 create unique index if not exists partidas_riot_match_unico
   on public.partidas (riot_match_id) where riot_match_id is not null;
+-- Marcador completo (10 jugadores + ACS, % HS, ADR, FK) al importar una partida desde Valorant.
+alter table public.partidas add column if not exists resumen jsonb;
 -- Análisis post-scrim (AAR) y etiquetas de causa raíz en rondas perdidas.
 alter table public.partidas add column if not exists fallos_scrim text[] not null default '{}';
 alter table public.partidas drop constraint if exists partidas_fallos_scrim_check;

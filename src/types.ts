@@ -102,11 +102,21 @@ export interface AarScrim {
   mantener: string
   cambiar: string
 }
+export type AmbitoPartida = 'equipo' | 'solo'
+
+export interface ResumenPartida {
+  rondas: number
+  jugadores: JugadorImportable[]
+  /** Destino elegido manualmente al importar (ej. stack con randoms en Equipo). Sin él se deduce automáticamente. */
+  ambito?: AmbitoPartida | null
+}
 export interface Partida {
   id: string; fecha: string; rival: string; mapa_id: string | null; tipo: TipoPartida
   favor: number; contra: number; ot: boolean; notas: string; creado: string
   /** Identificador único de Riot/HenrikDev cuando se importa automáticamente (evita duplicados). */
   riot_match_id?: string | null
+  /** Marcador completo (10 jugadores + ACS, HS%, ADR, FK) guardado al importar desde Valorant. */
+  resumen?: ResumenPartida | null
   /** Etiquetas de causa raíz en rondas perdidas (Scrim/Torneo). */
   fallos_scrim?: FalloScrim[]
   /** Repaso estructurado post-scrim (After-Action Review). */
@@ -227,6 +237,8 @@ export interface JugadorImportable {
   riot_id: string
   agente: string
   mismo_equipo: boolean
+  /** Perfil del equipo asignado manualmente (útil cuando el jugador entró con una smurf). */
+  perfil_id?: string | null
   k: number
   d: number
   a: number

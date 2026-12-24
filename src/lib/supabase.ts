@@ -97,7 +97,17 @@ function crearBackend(sb: SupabaseClient): Backend {
         if (filas.length < PAGINA) return todo as unknown as DB[T]
       }
     },
-    async insertar(tabla, filas) { comprueba(await sb.from(tabla).insert(filas as never)) },
+    async insertar(tabla, filas) {
+      const r = await sb.from(tabla).insert(filas as never)
+      // Si aún no se ha aplicado la migración opcional `partidas.resumen` en Supabase,
+      // reintenta sin esa columna para que la importación no se bloquee.
+      if (r.error?.code === 'PGRST204' && tabla === 'partidas' && /resumen/i.test(r.error.message)) {
+        const sinResumen = (filas as unknown as Record<string, unknown>[]).map(({ resumen: _r, ...resto }) => resto)
+        comprueba(await sb.from(tabla).insert(sinResumen as never))
+        return
+      }
+      comprueba(r)
+    },
     async actualizar(tabla, id, cambios) {
       const r = comprueba(await sb.from(tabla).update(cambios as never).eq('id', id).select('id')) as unknown[]
       if (!r.length) throw new Error('Alguien lo ha borrado mientras lo editabas.')
@@ -164,7 +174,7 @@ function crearBackend(sb: SupabaseClient): Backend {
 
     importarPartidas: FUNCION_PARTIDAS ? async (riotId, modo: ModoImportacion = 'all') => {
       const { data, error } = await sb.functions.invoke<{ partidas: PartidaImportable[]; error?: string }>(FUNCION_PARTIDAS, {
-        body: { accion: 'partidas', riot_id: riotId, modo, limite: 6 },
+        body: { accion: 'partidas', riot_id: riotId, modo, limite: 10 },
       })
       if (error || !data?.partidas) {
         throw new Error(data?.error || 'No se han podido traer las partidas de Valorant. Revisa el Riot ID o prueba en un minuto.')

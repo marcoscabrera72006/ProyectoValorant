@@ -1,26 +1,126 @@
+import { useMemo, useState } from 'react'
+import { CalendarCheck2, Crosshair, Download, Flame, Target, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EscudoAnimado } from '../components/EscudoAnimado'
+import { FilaPartida } from '../components/FilaPartida'
+import { ModalImportarPartidas } from '../components/ImportarPartidas'
 import { Wordmark } from '../components/Logo'
-import { RSVPBotones } from '../components/RSVP'
-import { Marcador } from '../components/Marcador'
 import { FondoMapa } from '../components/MediaValorant'
-import { Vacio } from '../components/ui'
-import { ANIMOS } from '../data/juego'
-import { mediasMapas, proximos } from '../lib/calculos'
+import { RSVPBotones } from '../components/RSVP'
+import { Avatar, Vacio } from '../components/ui'
+import { ANIMOS, DIAS, FRANJAS } from '../data/juego'
+import { balance, estadisticas, mediasMapas, proximos } from '../lib/calculos'
+import { clasificarPartida } from '../lib/importarPartidas'
+import { evaluarObjetivo, textoMeta } from '../lib/objetivos'
+import { falloRepetidoEnScrims } from '../lib/stratbook'
 import { useStore } from '../lib/store'
-import { fechaCorta, fechaLarga, num } from '../lib/util'
+import { backend } from '../lib/supabase'
+import { fechaCorta, fechaLarga, hoy, lunesDe, num, sumaDias } from '../lib/util'
+import type { Stat } from '../types'
 
 export default function Inicio() {
-  const { db } = useStore()
+  const { db, yo } = useStore()
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [importando, setImportando] = useState(false)
+
   const prox = proximos(db.eventos)[0]
   const nombreMapa = (id: string | null) => db.mapas.find((m) => m.id === id)?.nombre
-  const ultimas = [...db.partidas].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)).slice(0, 5)
-  const mejor = mediasMapas(db)[0]
-  const entradas = db.diario.filter((e) => e.publica).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)).slice(0, 3)
+
+  const statsPorPartida = useMemo(() => {
+    const m = new Map<string, Stat[]>()
+    for (const s of db.partida_stats) {
+      const arr = m.get(s.partida_id) ?? []
+      arr.push(s)
+      m.set(s.partida_id, arr)
+    }
+    return m
+  }, [db.partida_stats])
+
+  const partidasOrdenadas = useMemo(
+    () => [...db.partidas].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)),
+    [db.partidas],
+  )
+  const ultimas = partidasOrdenadas.slice(0, 4)
+  const partidasEquipo = useMemo(
+    () => partidasOrdenadas.filter((p) => clasificarPartida(p, statsPorPartida.get(p.id)?.length ?? 0) === 'equipo'),
+    [partidasOrdenadas, statsPorPartida],
+  )
+  const baseRacha = partidasEquipo.length ? partidasEquipo : partidasOrdenadas
+  const resumenForma = useMemo(() => balance(baseRacha), [baseRacha])
+  const racha5 = baseRacha.slice(0, 5)
+
+  // Mejor hueco de disponibilidad esta semana (de hoy en adelante, prioriza el primero con >= 5 jugadores).
+  const mejorHueco = useMemo(() => {
+    const hoyIso = hoy()
+    const semana = lunesDe(hoyIso)
+    const deSemana = db.disponibilidad.filter((d) => d.semana === semana && db.perfiles.some((p) => p.id === d.perfil_id))
+    let candidato: { dia: string; franja: string; cuantos: number } | null = null
+    for (let dIdx = 0; dIdx < DIAS.length; dIdx++) {
+      if (sumaDias(semana, dIdx) < hoyIso) continue
+      for (const f of FRANJAS) {
+        const clave = `${dIdx}-${f.id}`
+        const cuantos = deSemana.filter((d) => d.huecos.includes(clave)).length
+        if (cuantos >= 5) return { dia: DIAS[dIdx], franja: f.id, cuantos, hayCinco: true }
+        if (cuantos > 0 && (!candidato || cuantos > candidato.cuantos)) {
+          candidato = { dia: DIAS[dIdx], franja: f.id, cuantos }
+        }
+      }
+    }
+    return candidato ? { ...candidato, hayCinco: false } : null
+  }, [db.disponibilidad, db.perfiles])
+
+  // Líder de la semana actual de Aim.
+  const liderAim = useMemo(() => {
+    const ordenado = [...db.aim_semana].sort((a, b) => b.puntos - a.puntos || b.precision - a.precision)[0]
+    if (!ordenado) return null
+    const perfil = db.perfiles.find((p) => p.id === ordenado.perfil_id)
+    return perfil ? { perfil, puntos: ordenado.puntos } : null
+  }, [db.aim_semana, db.perfiles])
+
+  // Objetivos activos del jugador actual (`yo`).
+  const misObjetivos = useMemo(() => {
+    if (!yo) return []
+    return db.objetivos
+      .filter((o) => o.perfil_id === yo.id && o.estado === 'Activo')
+      .map((o) => ({
+        objetivo: o,
+        ev: evaluarObjetivo(o, db.registros_objetivo.filter((r) => r.objetivo_id === o.id)),
+      }))
+      .slice(0, 3)
+  }, [db.objetivos, db.registros_objetivo, yo])
+
+  // Top 3 mapas: por winrate real si hay partidas, o por nota del equipo si aún no hay partidas.
+  const topMapas = useMemo(() => {
+    const stats = estadisticas(db, baseRacha)
+    if (stats.mapas.length > 0) {
+      return stats.mapas.slice(0, 3).map((m) => ({
+        mapa: m.mapa,
+        dato: `${num(m.winrate, 0)}%`,
+        sub: `${m.ganadas}V / ${m.jugadas - m.ganadas}D`,
+        positivo: m.winrate >= 50,
+      }))
+    }
+    return mediasMapas(db).slice(0, 3).map((m) => ({
+      mapa: m.mapa,
+      dato: num(m.media),
+      sub: `${m.votos} ${m.votos === 1 ? 'voto' : 'votos'}`,
+      positivo: m.media >= 7,
+    }))
+  }, [db, baseRacha])
+
+  const patronFallo = useMemo(() => falloRepetidoEnScrims(db.partidas), [db.partidas])
+  const ultimaEntrada = useMemo(
+    () =>
+      db.diario
+        .filter((e) => e.publica)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado))[0] ?? null,
+    [db.diario],
+  )
 
   return (
-    <div className="grid gap-10">
-      <section className="grid items-center gap-8 border-b border-linea/60 pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-14">
+    <div className="grid gap-8">
+      {/* ── Hero: Wordmark EL MELO + Próximo partido + Escudo animado ── */}
+      <section className="grid items-center gap-8 border-b border-linea/60 pb-9 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-14">
         <div className="grid gap-6">
           <h1 className="hero-titulo">
             <span className="sr-only">El Melo</span>
@@ -44,53 +144,248 @@ export default function Inicio() {
         <EscudoAnimado className="pointer-events-none mx-auto w-44 sm:w-52 lg:mx-0 lg:w-72" />
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-        <section>
-          <div className="mb-3 flex items-baseline justify-between"><h2 className="text-3xl">Últimos resultados</h2><Link to="/partidas" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ver todas</Link></div>
+      {/* ── Tira de pulso operativo (4 accesos rápidos con datos reales) ── */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Pulso del equipo">
+        <Link to="/partidas" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
+          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <span>{partidasEquipo.length ? 'Winrate equipo' : 'Winrate global'}</span>
+            <Flame size={14} className="text-rojo" aria-hidden />
+          </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-titulo text-4xl leading-none font-bold tabular-nums">
+              {resumenForma.jugadas ? `${num(resumenForma.winrate, 0)}%` : '–'}
+            </span>
+            {racha5.length > 0 && (
+              <span className="flex gap-1" aria-label="Últimos resultados">
+                {racha5.map((p) => {
+                  const g = p.favor > p.contra
+                  const e = p.favor === p.contra
+                  return (
+                    <span
+                      key={p.id}
+                      className={`grid size-5 place-items-center text-[10px] font-bold ${
+                        g ? 'bg-verde/20 text-verde' : e ? 'bg-ambar/20 text-ambar' : 'bg-rojo/20 text-rojo'
+                      }`}
+                    >
+                      {g ? 'V' : e ? 'E' : 'D'}
+                    </span>
+                  )
+                })}
+              </span>
+            )}
+          </div>
+          <span className="truncate text-xs text-gris">
+            {resumenForma.jugadas ? `${resumenForma.ganadas}V / ${resumenForma.jugadas - resumenForma.ganadas}D en ${resumenForma.jugadas} part.` : 'Sin partidas aún'}
+          </span>
+        </Link>
+
+        <Link to="/calendario" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
+          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <span>Disponibilidad</span>
+            <CalendarCheck2 size={14} className={mejorHueco?.hayCinco ? 'text-verde' : 'text-gris'} aria-hidden />
+          </span>
+          <span className={`truncate font-titulo text-3xl leading-none font-bold ${mejorHueco?.hayCinco ? 'text-verde' : 'text-hueso'}`}>
+            {mejorHueco ? `${mejorHueco.dia.slice(0, 3)} · ${mejorHueco.franja}` : 'Sin marcar'}
+          </span>
+          <span className="truncate text-xs text-gris">
+            {mejorHueco
+              ? mejorHueco.hayCinco
+                ? `Hay equipo (${mejorHueco.cuantos} libres)`
+                : `Máximo ${mejorHueco.cuantos} esta semana`
+              : 'Marca tus horas esta semana'}
+          </span>
+        </Link>
+
+        <Link to="/entrenamiento?ver=aim" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
+          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <span>Líder aim semanal</span>
+            <Crosshair size={14} className="text-ambar" aria-hidden />
+          </span>
+          <span className="truncate font-titulo text-3xl leading-none font-bold text-hueso">
+            {liderAim ? liderAim.perfil.nombre : 'Sin marcas'}
+          </span>
+          <span className="truncate text-xs text-gris tabular-nums">
+            {liderAim ? `${num(liderAim.puntos, 0)} puntos esta semana` : 'Haz 60 s de calentamiento'}
+          </span>
+        </Link>
+
+        <Link
+          to={patronFallo ? '/partidas' : '/entrenamiento?ver=objetivos'}
+          className={`carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60 ${patronFallo ? 'border-l-2 border-l-ambar' : ''}`}
+        >
+          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <span>{patronFallo ? 'Foco en scrims' : 'Tus objetivos'}</span>
+            {patronFallo ? <TriangleAlert size={14} className="text-ambar" aria-hidden /> : <Target size={14} className="text-verde" aria-hidden />}
+          </span>
+          <span className={`truncate font-titulo text-3xl leading-none font-bold ${patronFallo ? 'text-ambar' : 'text-hueso'}`}>
+            {patronFallo
+              ? patronFallo.fallo
+              : misObjetivos.length
+                ? `${misObjetivos.length} ${misObjetivos.length === 1 ? 'activo' : 'activos'}`
+                : 'Sin foco'}
+          </span>
+          <span className="truncate text-xs text-gris">
+            {patronFallo
+              ? `Repetido en ${patronFallo.seguidos} scrims seguidos`
+              : misObjetivos.length
+                ? misObjetivos[0].objetivo.titulo
+                : 'Añade un objetivo de partida'}
+          </span>
+        </Link>
+      </section>
+
+      {/* ── Cuerpo principal: Últimas partidas (izquierda) + Objetivos y Map Pool (derecha) ── */}
+      <div className="grid items-start gap-8 lg:grid-cols-[1.45fr_1fr]">
+        <section className="grid gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-3xl">Últimas partidas</h2>
+            <div className="flex items-center gap-3">
+              {backend.importarPartidas && (
+                <button type="button" className="btn-gris btn-sm" onClick={() => setImportando(true)}>
+                  <Download size={13} />Importar
+                </button>
+              )}
+              <Link to="/partidas" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ver todas</Link>
+            </div>
+          </div>
           {ultimas.length ? (
-            <ul className="divide-y divide-linea/60">
-              {ultimas.map((p) => (
-                <li key={p.id} className="-mx-2 flex items-center gap-4 px-2 py-3 transition-colors hover:bg-carta/75">
-                  <Marcador p={p} />
-                  <div className="min-w-0"><p className="truncate font-semibold">{p.rival}</p><p className="text-sm text-gris">{[nombreMapa(p.mapa_id), p.tipo, fechaCorta(p.fecha)].filter(Boolean).join(', ')}</p></div>
-                </li>
-              ))}
+            <ul className="grid gap-2.5">
+              {ultimas.map((p) => {
+                const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
+                return (
+                  <FilaPartida
+                    key={p.id}
+                    partida={p}
+                    stats={stats}
+                    abierta={abierta === p.id}
+                    alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
+                  />
+                )
+              })}
             </ul>
-          ) : <Vacio accion={<Link to="/partidas" className="btn-gris">Registrar una partida</Link>}>Aún no hay partidas apuntadas.</Vacio>}
+          ) : (
+            <Vacio accion={<Link to="/partidas" className="btn-gris">Registrar una partida</Link>}>Aún no hay partidas apuntadas.</Vacio>
+          )}
         </section>
 
-        <section>
-          <h2 className="mb-3 text-3xl">El mapa que mejor llevamos</h2>
-          {mejor ? (
-            <Link to={`/mapas/${mejor.mapa.id}`} className="group relative flex items-end justify-between gap-4 overflow-hidden border border-linea/50 border-b-2 border-b-rojo/70 bg-carta p-5 transition-colors hover:border-b-rojo hover:bg-alza/40">
-              <FondoMapa nombre={mejor.mapa.nombre} intenso />
-              <span className="relative">
-                <span className="block font-titulo text-6xl leading-[.8] font-semibold">{mejor.mapa.nombre}</span>
-                <span className="mt-3 block text-sm text-gris">{mejor.votos === 1 ? '1 voto' : `${mejor.votos} votos`} del equipo</span>
-              </span>
-              <span className="relative font-titulo text-6xl leading-[.8] font-semibold text-rojo">{num(mejor.media)}</span>
-            </Link>
-          ) : <Vacio accion={<Link to="/mapas" className="btn-gris">Puntuar mapas</Link>}>Nadie ha puntuado mapas todavía.</Vacio>}
-        </section>
+        <div className="grid gap-6">
+          {/* Tus objetivos activos */}
+          <section className="carta grid gap-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-2xl">Tus objetivos hoy</h2>
+              <Link to="/entrenamiento?ver=objetivos" className="text-xs text-gris underline underline-offset-4 hover:text-hueso">Gestionar</Link>
+            </div>
+            {misObjetivos.length ? (
+              <ul className="grid gap-2.5">
+                {misObjetivos.map(({ objetivo: o, ev }) => (
+                  <li key={o.id} className="grid gap-1.5 border border-linea/45 bg-fondo/60 p-3">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="truncate font-semibold">{o.titulo}</span>
+                      <span className="shrink-0 text-xs font-semibold text-gris tabular-nums">
+                        {textoMeta(o.valor_meta, o.unidad, o.direccion, o.metrica)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-carta">
+                      <div
+                        className={`h-full transition-all ${ev.listoParaCompletar ? 'bg-verde' : 'bg-rojo'}`}
+                        style={{ width: `${ev.porcentaje}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-gris tabular-nums">
+                      <span>{o.ambito}</span>
+                      <span>
+                        {o.modo === 'partidas'
+                          ? `${ev.cumplidas}/${o.partidas_meta} cumplidas`
+                          : `${ev.total}/${o.partidas_meta} partidas`}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gris">
+                No tienes objetivos activos ahora mismo.{' '}
+                <Link to="/entrenamiento?ver=objetivos" className="text-hueso underline underline-offset-4 hover:text-rojo">
+                  Márcate uno
+                </Link>{' '}
+                para trackear tus próximas rankeds o scrims.
+              </p>
+            )}
+          </section>
+
+          {/* Top 3 Map Pool */}
+          <section className="grid gap-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-2xl">Map Pool</h2>
+              <Link to="/mapas" className="text-xs text-gris underline underline-offset-4 hover:text-hueso">Ver mapas</Link>
+            </div>
+            {topMapas.length ? (
+              <ul className="grid gap-2">
+                {topMapas.map((m) => (
+                  <li key={m.mapa.id}>
+                    <Link
+                      to={`/mapas/${m.mapa.id}`}
+                      className="group relative flex items-center justify-between gap-4 overflow-hidden border border-linea/50 bg-carta px-4 py-3 transition-colors hover:border-linea"
+                    >
+                      <FondoMapa nombre={m.mapa.nombre} fila />
+                      <span className="relative min-w-0">
+                        <span className="block truncate font-titulo text-3xl leading-none font-bold uppercase">{m.mapa.nombre}</span>
+                        <span className="mt-0.5 block text-xs text-gris">{m.sub}</span>
+                      </span>
+                      <span className={`relative font-titulo text-3xl leading-none font-bold tabular-nums ${m.positivo ? 'text-verde' : 'text-rojo'}`}>
+                        {m.dato}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Vacio accion={<Link to="/mapas" className="btn-gris">Explorar mapas</Link>}>Aún no hay datos de mapas.</Vacio>
+            )}
+          </section>
+
+          {/* Última nota del diario (solo si existe) */}
+          {ultimaEntrada && (
+            <section className="carta grid gap-1.5 border-l-2 border-l-linea">
+              <div className="flex items-baseline justify-between gap-2 text-xs text-gris">
+                <span>
+                  Diario · {db.perfiles.find((p) => p.id === ultimaEntrada.perfil_id)?.nombre}, {fechaCorta(ultimaEntrada.fecha)}{' '}
+                  <span>{(ANIMOS[ultimaEntrada.animo - 1] ?? ANIMOS[2]).emoji}</span>
+                </span>
+                <Link to="/diario" className="underline underline-offset-4 hover:text-hueso">Ir al diario</Link>
+              </div>
+              <h3 className="text-xl break-words">{ultimaEntrada.titulo}</h3>
+              <p className="line-clamp-2 text-sm text-hueso/80">{ultimaEntrada.texto}</p>
+            </section>
+          )}
+        </div>
       </div>
 
-      <section>
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="text-3xl">Del diario del equipo</h2><Link to="/diario" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ir al diario</Link></div>
-        {entradas.length ? (
-          <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
-            {entradas.map((e) => {
-              const animo = ANIMOS[e.animo - 1] ?? ANIMOS[2]
-              return (
-                <article key={e.id} className="border-t-2 border-linea/70 pt-4 transition-colors hover:border-rojo/80">
-                  <p className="text-sm text-gris">{db.perfiles.find((p) => p.id === e.perfil_id)?.nombre}, {fechaCorta(e.fecha)} <span title={animo.texto}>{animo.emoji}</span></p>
-                  <h3 className="mt-1 text-2xl break-words">{e.titulo}</h3>
-                  <p className="mt-1 line-clamp-4 text-hueso/85">{e.texto}</p>
-                </article>
-              )
-            })}
-          </div>
-        ) : <Vacio accion={<Link to="/diario" className="btn-gris">Escribir en el diario</Link>}>Todavía no hay entradas públicas.</Vacio>}
+      {/* ── Plantilla en acceso rápido ── */}
+      <section className="grid gap-3 border-t border-linea/50 pt-6">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-2xl">Plantilla</h2>
+          <Link to="/equipo" className="text-xs text-gris underline underline-offset-4 hover:text-hueso">Ver equipo</Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (
+            <li key={p.id}>
+              <Link
+                to={`/equipo/${p.id}`}
+                className="flex items-center gap-2.5 border border-linea/45 bg-carta px-3 py-2.5 transition-colors hover:border-linea hover:bg-alza/60"
+              >
+                <Avatar perfil={p} />
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-sm font-semibold">{p.nombre}</b>
+                  <span className="block truncate text-xs text-gris">{p.rango ?? p.rol_principal}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
+
+      {importando && <ModalImportarPartidas cerrar={() => setImportando(false)} />}
     </div>
   )
 }

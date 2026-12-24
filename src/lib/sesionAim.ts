@@ -76,6 +76,21 @@ export function sesionesRecientes(sesiones: SesionAim[]): SesionAim[] {
   })
 }
 
+/** Las últimas de un modo, de la más antigua a la más reciente. Deja fuera los récords viejos, que también se leen. */
+export const ultimasSesiones = (sesiones: SesionAim[], modo: SesionAim['modo']) =>
+  sesiones.filter((s) => s.modo === modo).sort((a, b) => a.creado.localeCompare(b.creado)).slice(-RECIENTES)
+
+/** Precisión y HS salen de todos los disparos juntos; el tiempo es la media de las sesiones. */
+export function promediosDe(sesiones: SesionAim[]) {
+  const suma = (de: (s: SesionAim) => number) => sesiones.reduce((n, s) => n + de(s), 0)
+  const total = { cabeza: suma((s) => s.cabeza), cuerpo: suma((s) => s.cuerpo), fallos: suma((s) => s.fallos) }
+  return {
+    sesiones: sesiones.length, precision: precisionDe(total), hs: hsDe(total),
+    ms: mediaDe(sesiones.flatMap((s) => (s.ms_medio === null ? [] : [s.ms_medio]))),
+    racha: Math.max(0, ...sesiones.map((s) => s.racha)),
+  }
+}
+
 const valor = (s: SesionAim) => s.meritos * XP.meritoAim + (s.record ? XP.recordAim : 0)
 /** Las tres mejores sesiones de cada día, sumadas. Es lo mismo que la vista `dias_bots` de Supabase. */
 export function diasBots(sesiones: SesionAim[]): DiaBots[] {

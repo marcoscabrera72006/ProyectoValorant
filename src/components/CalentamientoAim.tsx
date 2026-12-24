@@ -64,7 +64,7 @@ export function CalentamientoAim() {
           : <ResumenAim key={fin.id} fin={{ ...fin, partida: fin.partida }} repetir={empezar} volver={() => setFin(null)} />}
         {esModoBots(modo) ? <RankingBots modo={modo} dificultad={ajustes.dificultad} movimiento={modo === 'Flicks' ? ajustes.movimiento : 'Estático'} /> : <RankingAim modo={modo} />}
       </div>
-      <EvolucionAim modo={esModoBots(modo) ? modo : 'Trigger'} />
+      {esModoBots(modo) && <EvolucionAim key={modo} modo={modo} />}
       {(campo === 'directo' || enlace) && configCampo && (
         <JuegoAim ajustes={ajustesCampo} config={configCampo} sensibilidad={sensibilidad} directo={campo === 'directo'} cambiar={cambiar}
           salir={cerrar} terminar={(f) => { cerrar(); setFin(f) }} />

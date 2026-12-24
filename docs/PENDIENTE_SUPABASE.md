@@ -29,6 +29,11 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
    - Code-splitting por ruta con `React.lazy` (**-42 %** en el bundle inicial).
    - Eliminada la tormenta de 29 `SELECT *` en `borrar()`, primer `SUBSCRIBED` y `visibilitychange`.
    - Arreglados bugs en rutinas de 1 ejercicio, deduplicación de Objetivos/Partidas, `null` en tácticas, rol duplicado en perfil, PIN en Diario privado, confirmación en dos toques en Objetivos, paridad de `local.ts` y retirada de `recharts`/`react-is`.
+7. **Rebranding visual, Tracker 5v5, Smurfs, Inicio y rendimiento (PR #25 → PR #35):**
+   - **Marca EL MELO (`EM`):** wordmark vectorial oficial (`src/data/wordmarkSvg.ts`), tipografía display `Chakra Petch` Bold/Semibold Italic en `--font-titulo`, sonidos tácticos Web Audio silenciables (`sonidoUi.ts`), paleta rápida `Ctrl+K` (`PaletaComandos.tsx`), iluminación reactiva al cursor y precarga inteligente de rutas.
+   - **Rangos y Partidas 5v5:** botones «Actualizar rangos» en Equipo y «Actualizar rango» en Perfil usando HenrikDev; importación de partidas completas 5v5 (`resumen` JSONB) con detección automática de todos los miembros del equipo, asignación de cuentas **smurf** (con memoria local), separación **Equipo / Solo·Dúo·Trío / Global** (contemplando stacks con randoms), pestaña **Partidas** dentro de cada mapa y tarjetas visuales con fondo del mapa (`FilaPartida.tsx`).
+   - **Inicio, Perfil, VODs y Objetivos:** portada rediseñada como centro de mando (pulso del equipo, disponibilidad semanal, líder Aim, objetivos activos, Map Pool y accesos Pre-partido); vitrina de Perfil con `ACS`, `% HS` y `ADR`; tarjetas de VODs con mapa y avatares; menú lateral agrupado con aviso RSVP; selector manual de partidas (Ranked/Scrim/Premier) para sincronizar Objetivos (`ModalSincronizarObjetivos.tsx`).
+   - **Optimización final:** separación de chunks vendor (`vendor-react`, `vendor-supabase`, `vendor-three`) para cacheo entre deploys, lazy loading de modales/paneles desplegables (`ModalImportarPartidas`, `MarcadorCompleto`, `RepasoScrim`, `PaletaComandos`) y `preconnect` a `valorant-api.com`.
 
 ---
 

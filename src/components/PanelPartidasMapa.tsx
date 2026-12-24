@@ -1,17 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Download, ExternalLink } from 'lucide-react'
+import { Download, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { estadisticas } from '../lib/calculos'
-import { clasificarPartida, etiquetaGrupo } from '../lib/importarPartidas'
+import { clasificarPartida } from '../lib/importarPartidas'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
-import { fechaCorta, num } from '../lib/util'
+import { num } from '../lib/util'
 import type { Mapa, Stat } from '../types'
+import { FilaPartida } from './FilaPartida'
 import { ModalImportarPartidas } from './ImportarPartidas'
-import { Marcador } from './Marcador'
-import { MarcadorCompleto } from './MarcadorCompleto'
-import { FotoAgente } from './MediaValorant'
-import { RepasoScrim } from './RepasoScrim'
 import { Pestanas, Vacio } from './ui'
 
 type FiltroMapa = 'equipo' | 'solo' | 'global'
@@ -149,81 +146,17 @@ export function PanelPartidasMapa({ mapa }: { mapa: Mapa }) {
             </div>
           </div>
 
-          <ul className="divide-y divide-linea">
+          <ul className="grid gap-2.5">
             {visibles.map((p) => {
               const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
-              const grupo = etiquetaGrupo(p, stats.length)
-              const tieneCompleto = Boolean(p.resumen?.jugadores?.length)
-              const ver = abierta === p.id
               return (
-                <li key={p.id} className="py-3">
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-4 text-left"
-                    aria-expanded={ver}
-                    onClick={() => setAbierta(ver ? null : p.id)}
-                  >
-                    <Marcador p={p} />
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate font-semibold">{p.rival}</b>
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gris">
-                        <span>{[p.tipo, fechaCorta(p.fecha)].filter(Boolean).join(', ')}</span>
-                        {grupo && <span className="ficha py-0! text-[11px]">{grupo}</span>}
-                        {tieneCompleto && <span className="ficha py-0! text-[11px] text-verde">5v5</span>}
-                        {p.fallos_scrim?.map((f) => <span key={f} className="ficha py-0! text-[11px] text-ambar">{f}</span>)}
-                      </span>
-                    </span>
-                    <ChevronDown size={18} className={`shrink-0 text-gris transition-transform ${ver ? 'rotate-180' : ''}`} aria-hidden />
-                  </button>
-                  {ver && (
-                    <div className="mt-3 grid gap-3 border-l-2 border-linea pl-4">
-                      {p.notas && <p className="whitespace-pre-wrap">{p.notas}</p>}
-                      {tieneCompleto ? (
-                        <MarcadorCompleto
-                          jugadores={p.resumen!.jugadores}
-                          favor={p.favor}
-                          contra={p.contra}
-                          rondas={p.resumen!.rondas}
-                        />
-                      ) : stats.length ? (
-                        <div className="overflow-x-auto">
-                          <table className="w-full max-w-xl text-sm tabular-nums">
-                            <thead>
-                              <tr className="text-right text-gris">
-                                <th className="pr-2 text-left font-medium">Jugador</th>
-                                <th className="pr-2 text-left font-medium">Agente</th>
-                                <th className="px-1 font-medium">K</th>
-                                <th className="px-1 font-medium">D</th>
-                                <th className="pl-1 font-medium">A</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {stats.map((s) => (
-                                <tr key={s.id} className="text-right">
-                                  <td className="max-w-[10rem] truncate py-1 pr-2 text-left font-semibold">
-                                    {db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}
-                                  </td>
-                                  <td className="pr-2 text-left whitespace-nowrap">
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <FotoAgente nombre={s.agente} tamano="xs" />
-                                      {s.agente ?? '–'}
-                                    </span>
-                                  </td>
-                                  <td className="px-1">{s.k}</td>
-                                  <td className="px-1">{s.d}</td>
-                                  <td className="pl-1">{s.a}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-gris">Sin K/D/A apuntado.</p>
-                      )}
-                      {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && <RepasoScrim partida={p} />}
-                    </div>
-                  )}
-                </li>
+                <FilaPartida
+                  key={p.id}
+                  partida={p}
+                  stats={stats}
+                  abierta={abierta === p.id}
+                  alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
+                />
               )
             })}
           </ul>

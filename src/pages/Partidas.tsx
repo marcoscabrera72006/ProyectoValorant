@@ -1,18 +1,15 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Download, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { Download, Plus, TriangleAlert } from 'lucide-react'
+import { FilaPartida } from '../components/FilaPartida'
 import { ModalImportarPartidas } from '../components/ImportarPartidas'
-import { Marcador } from '../components/Marcador'
-import { MarcadorCompleto } from '../components/MarcadorCompleto'
-import { FotoAgente } from '../components/MediaValorant'
-import { RepasoScrim } from '../components/RepasoScrim'
-import { Avatar, Borrar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
+import { Avatar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas, estadisticasSoloDuoTrio } from '../lib/calculos'
-import { clasificarPartida, etiquetaGrupo } from '../lib/importarPartidas'
+import { clasificarPartida } from '../lib/importarPartidas'
 import { falloRepetidoEnScrims } from '../lib/stratbook'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
-import { fechaCorta, hoy, num, uid } from '../lib/util'
+import { hoy, num, uid } from '../lib/util'
 import type { Partida, Stat, TipoPartida } from '../types'
 
 type Linea = { agente: string; k: string; d: string; a: string }
@@ -198,7 +195,7 @@ function PanelSoloDuoTrio({ partidas, perfilId }: { partidas: Partida[]; perfilI
 }
 
 export default function Partidas() {
-  const { db, yo, editar, borrar, avisar } = useStore()
+  const { db, yo, borrar } = useStore()
   const [vista, setVista] = useState<VistaPartidas>('equipo')
   const [tipo, setTipo] = useState<TipoPartida | 'Todas'>('Todas')
   const [jugadorSoloManual, setJugadorSoloManual] = useState<string | 'todos' | null>(null)
@@ -341,78 +338,20 @@ export default function Partidas() {
         </Vacio>
       )}
 
-      {lista.length > 0 && <h2 className="mb-2 text-3xl">Historial</h2>}
-      <ul className="divide-y divide-linea">
+      {lista.length > 0 && <h2 className="mb-3 text-3xl">Historial</h2>}
+      <ul className="grid gap-2.5">
         {lista.map((p) => {
           const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
-          const grupo = etiquetaGrupo(p, stats.length)
-          const tieneCompleto = Boolean(p.resumen?.jugadores?.length)
-          const ver = abierta === p.id
           return (
-            <li key={p.id} className="py-3">
-              <div className="flex items-center gap-3">
-                <button className="flex min-w-0 flex-1 items-center gap-4 text-left" aria-expanded={ver} onClick={() => setAbierta(ver ? null : p.id)}>
-                  <Marcador p={p} />
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate font-semibold">{p.rival}</b>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gris">
-                      <span>{[db.mapas.find((m) => m.id === p.mapa_id)?.nombre, p.tipo, fechaCorta(p.fecha)].filter(Boolean).join(', ')}</span>
-                      {grupo && <span className="ficha py-0! text-[11px]">{grupo}</span>}
-                      {tieneCompleto && <span className="ficha py-0! text-[11px] text-verde">5v5</span>}
-                      {p.fallos_scrim?.map((f) => <span key={f} className="ficha py-0! text-[11px] text-ambar">{f}</span>)}
-                    </span>
-                  </span>
-                  <ChevronDown size={18} className={`shrink-0 text-gris transition-transform ${ver ? 'rotate-180' : ''}`} aria-hidden />
-                </button>
-                <button className="btn-icono" aria-label={`Editar partida contra ${p.rival}`} onClick={() => setForm(p)}><Pencil size={17} /></button>
-                <Borrar que={`partida contra ${p.rival}`} alBorrar={() => borrar('partidas', p.id)} />
-              </div>
-              {ver && (
-                <div className="mt-3 grid gap-3 border-l-2 border-linea pl-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {p.notas ? <p className="whitespace-pre-wrap">{p.notas}</p> : <span />}
-                    {(p.tipo === 'Ranked' || p.tipo === 'Amistoso') && (
-                      <button
-                        type="button"
-                        className="btn-gris btn-sm"
-                        onClick={async () => {
-                          const actual = clasificarPartida(p, stats.length)
-                          const nuevo = actual === 'equipo' ? 'solo' : 'equipo'
-                          const resumenNuevo = {
-                            rondas: p.resumen?.rondas ?? Math.max(1, p.favor + p.contra),
-                            jugadores: p.resumen?.jugadores ?? [],
-                            ambito: nuevo,
-                          } as const
-                          if (await editar('partidas', p.id, { resumen: resumenNuevo })) {
-                            avisar(nuevo === 'equipo' ? 'Movida al apartado Equipo (Stack)' : 'Movida al apartado Solo / Dúo / Trío')
-                          }
-                        }}
-                      >
-                        {clasificarPartida(p, stats.length) === 'equipo'
-                          ? 'Mover a Solo / Dúo / Trío'
-                          : 'Marcar como Stack de Equipo'}
-                      </button>
-                    )}
-                  </div>
-                  {tieneCompleto ? (
-                    <MarcadorCompleto
-                      jugadores={p.resumen!.jugadores}
-                      favor={p.favor}
-                      contra={p.contra}
-                      rondas={p.resumen!.rondas}
-                    />
-                  ) : stats.length ? (
-                    <div className="overflow-x-auto">
-                      <table className="w-full max-w-xl text-sm tabular-nums">
-                        <thead><tr className="text-right text-gris"><th className="pr-2 text-left font-medium">Jugador</th><th className="pr-2 text-left font-medium">Agente</th><th className="px-1 font-medium">K</th><th className="px-1 font-medium">D</th><th className="pl-1 font-medium">A</th></tr></thead>
-                        <tbody>{stats.map((s) => <tr key={s.id} className="text-right"><td className="max-w-[10rem] truncate py-1 pr-2 text-left font-semibold">{db.perfiles.find((x) => x.id === s.perfil_id)?.nombre}</td><td className="pr-2 text-left whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><FotoAgente nombre={s.agente} tamano="xs" />{s.agente ?? '–'}</span></td><td className="px-1">{s.k}</td><td className="px-1">{s.d}</td><td className="pl-1">{s.a}</td></tr>)}</tbody>
-                      </table>
-                    </div>
-                  ) : <p className="text-sm text-gris">Sin K/D/A apuntado.</p>}
-                  {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && <RepasoScrim partida={p} />}
-                </div>
-              )}
-            </li>
+            <FilaPartida
+              key={p.id}
+              partida={p}
+              stats={stats}
+              abierta={abierta === p.id}
+              alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
+              alEditar={() => setForm(p)}
+              alBorrar={() => borrar('partidas', p.id)}
+            />
           )
         })}
       </ul>

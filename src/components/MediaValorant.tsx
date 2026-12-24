@@ -72,11 +72,11 @@ export function BannerMapa({
             loading="lazy"
             decoding="async"
             onError={() => setUrlFallida(src)}
-            className="pointer-events-none absolute inset-0 size-full object-cover object-center transition-transform duration-500 group-hover:scale-105 select-none"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-85 transition-opacity duration-200 group-hover:opacity-100 select-none"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-carta via-carta/65 to-fondo/15"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-carta via-carta/50 to-fondo/10"
           />
         </>
       )}
@@ -92,9 +92,12 @@ export function BannerMapa({
 export function FondoMapa({
   nombre,
   intenso = false,
+  fila = false,
 }: {
   nombre: string | null | undefined
   intenso?: boolean
+  /** Variante horizontal para filas de historial: más claridad en el mapa y sin zoom al pasar el ratón. */
+  fila?: boolean
 }) {
   const { mapas } = useValorantMedia()
   const [urlFallida, setUrlFallida] = useState('')
@@ -111,15 +114,21 @@ export function FondoMapa({
         loading="lazy"
         decoding="async"
         onError={() => setUrlFallida(media.splash)}
-        className={`size-full object-cover object-center transition-transform duration-500 group-hover:scale-105 ${
-          intenso ? 'opacity-55 saturate-[.95]' : 'opacity-35 saturate-[.85]'
-        }`}
+        className={
+          fila
+            ? 'size-full object-cover object-center opacity-60 transition-opacity duration-200 group-hover:opacity-75'
+            : `size-full object-cover object-center transition-transform duration-500 group-hover:scale-105 ${
+                intenso ? 'opacity-55 saturate-[.95]' : 'opacity-35 saturate-[.85]'
+              }`
+        }
       />
       <div
         className={
-          intenso
-            ? 'absolute inset-0 bg-gradient-to-r from-carta via-carta/75 to-carta/25'
-            : 'absolute inset-0 bg-gradient-to-t from-carta via-carta/75 to-fondo/25'
+          fila
+            ? 'absolute inset-0 bg-gradient-to-r from-carta/95 via-carta/60 to-carta/25'
+            : intenso
+              ? 'absolute inset-0 bg-gradient-to-r from-carta via-carta/75 to-carta/25'
+              : 'absolute inset-0 bg-gradient-to-t from-carta via-carta/75 to-fondo/25'
         }
       />
     </div>

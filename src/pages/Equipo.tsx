@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { UserPlus } from 'lucide-react'
+import { RefreshCw, UserPlus } from 'lucide-react'
 import { FormPerfil } from '../components/FormPerfil'
 import { ManualEquipo } from '../components/ManualEquipo'
 import { TarjetaJugador } from '../components/TarjetaJugador'
 import { Cabecera, Campo, Elegir, Formulario, Modal, Pestanas } from '../components/ui'
 import { ROLES } from '../data/juego'
+import { combinarRangoTracker } from '../lib/rangos'
 import { useStore } from '../lib/store'
+import { backend } from '../lib/supabase'
 import { normaliza, uid } from '../lib/util'
 import type { Perfil, Rol } from '../types'
 
@@ -32,13 +34,48 @@ function NuevoAgente({ cerrar }: { cerrar: () => void }) {
 }
 
 export default function Equipo() {
-  const { db } = useStore()
+  const { db, editar, avisar } = useStore()
   const [vista, setVista] = useState<'plantilla' | 'manual'>('plantilla')
   const [form, setForm] = useState<Perfil | 'nuevo' | null>(null)
   const [agente, setAgente] = useState(false)
+  const [syncEstado, setSyncEstado] = useState<string | null>(null)
+
+  const conRiot = db.perfiles.filter((p) => p.riot_id.includes('#'))
+
+  const actualizarRangosEquipo = async () => {
+    if (!backend.refrescarRango || syncEstado || !conRiot.length) return
+    let ok = 0
+    let fallos = 0
+    for (let i = 0; i < conRiot.length; i++) {
+      const p = conRiot[i]
+      setSyncEstado(`${i + 1}/${conRiot.length} · ${p.nombre}`)
+      try {
+        const dato = await backend.refrescarRango(p.riot_id)
+        const cambios = combinarRangoTracker(p, dato)
+        if (await editar('perfiles', p.id, cambios)) ok++
+      } catch {
+        fallos++
+      }
+      // Pausa breve entre consultas para respetar el límite de peticiones de HenrikDev.
+      if (i < conRiot.length - 1 && backend.modo === 'supabase') {
+        await new Promise((r) => setTimeout(r, 350))
+      }
+    }
+    setSyncEstado(null)
+    if (ok && !fallos) avisar(`${ok === 1 ? '1 rango actualizado' : `${ok} rangos actualizados`} desde Valorant`)
+    else if (ok && fallos) avisar(`${ok} actualizados, ${fallos} sin respuesta del tracker`, true)
+    else avisar('No se pudo actualizar ningún rango. Revisa los Riot IDs o prueba en un minuto.', true)
+  }
+
   return (
     <>
       <Cabecera titulo="Equipo" texto={`${db.perfiles.length === 1 ? '1 jugador' : `${db.perfiles.length} jugadores`} en la plantilla. Entra en cada uno para ver su vitrina.`}>
+        {backend.refrescarRango && conRiot.length > 0 && (
+          <button className="btn-gris" disabled={Boolean(syncEstado)} onClick={() => void actualizarRangosEquipo()}>
+            <RefreshCw size={15} className={syncEstado ? 'animate-spin' : ''} />
+            {syncEstado ? `Actualizando ${syncEstado}…` : 'Actualizar rangos'}
+          </button>
+        )}
         <button className="btn-gris" onClick={() => setAgente(true)}>Añadir agente nuevo</button>
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><UserPlus size={17} />Añadir jugador</button>
       </Cabecera>

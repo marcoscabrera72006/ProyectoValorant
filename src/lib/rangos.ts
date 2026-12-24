@@ -1,5 +1,5 @@
 import { RANGOS } from '../data/juego'
-import type { Liga, Perfil, Rango } from '../types'
+import type { Liga, Perfil, Rango, RangoCompetitivo } from '../types'
 
 const nivel = (r: Rango) => RANGOS.indexOf(r)
 
@@ -38,4 +38,22 @@ const ESTILO_LIGA: Record<Liga, EstiloLiga> = {
 export function auraDePerfil(perfil: Pick<Perfil, 'rango' | 'rango_pico'>): EstiloLiga | null {
   const ref = perfil.rango ?? perfil.rango_pico
   return ref ? ESTILO_LIGA[ligaDe(ref)] : null
+}
+
+/**
+ * Combina el rango devuelto por el tracker (HenrikDev) con el perfil actual:
+ * actualiza rango y RR, y mantiene el pico más alto sin degradarlo si ya tenía uno mayor.
+ */
+export function combinarRangoTracker(
+  perfil: Pick<Perfil, 'rango' | 'rr' | 'rango_pico'>,
+  nuevo: RangoCompetitivo,
+): RangoCompetitivo {
+  const rango = nuevo.rango ?? null
+  const rr = rango && nuevo.rr != null ? Math.min(topeRR(rango), Math.max(0, Math.round(nuevo.rr))) : null
+  const picoCandidato = nuevo.rango_pico ?? perfil.rango_pico ?? ''
+  const picoBase = perfil.rango_pico && picoCandidato
+    ? (nivel(perfil.rango_pico) > nivel(picoCandidato) ? perfil.rango_pico : picoCandidato)
+    : (picoCandidato || perfil.rango_pico || '')
+  const rango_pico = ajustaPico(picoBase, rango ?? '') || null
+  return { rango, rr, rango_pico }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Pencil, RefreshCw } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { FormPerfil } from '../components/FormPerfil'
 import { InsigniaNivel } from '../components/InsigniaNivel'
@@ -10,7 +10,9 @@ import { DatosSensibilidad } from '../components/Sensibilidad'
 import { Modal, Vacio } from '../components/ui'
 import { VitrinaAgente } from '../components/VitrinaAgente'
 import { progresoDe } from '../lib/progreso'
+import { combinarRangoTracker } from '../lib/rangos'
 import { useStore } from '../lib/store'
+import { backend } from '../lib/supabase'
 import { fechaCorta } from '../lib/util'
 import { agentePrincipal, agentesJugados, resumenJugador } from '../lib/vitrina'
 import type { Perfil as Jugador } from '../types'
@@ -72,17 +74,42 @@ function UltimasPartidas({ perfil }: { perfil: Jugador }) {
 
 export default function Perfil() {
   const { id } = useParams()
-  const { db, yo } = useStore()
+  const { db, yo, editar, avisar } = useStore()
   const [editando, setEditando] = useState(false)
+  const [refrescando, setRefrescando] = useState(false)
   const perfil = db.perfiles.find((p) => p.id === id)
   const volver = <Link to="/equipo" className="inline-flex min-h-10 items-center gap-2 text-sm text-gris hover:text-hueso"><ArrowLeft size={16} aria-hidden />Equipo</Link>
   if (!perfil) return <>{volver}<Vacio>Ese jugador ya no está en la plantilla.</Vacio></>
   const mio = perfil.id === yo!.id
+
+  const actualizarRango = async () => {
+    if (!backend.refrescarRango || !perfil.riot_id.includes('#') || refrescando) return
+    setRefrescando(true)
+    try {
+      const dato = await backend.refrescarRango(perfil.riot_id)
+      const cambios = combinarRangoTracker(perfil, dato)
+      if (await editar('perfiles', perfil.id, cambios)) {
+        avisar(cambios.rango ? `Rango actualizado: ${cambios.rango}${cambios.rr != null ? ` (${cambios.rr} RR)` : ''}` : 'Rango actualizado (Sin clasificar)')
+      }
+    } catch (e) {
+      avisar((e as Error).message, true)
+    }
+    setRefrescando(false)
+  }
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         {volver}
-        <button className={mio ? 'btn-rojo' : 'btn-gris'} onClick={() => setEditando(true)}><Pencil size={16} />{mio ? 'Editar mi perfil' : 'Editar sus datos'}</button>
+        <div className="flex flex-wrap gap-2">
+          {backend.refrescarRango && perfil.riot_id.includes('#') && (
+            <button className="btn-gris" disabled={refrescando} onClick={() => void actualizarRango()}>
+              <RefreshCw size={15} className={refrescando ? 'animate-spin' : ''} />
+              {refrescando ? 'Actualizando…' : 'Actualizar rango'}
+            </button>
+          )}
+          <button className={mio ? 'btn-rojo' : 'btn-gris'} onClick={() => setEditando(true)}><Pencil size={16} />{mio ? 'Editar mi perfil' : 'Editar sus datos'}</button>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-4">
         <VitrinaAgente perfil={perfil} />

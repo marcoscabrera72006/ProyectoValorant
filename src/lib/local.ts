@@ -179,10 +179,17 @@ export const backendLocal: Backend = {
     return new Set(semanas.map((s) => s.semana)).size
   },
 
-  refrescarRango: null,
+  async refrescarRango(riotId) {
+    // Simulación determinista en modo local para poder probar el botón sin gastar cuota de HenrikDev.
+    const perfiles = (datos().perfiles ?? []) as unknown as Perfil[]
+    const p = perfiles.find((x) => x.riot_id.trim().toLowerCase() === riotId.trim().toLowerCase())
+    const base = p?.rango ?? 'Platino 2'
+    const rrActual = p?.rr ?? 45
+    return { rango: base, rr: (rrActual + 14) % 99, rango_pico: p?.rango_pico ?? base }
+  },
 
-  async importarPartidas(_riotId, modo: ModoImportacion = 'all') {
-    return partidasDemoImportables((datos().perfiles ?? []) as unknown as Perfil[], modo)
+  async importarPartidas(riotId, modo: ModoImportacion = 'all') {
+    return partidasDemoImportables((datos().perfiles ?? []) as unknown as Perfil[], modo, riotId)
   },
 
   suscribir(alCambiar) {

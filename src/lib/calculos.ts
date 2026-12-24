@@ -1,4 +1,5 @@
 import type { DB, Evento, Mapa, ModoAim, Partida, Perfil, PuntuacionAim } from '../types'
+import { normalizarRiotId } from './importarPartidas'
 import { media } from './util'
 
 /** Un evento se da por pasado tres horas después de empezar. */
@@ -40,12 +41,80 @@ export function estadisticas(db: DB, partidas: Partida[]) {
       const s = db.partida_stats.filter((x) => x.perfil_id === perfil.id && ids.has(x.partida_id))
       const suma = (c: 'k' | 'd' | 'a') => s.reduce((n, x) => n + x[c], 0)
       const [k, d, a] = [suma('k'), suma('d'), suma('a')]
-      return { perfil, partidas: s.length, k, d, a, kd: k / Math.max(d, 1) }
+
+      // Métricas avanzadas extraídas del resumen completo cuando las partidas fueron importadas.
+      const riotNorm = perfil.riot_id.trim() ? normalizarRiotId(perfil.riot_id) : ''
+      const acsLista: number[] = []
+      const hsLista: number[] = []
+      const adrLista: number[] = []
+      if (riotNorm) {
+        for (const p of partidas) {
+          const j = p.resumen?.jugadores.find((x) => x.mismo_equipo && normalizarRiotId(x.riot_id) === riotNorm)
+          if (!j) continue
+          if (j.acs != null) acsLista.push(j.acs)
+          if (j.hs_pct != null) hsLista.push(j.hs_pct)
+          if (j.adr != null) adrLista.push(j.adr)
+        }
+      }
+
+      return {
+        perfil,
+        partidas: s.length,
+        k,
+        d,
+        a,
+        kd: k / Math.max(d, 1),
+        acs: media(acsLista),
+        hs: media(hsLista),
+        adr: media(adrLista),
+      }
     })
     .filter((j) => j.partidas > 0)
     .sort((a, b) => b.kd - a.kd)
   // Con un solo mapa jugado no tiene sentido hablar de mejor y peor.
   return { total: balance(partidas), mapas, mejor: mapas.length > 1 ? mapas[0] : null, peor: mapas.length > 1 ? mapas.at(-1)! : null, jugadores }
+}
+
+/** Desglose específico para Solo / Dúo / Trío: rendimiento por tamaño de grupo y mejores compañeros. */
+export function estadisticasSoloDuoTrio(db: DB, partidasSolo: Partida[], perfilId: string | 'todos') {
+  const statsPorPartida = new Map<string, string[]>()
+  for (const s of db.partida_stats) {
+    const arr = statsPorPartida.get(s.partida_id) ?? []
+    arr.push(s.perfil_id)
+    statsPorPartida.set(s.partida_id, arr)
+  }
+
+  const solo: Partida[] = []
+  const duo: Partida[] = []
+  const trio: Partida[] = []
+  for (const p of partidasSolo) {
+    const n = statsPorPartida.get(p.id)?.length ?? 0
+    if (n === 1) solo.push(p)
+    else if (n === 2) duo.push(p)
+    else if (n === 3) trio.push(p)
+  }
+
+  const companeros: { perfil: Perfil; jugadas: number; ganadas: number; winrate: number }[] = []
+  if (perfilId !== 'todos') {
+    for (const otro of db.perfiles) {
+      if (otro.id === perfilId) continue
+      const juntas = partidasSolo.filter((p) => {
+        const jugadores = statsPorPartida.get(p.id) ?? []
+        return jugadores.includes(perfilId) && jugadores.includes(otro.id)
+      })
+      if (juntas.length > 0) companeros.push({ perfil: otro, ...balance(juntas) })
+    }
+    companeros.sort((a, b) => b.jugadas - a.jugadas || b.winrate - a.winrate)
+  }
+
+  return {
+    grupos: [
+      { nombre: 'SoloQ', ...balance(solo) },
+      { nombre: 'Dúo', ...balance(duo) },
+      { nombre: 'Trío', ...balance(trio) },
+    ],
+    companeros,
+  }
 }
 
 /** Primero más puntos, luego más precisión y, si siguen empatados, quien lo hizo antes. */

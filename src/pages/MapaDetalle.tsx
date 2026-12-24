@@ -5,6 +5,7 @@ import { Balance, FormCompo } from '../components/FormCompo'
 import { FormMapa } from '../components/FormMapa'
 import { FondoMapa, FotoAgente } from '../components/MediaValorant'
 import { PanelMetaMapa } from '../components/PanelMetaMapa'
+import { PanelPartidasMapa } from '../components/PanelPartidasMapa'
 import { PanelTacticas } from '../components/PanelTacticas'
 import { Avatar, Borrar, Campo, Interruptor, Pestanas, Vacio } from '../components/ui'
 import type { PresetCompoMeta } from '../data/composMeta'
@@ -117,10 +118,11 @@ export default function MapaDetalle() {
   const { id } = useParams()
   const { db, editar, borrar } = useStore()
   const ir = useNavigate()
-  const [vista, setVista] = useState<'tacticas' | 'compos' | 'notas'>('tacticas')
+  const [vista, setVista] = useState<'tacticas' | 'compos' | 'partidas' | 'notas'>('tacticas')
   const [edita, setEdita] = useState(false)
   const mapa = db.mapas.find((m) => m.id === id)
   if (!mapa) return <Vacio accion={<Link to="/mapas" className="btn-gris">Ver todos los mapas</Link>}>Este mapa ya no existe.</Vacio>
+  const numPartidas = db.partidas.filter((p) => p.mapa_id === mapa.id).length
   return (
     <>
       <Link to="/mapas" className="mb-4 inline-flex items-center gap-2 text-sm text-gris hover:text-hueso"><ArrowLeft size={16} aria-hidden />Todos los mapas</Link>
@@ -137,9 +139,27 @@ export default function MapaDetalle() {
         </div>
       </header>
       <div className="mb-6">
-        <Pestanas nombre="Sección del mapa" valor={vista} cambiar={setVista} opciones={[{ v: 'tacticas', t: 'Tácticas' }, { v: 'compos', t: 'Composiciones' }, { v: 'notas', t: 'Puntuaciones' }]} />
+        <Pestanas
+          nombre="Sección del mapa"
+          valor={vista}
+          cambiar={setVista}
+          opciones={[
+            { v: 'tacticas', t: 'Tácticas' },
+            { v: 'compos', t: 'Composiciones' },
+            { v: 'partidas', t: `Partidas${numPartidas ? ` (${numPartidas})` : ''}` },
+            { v: 'notas', t: 'Puntuaciones' },
+          ]}
+        />
       </div>
-      {vista === 'tacticas' ? <PanelTacticas mapa={mapa} /> : vista === 'compos' ? <Composiciones mapa={mapa} /> : <Puntuaciones mapa={mapa} />}
+      {vista === 'tacticas' ? (
+        <PanelTacticas mapa={mapa} />
+      ) : vista === 'compos' ? (
+        <Composiciones mapa={mapa} />
+      ) : vista === 'partidas' ? (
+        <PanelPartidasMapa mapa={mapa} />
+      ) : (
+        <Puntuaciones mapa={mapa} />
+      )}
       {edita && <FormMapa mapa={mapa} cerrar={() => setEdita(false)} />}
     </>
   )

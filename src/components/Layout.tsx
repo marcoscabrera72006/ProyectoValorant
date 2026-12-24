@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
 } from 'lucide-react'
+import { proximos } from '../lib/calculos'
 import { reiniciarLocal } from '../lib/local'
 import { precargarEnSegundoPlano, precargarRuta } from '../lib/precarga'
 import { porReclamar } from '../lib/semanaAim'
@@ -13,11 +14,37 @@ import { Marca } from './Logo'
 import { PaletaComandos } from './PaletaComandos'
 import { Avatar } from './ui'
 
-const SECCIONES: [string, string, LucideIcon][] = [
-  ['/', 'Inicio', House], ['/calendario', 'Calendario', CalendarDays], ['/diario', 'Diario', NotebookPen], ['/mapas', 'Mapas', Map],
-  ['/entrenamiento', 'Entrenamiento', Dumbbell], ['/vods', 'VODs y clips', Clapperboard], ['/partidas', 'Partidas', Trophy],
-  ['/equipo', 'Equipo', Users], ['/mirillas', 'Mirillas y DPI', Crosshair], ['/sorteo', 'Sorteo', Dices],
+type ItemNav = [string, string, LucideIcon]
+
+const GRUPOS_NAV: { titulo: string; items: ItemNav[] }[] = [
+  {
+    titulo: 'Competición',
+    items: [
+      ['/', 'Inicio', House],
+      ['/calendario', 'Calendario', CalendarDays],
+      ['/partidas', 'Partidas', Trophy],
+      ['/mapas', 'Mapas', Map],
+    ],
+  },
+  {
+    titulo: 'Mejora',
+    items: [
+      ['/entrenamiento', 'Entrenamiento', Dumbbell],
+      ['/vods', 'VODs y clips', Clapperboard],
+      ['/diario', 'Diario', NotebookPen],
+    ],
+  },
+  {
+    titulo: 'Club',
+    items: [
+      ['/equipo', 'Equipo', Users],
+      ['/mirillas', 'Mirillas y DPI', Crosshair],
+      ['/sorteo', 'Sorteo', Dices],
+    ],
+  },
 ]
+
+const SECCIONES: ItemNav[] = GRUPOS_NAV.flatMap((g) => g.items)
 
 function ModoLocal() {
   const [ver, setVer] = useState(false)
@@ -66,11 +93,14 @@ function BotonSonido() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { yo, salir } = useStore()
+  const { db, yo, salir } = useStore()
   const { pathname } = useLocation()
   const [mas, setMas] = useState(false)
   const [paleta, setPaleta] = useState(false)
   const lienzoRef = useRef<HTMLDivElement>(null)
+  const rsvpPendiente = proximos(db.eventos).some(
+    (e) => !db.asistencias.some((a) => a.evento_id === e.id && a.perfil_id === yo!.id),
+  )
   useEffect(() => { setMas(false); window.scrollTo(0, 0) }, [pathname])
   useEffect(() => instalarSonidosGlobales(), [])
   useEffect(() => precargarEnSegundoPlano(), [])
@@ -112,19 +142,22 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', alTecla)
   }, [])
 
-  const enlace = ([ruta, texto, Icono]: (typeof SECCIONES)[number]) => (
+  const enlace = ([ruta, texto, Icono]: ItemNav) => (
     <NavLink key={ruta} to={ruta} end={ruta === '/'}
       onMouseEnter={() => precargarRuta(ruta)}
       onFocus={() => precargarRuta(ruta)}
-      className={({ isActive }) => `group flex min-h-11 items-center gap-3 border-l-4 px-4 text-[15px] transition-colors ${
+      className={({ isActive }) => `group flex min-h-10 items-center gap-3 border-l-4 px-4 text-[14.5px] transition-colors ${
         isActive
           ? 'border-rojo bg-gradient-to-r from-rojo/15 via-alza/85 to-transparent font-semibold text-hueso'
           : 'border-transparent text-gris hover:bg-alza/70 hover:text-hueso'
       }`}>
       {({ isActive }) => (
         <>
-          <Icono size={18} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
-          {texto}
+          <Icono size={17} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
+          <span className="flex-1 truncate">{texto}</span>
+          {ruta === '/calendario' && rsvpPendiente && (
+            <span className="size-2 shrink-0 bg-rojo" title="Tienes un evento próximo sin confirmar asistencia" aria-label="Asistencia pendiente" />
+          )}
         </>
       )}
     </NavLink>
@@ -153,7 +186,16 @@ export function Layout({ children }: { children: ReactNode }) {
             <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] tracking-wider text-gris">Ctrl K</kbd>
           </button>
         </div>
-        <nav className="grid flex-1 content-start" aria-label="Secciones">{SECCIONES.map(enlace)}</nav>
+        <nav className="grid flex-1 content-start gap-2 pb-2" aria-label="Secciones">
+          {GRUPOS_NAV.map((g) => (
+            <div key={g.titulo} className="grid">
+              <p className="px-4 pt-2 pb-1 text-[10px] font-semibold tracking-[0.2em] text-gris/65 uppercase select-none">
+                {g.titulo}
+              </p>
+              {g.items.map(enlace)}
+            </div>
+          ))}
+        </nav>
         {usuario}
       </aside>
 
@@ -191,8 +233,11 @@ export function Layout({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-linea bg-carta lg:hidden" aria-label="Secciones principales">
         {SECCIONES.slice(0, 4).map(([ruta, texto, Icono]) => (
           <NavLink key={ruta} to={ruta} end={ruta === '/'}
-            className={({ isActive }) => `grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${isActive && !mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}>
+            className={({ isActive }) => `relative grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${isActive && !mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}>
             <Icono size={20} aria-hidden />{texto}
+            {ruta === '/calendario' && rsvpPendiente && (
+              <span className="absolute top-2 right-[28%] size-1.5 bg-rojo" aria-label="Asistencia pendiente" />
+            )}
           </NavLink>
         ))}
         <button className={`grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}

@@ -1,5 +1,7 @@
 import type { DB, ModoAim, Partida, Perfil, PuntuacionAim, Rol, Stat } from '../types'
 import { balance } from './calculos'
+import { normalizarRiotId } from './importarPartidas'
+import { media } from './util'
 
 /** Lógica pura de la vitrina del perfil: qué agente luce cada jugador y sus números. */
 
@@ -51,6 +53,10 @@ export interface ResumenJugador {
   /** `null` si no hay ninguna apuntada. */
   kd: number | null
   winrate: number | null
+  /** Métricas medias sacadas de partidas importadas con marcador 5v5. */
+  acs: number | null
+  hs: number | null
+  adr: number | null
   /** Su mejor marca en cada modo de aim. */
   aim: Partial<Record<ModoAim, PuntuacionAim>>
 }
@@ -58,6 +64,24 @@ export interface ResumenJugador {
 export function resumenJugador(db: DB, perfilId: string): ResumenJugador {
   const jugadas = jugadasDe(db, perfilId)
   const suma = (c: 'k' | 'd') => jugadas.reduce((n, j) => n + j.stat[c], 0)
+  const perfil = db.perfiles.find((p) => p.id === perfilId)
+  const riotNorm = perfil?.riot_id.trim() ? normalizarRiotId(perfil.riot_id) : ''
+
+  const acsLista: number[] = []
+  const hsLista: number[] = []
+  const adrLista: number[] = []
+  for (const { partida } of jugadas) {
+    const j = partida.resumen?.jugadores.find(
+      (x) =>
+        x.mismo_equipo &&
+        (x.perfil_id === perfilId || (riotNorm && !x.perfil_id && normalizarRiotId(x.riot_id) === riotNorm)),
+    )
+    if (!j) continue
+    if (j.acs != null) acsLista.push(j.acs)
+    if (j.hs_pct != null) hsLista.push(j.hs_pct)
+    if (j.adr != null) adrLista.push(j.adr)
+  }
+
   const aim: ResumenJugador['aim'] = {}
   for (const m of db.puntuaciones_aim)
     if (m.perfil_id === perfilId && m.puntos > (aim[m.modo]?.puntos ?? -1)) aim[m.modo] = m
@@ -65,6 +89,9 @@ export function resumenJugador(db: DB, perfilId: string): ResumenJugador {
     jugadas,
     kd: jugadas.length ? suma('k') / Math.max(suma('d'), 1) : null,
     winrate: jugadas.length ? balance(jugadas.map((j) => j.partida)).winrate : null,
+    acs: media(acsLista),
+    hs: media(hsLista),
+    adr: media(adrLista),
     aim,
   }
 }

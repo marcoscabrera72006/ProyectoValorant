@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, Plus, RefreshCw, Sparkles, UserPlus } from 'lucide-react'
-import { emparejarEquipoEnPartida, objetivosRellenablesDePartida } from '../lib/importarPartidas'
 import {
   etiquetaNivel,
   siguienteEscalonValor,
@@ -15,6 +14,7 @@ import type { AmbitoObjetivo, Objetivo } from '../types'
 import { FilaObjetivo } from './FilaObjetivo'
 import { FormObjetivo, type BorradorObjetivo } from './FormObjetivo'
 import { MiNivel } from './MiNivel'
+import { ModalSincronizarObjetivos } from './ModalSincronizarObjetivos'
 import { Pestanas, Vacio } from './ui'
 
 type FiltroAmbito = 'Todos' | Exclude<AmbitoObjetivo, 'Ambos'>
@@ -25,49 +25,9 @@ export function PanelObjetivos() {
   const [quien, setQuien] = useState<string>(yo!.id)
   const [ambito, setAmbito] = useState<FiltroAmbito>('Todos')
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false)
-  const [sincronizando, setSincronizando] = useState(false)
+  const [modalSync, setModalSync] = useState(false)
   const [form, setForm] = useState<{ objetivo?: Objetivo; borrador?: BorradorObjetivo; proponiendo?: boolean } | null>(null)
   const primerCompi = db.perfiles.find((p) => p.id !== yo!.id)
-
-  /** Trae las últimas Rankeds (Solo/Duo/Trio) del jugador y rellena sus objetivos sin tocar Partidas del equipo. */
-  const sincronizarRankeds = async () => {
-    if (!backend.importarPartidas || !perfilSeleccionado.riot_id.trim() || sincronizando) return
-    setSincronizando(true)
-    try {
-      const partidas = await backend.importarPartidas(perfilSeleccionado.riot_id, 'competitive')
-      let nuevasCasillas = 0
-      for (const m of partidas) {
-        const emparejados = emparejarEquipoEnPartida(m, [perfilSeleccionado])
-        const rellenables = objetivosRellenablesDePartida(db, m, emparejados)
-        for (const r of rellenables) {
-          const marcaUnica = `[${m.riot_match_id}]`
-          const yaRegistrado = db.registros_objetivo.some(
-            (reg) => reg.objetivo_id === r.objetivo.id && reg.nota.includes(marcaUnica),
-          )
-          if (yaRegistrado) continue
-          const ok = await crear('registros_objetivo', {
-            id: uid(),
-            objetivo_id: r.objetivo.id,
-            perfil_id: r.perfil.id,
-            fecha: m.fecha,
-            ambito: 'Ranked',
-            valor: r.valor,
-            nota: `${m.mapa} (${m.favor}-${m.contra}) ${marcaUnica}`,
-            creado: new Date().toISOString(),
-          })
-          if (ok) nuevasCasillas++
-        }
-      }
-      avisar(
-        nuevasCasillas > 0
-          ? `${nuevasCasillas} ${nuevasCasillas === 1 ? 'casilla sincronizada' : 'casillas sincronizadas'} desde Rankeds de ${perfilSeleccionado.nombre}`
-          : 'Sin casillas nuevas en las últimas Rankeds (o ya estaban sincronizadas)',
-      )
-    } catch (e) {
-      avisar((e as Error).message, true)
-    }
-    setSincronizando(false)
-  }
 
   const perfilSeleccionado = db.perfiles.find((p) => p.id === quien) ?? yo!
 
@@ -184,12 +144,11 @@ export function PanelObjetivos() {
             <button
               type="button"
               className="btn-gris"
-              disabled={sincronizando}
-              onClick={() => void sincronizarRankeds()}
-              title="Rellena los objetivos numéricos con las últimas Rankeds de este jugador (sin mezclar con Partidas del equipo)"
+              onClick={() => setModalSync(true)}
+              title="Elige qué partidas de Valorant (Ranked, Scrim o Premier) quieres sincronizar con tus objetivos"
             >
-              <RefreshCw size={15} className={sincronizando ? 'animate-spin' : ''} />
-              {sincronizando ? 'Sincronizando…' : 'Sincronizar Rankeds'}
+              <RefreshCw size={15} />
+              Sincronizar partidas
             </button>
           )}
           {primerCompi && (
@@ -286,6 +245,7 @@ export function PanelObjetivos() {
       )}
 
       {form && <FormObjetivo objetivo={form.objetivo} borrador={form.borrador} proponiendo={form.proponiendo} cerrar={() => setForm(null)} />}
+      {modalSync && <ModalSincronizarObjetivos perfil={perfilSeleccionado} cerrar={() => setModalSync(false)} />}
     </div>
   )
 }

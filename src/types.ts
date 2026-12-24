@@ -10,6 +10,14 @@ export type Asistencia = 'Voy' | 'En duda' | 'No puedo'
 export type TipoPartida = 'Scrim' | 'Ranked' | 'Torneo' | 'Amistoso'
 export type ObjetoSocial = 'diario' | 'fallo' | 'vod'
 export type ModoAim = 'Gridshot' | 'Microshot'
+/** Los modos con bots del entrenamiento. Gridshot y Microshot son los de la semana de aim. */
+export type ModoBots = 'Trigger' | 'Flicks'
+export type ModoEntreno = ModoBots | ModoAim
+export type Dificultad = 'Fácil' | 'Media' | 'Difícil' | 'Extrema'
+export type Movimiento = 'Estático' | 'Strafe'
+export type VelocidadStrafe = 'Lenta' | 'Normal' | 'Rápida'
+/** Con qué se apunta: ratón capturado (como en Valorant), puntero libre o dedo. */
+export type ControlAim = 'Ratón' | 'Puntero' | 'Táctil'
 export type DireccionMetrica = 'mayor' | 'menor'
 export type AmbitoObjetivo = 'Ranked' | 'Scrim' | 'Ambos'
 export type ModoObjetivo = 'partidas' | 'media'

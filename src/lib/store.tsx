@@ -38,13 +38,14 @@ export const useStore = () => useContext(Ctx)!
 const VACIA = Object.fromEntries(TABLAS.map((t) => [t, []])) as unknown as DB
 // Lo que hay que volver a leer cuando cambia otra tabla: que se vea una entrada depende del
 // diario, y sus comentarios de ella; los días y la semana de aim se cuentan a partir de las partidas.
-const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim', 'aim_semana'] }
+const ARRASTRA: Partial<Record<Tabla, Tabla[]>> = { diario: ['comentarios', 'reacciones'], puntuaciones_aim: ['dias_aim', 'aim_semana'], sesiones_aim: ['dias_bots'] }
 // Tablas hijas afectadas por cascadas ON DELETE CASCADE / SET NULL al borrar una fila.
 const BORRADO_ARRASTRA: Partial<Record<Tabla, Tabla[]>> = {
   perfiles: [
     'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones', 'dominadas', 'disponibilidad',
     'asistencias', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana',
     'semanas_aim', 'premios_aim', 'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'mirillas_activas',
+    'sesiones_aim', 'dias_bots',
     'objetivos', 'registros_objetivo', 'vods',
   ],
   mapas: ['puntuaciones', 'composiciones', 'tacticas', 'dominadas', 'eventos', 'vods', 'partidas'],

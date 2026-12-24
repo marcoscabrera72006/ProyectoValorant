@@ -156,6 +156,35 @@ export interface PuntuacionAim {
   id: string; perfil_id: string; modo: ModoAim; puntos: number; precision: number
   aciertos: number; fallos: number; sensibilidad: number; creado: string
 }
+/**
+ * Una sesión de Trigger o Flicks. Se guardan los recuentos; la precisión y el % de HS se calculan (marcador.ts).
+ * `ms_medio` y `ms_mejor` son la reacción en Trigger y lo que se tarda con cada bot en Flicks: no se mezclan.
+ */
+export interface SesionAim {
+  id: string; perfil_id: string; modo: ModoBots; dificultad: Dificultad; movimiento: Movimiento
+  velocidad: VelocidadStrafe | null; control: ControlAim
+  /** En segundos. `completa` es que duró los 60 s: solo esas valen para el récord. */
+  duracion: number; completa: boolean
+  puntos: number; cabeza: number; cuerpo: number; fallos: number; anticipados: number; expirados: number; tardios: number
+  ms_medio: number | null; ms_mejor: number | null
+  /** Trigger: cuántos ms antes de tiempo, de media. */
+  anticipo_medio: number | null
+  /** Flicks: grados por segundo, de media. */
+  giro_medio: number | null
+  racha: number
+  /** Bots que han salido en Trigger, o abatidos en Flicks. */
+  bots: number
+  oleadas: number | null
+  mirilla: string
+  /** Solo se guarda; las listas no lo traen para no gastar tráfico. */
+  mirilla_codigo?: string
+  sensibilidad: number | null
+  /** Metas cumplidas (precisión, HS y tiempo), de 0 a 3, y si fue récord personal. Dan XP. */
+  meritos: number; record: boolean
+  creado: string
+}
+/** Lo que da XP de un día con Trigger y Flicks: sus tres mejores sesiones. Solo se lee: sale de `sesiones_aim`. */
+export interface DiaBots { id: string; perfil_id: string; dia: string; sesiones: number; meritos: number; records: number }
 /** Cuántas partidas de 60 s jugó alguien ese día. Solo se lee: sale de `puntuaciones_aim`. */
 export interface DiaAim { id: string; perfil_id: string; dia: string; partidas: number }
 /** Un ejercicio medible dentro de una rutina personalizada del equipo. */
@@ -226,6 +255,9 @@ export interface DB {
   mirillas_activas: MirillaActiva[]
   puntuaciones_aim: PuntuacionAim[]
   dias_aim: DiaAim[]
+  /** Las últimas de cada jugador en cada modo, y sus récords. */
+  sesiones_aim: SesionAim[]
+  dias_bots: DiaBots[]
   /** Solo la semana en marcha. */
   aim_semana: AimSemana[]
   semanas_aim: SemanaAim[]
@@ -243,7 +275,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'mirillas_activas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim',
+  'partidas', 'partida_stats', 'mirillas', 'mirillas_activas', 'puntuaciones_aim', 'dias_aim', 'sesiones_aim', 'dias_bots', 'aim_semana', 'semanas_aim', 'premios_aim',
   'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
 ]
 

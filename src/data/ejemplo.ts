@@ -11,7 +11,7 @@ export function ejemplo(conEjemplos: boolean): DB {
     mapas: MAPAS.map((m) => ({ id: uid(), ...m })),
     perfiles: [], diario: [], fallos: [], reacciones: [], comentarios: [], puntuaciones: [], composiciones: [],
     tacticas: [], dominadas: [], disponibilidad: [], eventos: [], asistencias: [], vods: [], partidas: [],
-    partida_stats: [], mirillas: [], mirillas_activas: [], puntuaciones_aim: [], dias_aim: [], aim_semana: [], semanas_aim: [], premios_aim: [],
+    partida_stats: [], mirillas: [], mirillas_activas: [], puntuaciones_aim: [], dias_aim: [], sesiones_aim: [], dias_bots: [], aim_semana: [], semanas_aim: [], premios_aim: [],
     rutinas_hechas: [], rutinas_equipo: [], sesiones_rutina: [], objetivos: [], registros_objetivo: [], manual_equipo: [],
   }
   if (!conEjemplos) return db

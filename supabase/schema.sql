@@ -326,6 +326,56 @@ create table if not exists public.puntuaciones_aim (
 create index if not exists puntuaciones_aim_mejores
   on public.puntuaciones_aim (perfil_id, modo, puntos desc, precision desc, creado);
 
+-- La mirilla con la que entrena cada jugador: una fila por perfil. `ref` dice cuál es (una guardada, una de
+-- la web o la de un profesional); `nombre` y `codigo` son la copia para cuando esa ya no exista.
+create table if not exists public.mirillas_activas (
+  id        uuid primary key default gen_random_uuid(),
+  perfil_id uuid not null unique references public.perfiles (id) on delete cascade,
+  ref       text not null check (ref ~ '^(mirilla|preset|pro):.+$'),
+  nombre    text not null,
+  codigo    text not null check (length(codigo) between 1 and 600),
+  elegida   timestamptz not null default now()
+);
+
+-- Sesiones de Trigger y Flicks. Se guardan los recuentos de lo que ha pasado; la precisión y el % de HS se
+-- calculan en la web. `ms_medio` y `ms_mejor` son la reacción en Trigger y lo que se tarda con cada bot en Flicks.
+create table if not exists public.sesiones_aim (
+  id             uuid primary key default gen_random_uuid(),
+  perfil_id      uuid not null references public.perfiles (id) on delete cascade,
+  modo           text not null check (modo in ('Trigger', 'Flicks')),
+  dificultad     text not null check (dificultad in ('Fácil', 'Media', 'Difícil', 'Extrema')),
+  movimiento     text not null check (movimiento in ('Estático', 'Strafe')),
+  velocidad      text check (velocidad in ('Lenta', 'Normal', 'Rápida')),
+  control        text not null check (control in ('Ratón', 'Puntero', 'Táctil')),
+  duracion       int not null check (duracion > 0), -- en segundos
+  completa       boolean not null,                  -- duró los 60 s: solo esas valen para el récord
+  puntos         int not null check (puntos >= 0),
+  cabeza         int not null check (cabeza >= 0),
+  cuerpo         int not null check (cuerpo >= 0),
+  fallos         int not null check (fallos >= 0),
+  anticipados    int not null default 0 check (anticipados >= 0),
+  expirados      int not null default 0 check (expirados >= 0),
+  tardios        int not null default 0 check (tardios between 0 and expirados),
+  ms_medio       numeric check (ms_medio > 0),
+  ms_mejor       numeric check (ms_mejor > 0),
+  anticipo_medio numeric check (anticipo_medio > 0),
+  giro_medio     numeric check (giro_medio >= 0),
+  racha          int not null default 0 check (racha between 0 and cabeza + cuerpo),
+  bots           int not null default 0 check (bots >= 0),
+  oleadas        int check (oleadas > 0),
+  mirilla        text not null default '',
+  mirilla_codigo text,
+  sensibilidad   numeric check (sensibilidad > 0),
+  meritos        int not null default 0 check (meritos between 0 and 3),
+  record         boolean not null default false,
+  creado         timestamptz not null default now(),
+  check (cabeza + cuerpo + fallos + anticipados + expirados > 0),
+  check (ms_mejor <= ms_medio),
+  check ((movimiento = 'Strafe') = (velocidad is not null)),
+  check (completa or not record)
+);
+create index if not exists sesiones_aim_recientes_idx on public.sesiones_aim (perfil_id, modo, creado desc);
+
 -- Clasificación de cada semana de aim ya cerrada. La escribe solo cerrar_semanas_aim().
 create table if not exists public.semanas_aim (
   id         uuid primary key default gen_random_uuid(),
@@ -605,6 +655,9 @@ end $$;
 drop trigger if exists fechar_partida_aim on public.puntuaciones_aim;
 create trigger fechar_partida_aim before insert on public.puntuaciones_aim
 for each row when (auth.uid() is not null) execute function privado.fechar_partida_aim();
+drop trigger if exists fechar_partida_aim on public.sesiones_aim;
+create trigger fechar_partida_aim before insert on public.sesiones_aim
+for each row when (auth.uid() is not null) execute function privado.fechar_partida_aim();
 
 create or replace function privado.avisar_cambio() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -623,7 +676,8 @@ declare
     'agentes','mapas','perfiles','diario','vods','fallos','reacciones','comentarios','puntuaciones',
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
     'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas','semanas_aim','premios_aim',
-    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','manual_equipo'];
+    'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','manual_equipo',
+    'mirillas_activas','sesiones_aim'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;
@@ -676,6 +730,38 @@ create or replace view public.dias_aim with (security_invoker = true) as
   group by perfil_id, dia;
 revoke all on public.dias_aim from anon, authenticated;
 grant select on public.dias_aim to authenticated;
+
+-- Trigger y Flicks: las últimas 20 sesiones de cada jugador en cada modo, para las gráficas, y su récord en cada
+-- dificultad y movimiento, para el ranking. Leer la tabla entera cada vez gastaría el tráfico gratuito.
+create or replace view public.sesiones_aim_recientes with (security_invoker = true) as
+  select id, perfil_id, modo, dificultad, movimiento, velocidad, control, duracion, completa, puntos, cabeza, cuerpo,
+         fallos, anticipados, expirados, tardios, ms_medio, ms_mejor, anticipo_medio, giro_medio, racha, bots, oleadas,
+         mirilla, sensibilidad, meritos, record, creado
+  from (
+    select *,
+      row_number() over (partition by perfil_id, modo order by creado desc) as reciente,
+      row_number() over (partition by perfil_id, modo, dificultad, movimiento order by completa desc, puntos desc, creado) as mejor
+    from public.sesiones_aim
+  ) s
+  where reciente <= 20 or (mejor = 1 and completa);
+revoke all on public.sesiones_aim_recientes from anon, authenticated;
+grant select on public.sesiones_aim_recientes to authenticated;
+
+-- Lo que da XP cada día con Trigger y Flicks, en hora española: las tres mejores sesiones de al menos un minuto y
+-- diez disparos. Un récord vale por dos méritos. Las reglas son las mismas que en src/lib/sesionAim.ts.
+create or replace view public.dias_bots with (security_invoker = true) as
+  select perfil_id || '_' || dia as id, perfil_id, dia, count(*)::int as sesiones,
+         sum(meritos)::int as meritos, (count(*) filter (where record))::int as records
+  from (
+    select perfil_id, dia, meritos, record,
+      row_number() over (partition by perfil_id, dia order by meritos + case when record then 2 else 0 end desc, creado) as puesto
+    from (select *, (creado at time zone 'Europe/Madrid')::date as dia from public.sesiones_aim) s
+    where duracion >= 60 and cabeza + cuerpo + fallos >= 10
+  ) s
+  where puesto <= 3
+  group by perfil_id, dia;
+revoke all on public.dias_bots from anon, authenticated;
+grant select on public.dias_bots to authenticated;
 
 -- Resultados de aim por semanas (de lunes a domingo, en hora española). Los puntos son la mejor
 -- partida de la semana en Gridshot más la mejor en Microshot. Con los permisos de quien pregunta.

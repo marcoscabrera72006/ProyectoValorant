@@ -29,7 +29,8 @@ export const XP = {
   objetivoSuperado: 40, objetivosSuperadosDia: 2,
   corregido: 10, corregidoTrabajado: 40, diasTrabajado: 2, corregidosDia: 2,
   equipo: 25, equipoDia: 1, minimoEquipo: 2,
-  aim: 5, aimDia: 3,
+  // Tope compartido entre Gridshot, Microshot, Trigger y Flicks: cuentan las tres mejores del día.
+  aim: 5, aimDia: 3, meritoAim: 2, recordAim: 4,
   apuntado: 5, apuntadosDia: 2,
 } as const
 /** Premio por días entrenados en una semana. Solo se cobra el mayor que se alcance. */
@@ -43,7 +44,10 @@ export const REGLAS_XP: readonly { fuente: FuenteXP; que: string; valor: string;
     detalle: `Si hiciste su rutina ${XP.diasTrabajado} días o más; si no, ${XP.corregido} XP. Hasta ${XP.corregidosDia} al día.`,
   },
   { fuente: 'equipo', que: 'Entrenar con el equipo', valor: `${XP.equipo} XP`, detalle: 'Scrim, entrenamiento o repaso de VODs del calendario con tu «Voy» y el de alguien más, ya pasado.' },
-  { fuente: 'aim', que: 'Partida de aim de 60 s', valor: `${XP.aim} XP`, detalle: `Hasta ${XP.aimDia} al día. Da igual la puntuación.` },
+  {
+    fuente: 'aim', que: 'Sesión de aim de 60 s', valor: `${XP.aim} XP`,
+    detalle: `Cuentan las ${XP.aimDia} mejores del día. En Trigger y Flicks, ${XP.meritoAim} XP más por cada meta (precisión, HS y tiempo) y ${XP.recordAim} por récord personal.`,
+  },
   { fuente: 'apuntados', que: 'Apuntar un fallo', valor: `${XP.apuntado} XP`, detalle: `Hasta ${XP.apuntadosDia} al día.` },
   {
     fuente: 'constancia', que: 'Ser constante', valor: `${CONSTANCIA[1].xp} XP`,

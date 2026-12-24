@@ -2,6 +2,7 @@ import { TABLAS, type Backend, type DB, type Fila, type ModoImportacion, type Pe
 import { ejemplo } from '../data/ejemplo'
 import { partidasDemoImportables } from './importarPartidas'
 import { cierrePendiente, diaMadrid, resultados, semanaDe } from './semanaAim'
+import { diasBots, sesionesRecientes } from './sesionAim'
 
 /**
  * Modo local: guarda todo en localStorage, solo en este navegador.
@@ -18,7 +19,8 @@ const HIJOS: Partial<Record<Tabla, [Tabla, string, 'borrar' | 'vaciar'][]>> = {
     ['diario', 'perfil_id', 'borrar'], ['fallos', 'perfil_id', 'borrar'], ['reacciones', 'perfil_id', 'borrar'],
     ['comentarios', 'perfil_id', 'borrar'], ['puntuaciones', 'perfil_id', 'borrar'], ['dominadas', 'perfil_id', 'borrar'],
     ['disponibilidad', 'perfil_id', 'borrar'], ['asistencias', 'perfil_id', 'borrar'],
-    ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['mirillas_activas', 'perfil_id', 'borrar'], ['puntuaciones_aim', 'perfil_id', 'borrar'],
+    ['partida_stats', 'perfil_id', 'borrar'], ['mirillas', 'perfil_id', 'borrar'], ['mirillas_activas', 'perfil_id', 'borrar'], ['sesiones_aim', 'perfil_id', 'borrar'],
+    ['puntuaciones_aim', 'perfil_id', 'borrar'],
     ['rutinas_hechas', 'perfil_id', 'borrar'], ['semanas_aim', 'perfil_id', 'borrar'], ['premios_aim', 'perfil_id', 'borrar'],
     ['rutinas_equipo', 'creado_por', 'vaciar'], ['sesiones_rutina', 'perfil_id', 'borrar'],
     ['objetivos', 'perfil_id', 'borrar'], ['objetivos', 'propuesto_por', 'vaciar'], ['registros_objetivo', 'perfil_id', 'borrar'],
@@ -109,6 +111,8 @@ export const backendLocal: Backend = {
     const d = datos()
     let filas = d[tabla] ?? []
     if (tabla === 'dias_aim') filas = diasAim(d.puntuaciones_aim)
+    if (tabla === 'dias_bots') return diasBots((d as unknown as DB).sesiones_aim) as unknown as DB[T]
+    if (tabla === 'sesiones_aim') return sesionesRecientes((d as unknown as DB).sesiones_aim) as unknown as DB[T]
     if (tabla === 'aim_semana') return resultados((d as unknown as DB).puntuaciones_aim).filter((f) => f.semana === semanaDe()) as unknown as DB[T]
     const ab = abiertos()
     if (tabla === 'diario') filas = filas.filter((f) => f.publica || ab.includes(f.perfil_id as string))

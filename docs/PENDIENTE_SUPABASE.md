@@ -40,12 +40,9 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ## 2. Qué tiene que ejecutar Marcos (o su Claude) en Supabase y Vercel
 
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
-> **Hecho el 24/12/2026** (migración `puesta_al_dia_pr15_a_pr25`): la base real coincide con `schema.sql` hasta el PR #25. No hace falta repetirlo.
+> **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #35, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >
-> **Pendiente tras PR #27 (marcador completo 5v5 en Partidas):** ejecutar esta única línea en el SQL Editor para guardar los 10 jugadores + ACS/% HS/ADR/FK al importar (sin ella la web funciona igual gracias al fallback automático, pero solo guarda K/D/A del equipo):
-> ```sql
-> alter table public.partidas add column if not exists resumen jsonb;
-> ```
+> Las partidas importadas antes de añadir esa columna solo tienen K/D/A del equipo. Para ver el marcador completo hay que borrarlas y volver a importarlas.
 
 1. Hacer `git pull origin main`.
 2. Revisar `git diff 60c426d..main -- supabase/schema.sql` para ver todas las tablas, columnas y `CHECK` nuevos:
@@ -60,6 +57,8 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
    - **IMPORTANTE:** NO ejecutar el bloque de `configuracion` con el placeholder `ESCRIBE_AQUI_LA_CONTRASEÑA` para no sobrescribir la contraseña real del equipo.
 
 ### Paso B — Desplegar la Edge Function de HenrikDev y variables de Vercel
+> **Hecho el 24/12/2026**: función desplegada, clave guardada en Supabase y variables puestas en Vercel. Rangos, importación de partidas y objetivos comprobados con datos reales.
+
 Seguir `docs/HENRIKDEV_SETUP.md`:
 1. Desplegar `supabase/functions/henrikdev-valorant/index.ts` en Supabase con `--no-verify-jwt`.
 2. Guardar el secreto `HENRIKDEV_API_KEY` en Supabase (`supabase secrets set HENRIKDEV_API_KEY=...`).

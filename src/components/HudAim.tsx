@@ -90,7 +90,7 @@ export function HudAbajo({ config, fase, partida, reiniciar, finalizar }: {
         {m && <Dato nombre={config.modo === 'Trigger' ? 'Reacción' : 'Por bot'}>{tiempo === null ? '–' : `${num(tiempo!, 0)} ms`}</Dato>}
       </dl>
       <div className="w-full min-w-0 sm:w-72 lg:w-96"><SelectorMirilla compacto /></div>
-      {capturado ? <p className="text-sm text-gris">{config.modo === 'Flicks' && <><kbd className="ficha font-sans">R</kbd> reinicia la oleada, </>}<kbd className="ficha font-sans">Esc</kbd> para la pausa y los controles</p> : (
+      {capturado ? <p className="text-sm text-gris"><kbd className="ficha font-sans">Esc</kbd> para la pausa y los controles</p> : (
         <div className="flex flex-wrap gap-2">
           {config.modo === 'Flicks' && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={reiniciar}><RotateCcw size={16} /><span className={SI_CABE}>Reiniciar oleada</span></button>}
           {bots && <button type="button" className="btn-gris" disabled={fase !== 'jugando' && fase !== 'pausa'} onClick={finalizar}><Flag size={16} /><span className={SI_CABE}>Finalizar sesión</span></button>}

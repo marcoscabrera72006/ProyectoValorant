@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Crosshair, Flag, LogOut, Play, RotateCcw } from 'lucide-react'
 import { controlesPosibles, MODOS_ENTRENO, type AjustesAim } from '../lib/ajustesAim'
@@ -24,18 +24,21 @@ export function JuegoAim({ ajustes, config, sensibilidad, directo, cambiar, term
   const jugando = fase === 'jugando' || fase === 'cuenta'
 
   const iniciar = () => { prepararSonido(); void empezar() }
-  const alReiniciar = useEffectEvent(reiniciarOleada)
   const alEscape = useEffectEvent(() => { if (jugando) pausar(); else salir() })
   useEffect(() => {
     // El Esc que ha soltado el ratón o la pantalla completa no debe hacer además otra cosa.
     const desde = performance.now()
-    const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.repeat && performance.now() - desde > 400) alEscape()
-      if (e.key.toLowerCase() === 'r' && !e.repeat && !e.ctrlKey && !e.metaKey && fase === 'jugando') alReiniciar()
-    }
+    const alPulsar = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.repeat && performance.now() - desde > 400) alEscape() }
     document.addEventListener('keydown', alPulsar)
     return () => document.removeEventListener('keydown', alPulsar)
   }, [fase])
+
+  // Con el tabulador no se puede llegar a la página de detrás. Se devuelve antes de que el resultado pida el foco.
+  useLayoutEffect(() => {
+    const pagina = document.getElementById('root')!
+    pagina.inert = true
+    return () => { pagina.inert = false }
+  }, [])
 
   // Fuera de la página: la animación de entrada de las vistas deja un `transform` y el campo no llenaría la ventana.
   return createPortal(

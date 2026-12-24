@@ -68,15 +68,26 @@ En **VODs y clips**, arrastra el vídeo a la página (o la carpeta donde guardas
 - El plan gratuito de Supabase da además 5 GB de descargas al mes (y otros 5 GB si salen de su caché). Un clip de 30 segundos visto por 7 personas gasta unos 90 MB. Si os pasáis, Supabase avisa por correo a quien administra el proyecto, y si se repite puede parar la web hasta el mes siguiente.
 - Usa Chrome o Edge actualizados. Si grabas en HEVC (H.265), tu navegador tiene que poder leerlo; en H.264 no hay problema.
 
-## Calentamiento de aim
+## Entrenador de aim
 
-En **Entrenamiento > Calentamiento de Aim** hay dos modos, Gridshot y Microshot, con un ranking del equipo para cada uno. Para pasar el enlace directo: la dirección de la web acabada en `#/entrenamiento?ver=aim`.
+En **Entrenamiento > Aim** hay cuatro modos. Enlace directo: la dirección de la web acabada en `#/entrenamiento?ver=aim`.
 
+| Modo | Qué mide | Cómo va |
+| --- | --- | --- |
+| **Trigger** | Tu reacción | Un bot quieto detrás de un escudo. Espera a que se active y dispara. Si te adelantas, pierdes la racha |
+| **Flicks** | Tu desplazamiento y tu puntería | Oleadas de bots en sitios distintos, quietos o en strafe |
+| **Gridshot** y **Microshot** | Tu ritmo | Los de la Semana de aim |
+
+- En Trigger y Flicks hay cuatro dificultades. A la cabeza es HS y vale más; al cuerpo, en Flicks, hacen falta varios. Cuenta exactamente lo que ves dibujado.
 - Se juega con la **sensibilidad de tu perfil**, que tiene que ser la misma que en Valorant (ver abajo). El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
-- Úsalo en el ordenador, con **Chrome, Edge, Opera o Firefox** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar.
+- En el ordenador, usa **Chrome, Edge, Opera o Firefox** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar. **En el móvil** se puede jugar a Trigger y Flicks arrastrando el dedo.
+- **Solo las sesiones de 60 segundos cuentan** para los récords. Trigger y Flicks también se pueden jugar sin límite: se guardan, pero sin récord. Las de 30 segundos de Gridshot y Microshot son para calentar y no se guardan.
+- Debajo tienes la **evolución**: precisión, HS, reacción y puntos de tus últimas 20 sesiones, o de las de un compañero.
 - **Si se nota lento**, mira el resumen al terminar: dice cómo ha llegado el ratón y a cuántos fotogramas por segundo ha ido la imagen. Con menos de 50, quita el ahorro de batería del navegador y cierra lo que no uses.
-- **Solo las partidas de 60 segundos cuentan** para el ranking. Las de 30 son para calentar y no se guardan.
-- Cada acierto da 100 puntos, más 5 por cada acierto seguido que lleves (hasta 50). Cada fallo quita 50 y corta la racha.
+
+### Tu mirilla en el entrenamiento
+
+Se entrena con tu **mirilla activa**. Se elige con **Probar en entrenamiento**, en **Mirillas y DPI**, o en el desplegable **Mirilla activa** del propio entrenamiento, también a media partida. Valen las tuyas, las de tus compañeros, las de los pros y cinco que trae la web. Se queda guardada en tu perfil: al recargar, o en otro ordenador, sigue siendo la misma.
 
 ## Semana de aim y premios
 
@@ -111,7 +122,7 @@ El rango sube con XP, y premia más la constancia que la puntería:
 | Hacer la rutina de un fallo (botón **Hoy he hecho la rutina**) | 20 | 3 al día |
 | Corregir un fallo | 40 si se hizo su rutina 2 días o más; si no, 10 | 2 al día |
 | Entrenar con el equipo: scrim, entrenamiento o repaso de VODs del calendario, ya pasado, con dos «Voy» o más | 25 | 1 al día |
-| Partida de aim de 60 segundos | 5 | 3 al día |
+| Sesión de aim de 60 segundos | 5; en Trigger y Flicks, 2 más por cada meta (precisión, HS y tiempo) y 4 por récord | Las 3 mejores del día |
 | Apuntar un fallo | 5 | 2 al día |
 | Entrenar 3 días en una semana (de lunes a domingo) | 50, o 100 si son 5 días | 1 a la semana |
 
@@ -123,7 +134,7 @@ En **Equipo**, al pulsar una tarjeta se abre el perfil del jugador, con su agent
 
 - **El agente de la vitrina** sale solo: el que más juega según **Partidas** y, si no tiene ninguna apuntada, el primero de su Main Pool. En **Editar mi perfil** puedes fijar otro.
 - **«Mi perfil»** es el del nombre con el que has entrado. La vitrina solo se cambia desde ahí; los demás datos los puede editar cualquiera, con el lápiz.
-- **Las imágenes de los agentes** son de Riot Games y se cargan de <https://valorant-api.com>, un servicio gratuito que no es de Riot. Si no cargan, sale el símbolo del rol. Riot permite usarlas en proyectos de fans gratuitos con el aviso que hay al pie de cada página: no lo quites. Su política no permite usarlas en juegos, así que no van en el calentamiento de aim.
+- **Las imágenes de los agentes** son de Riot Games y se cargan de <https://valorant-api.com>, un servicio gratuito que no es de Riot. Si no cargan, sale el símbolo del rol. Riot permite usarlas en proyectos de fans gratuitos con el aviso que hay al pie de cada página: no lo quites. Su política no permite usarlas en juegos, así que no van en el entrenador de aim: sus bots son un diseño propio.
 
 ## Rango competitivo
 
@@ -152,7 +163,8 @@ Elige una contraseña que no se pueda adivinar por el nombre del equipo. Al fina
 - `src/lib/supabase.ts`: único punto que habla con Supabase, y elige entre Supabase y modo local.
 - `src/lib/local.ts`: modo local. `src/lib/store.tsx`: estado de la web y guardado.
 - `src/lib/clips.ts`: lee lo que se arrastra y reduce el vídeo (con [Mediabunny](https://mediabunny.dev)). `src/lib/subidas.tsx`: cola de subidas.
-- `src/lib/aim.ts`: cámara, puntería y puntos del calentamiento de aim. `src/lib/partidaAim.ts`: la partida (ratón, reloj y dibujo).
+- `src/lib/partidaAim.ts`: el campo del entrenador de aim (ratón, dedo, reloj y dibujo). Las reglas de cada modo, los bots, las mirillas y lo que se guarda se explican en [docs/ENTRENADOR_AIM.md](docs/ENTRENADOR_AIM.md).
+- `pruebas/`: pruebas de esa lógica. Se pasan con `npm run pruebas`.
 - `src/lib/semanaAim.ts`: clasificación semanal, cierre e inventario de premios. Las mismas reglas están en `supabase/schema.sql` (`aim_por_semana` y `cerrar_semanas_aim()`): se cambian en los dos sitios.
 - `src/lib/sensibilidad.ts`: límites, lectura y eDPI. Los campos están en `src/components/Sensibilidad.tsx`.
 - `src/lib/progreso.ts`: XP, rango de entreno y cuentas de las gráficas (con [Recharts](https://recharts.org)).

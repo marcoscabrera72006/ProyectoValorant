@@ -358,7 +358,7 @@ create table if not exists public.sesiones_aim (
   tardios        int not null default 0 check (tardios between 0 and expirados),
   ms_medio       numeric check (ms_medio > 0),
   ms_mejor       numeric check (ms_mejor > 0),
-  anticipo_medio numeric check (anticipo_medio > 0),
+  anticipo_medio numeric check (anticipo_medio >= 0),
   giro_medio     numeric check (giro_medio >= 0),
   racha          int not null default 0 check (racha between 0 and cabeza + cuerpo),
   bots           int not null default 0 check (bots >= 0),

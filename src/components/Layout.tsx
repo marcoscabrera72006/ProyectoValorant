@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
@@ -11,8 +11,9 @@ import { fijarSonidoUi, instalarSonidosGlobales, sonidoUiActivo, suscribirSonido
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { Marca } from './Logo'
-import { PaletaComandos } from './PaletaComandos'
 import { Avatar } from './ui'
+
+const PaletaComandos = lazy(() => import('./PaletaComandos').then((m) => ({ default: m.PaletaComandos })))
 
 type ItemNav = [string, string, LucideIcon]
 
@@ -222,7 +223,11 @@ export function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <PaletaComandos abierto={paleta} cerrar={() => setPaleta(false)} />
+      {paleta && (
+        <Suspense fallback={null}>
+          <PaletaComandos abierto={paleta} cerrar={() => setPaleta(false)} />
+        </Suspense>
+      )}
 
       {mas && (
         <div className="fixed inset-x-0 bottom-16 z-30 max-h-[70dvh] overflow-y-auto border-t border-linea bg-carta lg:hidden">

@@ -1,13 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { ChevronDown, Pencil } from 'lucide-react'
 import { clasificarPartida, etiquetaGrupo } from '../lib/importarPartidas'
 import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
 import type { Partida, Stat } from '../types'
 import { Marcador } from './Marcador'
-import { MarcadorCompleto } from './MarcadorCompleto'
 import { FondoMapa, FotoAgente } from './MediaValorant'
-import { RepasoScrim } from './RepasoScrim'
 import { Borrar } from './ui'
+
+const MarcadorCompleto = lazy(() => import('./MarcadorCompleto').then((m) => ({ default: m.MarcadorCompleto })))
+const RepasoScrim = lazy(() => import('./RepasoScrim').then((m) => ({ default: m.RepasoScrim })))
 
 /**
  * Tarjeta visual de una partida en el historial:
@@ -154,12 +156,14 @@ export function FilaPartida({
           </div>
 
           {tieneCompleto ? (
-            <MarcadorCompleto
-              jugadores={p.resumen!.jugadores}
-              favor={p.favor}
-              contra={p.contra}
-              rondas={p.resumen!.rondas}
-            />
+            <Suspense fallback={<p className="text-xs text-gris">Cargando marcador 5v5…</p>}>
+              <MarcadorCompleto
+                jugadores={p.resumen!.jugadores}
+                favor={p.favor}
+                contra={p.contra}
+                rondas={p.resumen!.rondas}
+              />
+            </Suspense>
           ) : stats.length ? (
             <div className="overflow-x-auto">
               <table className="w-full max-w-xl text-sm tabular-nums">
@@ -195,7 +199,11 @@ export function FilaPartida({
           ) : (
             <p className="text-sm text-gris">Sin K/D/A apuntado.</p>
           )}
-          {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && <RepasoScrim partida={p} />}
+          {(p.tipo === 'Scrim' || p.tipo === 'Torneo') && (
+            <Suspense fallback={null}>
+              <RepasoScrim partida={p} />
+            </Suspense>
+          )}
         </div>
       )}
     </li>

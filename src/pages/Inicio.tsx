@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { CalendarCheck2, Crosshair, Download, Flame, Map as MapIcon, Target, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EscudoAnimado } from '../components/EscudoAnimado'
 import { FilaPartida } from '../components/FilaPartida'
-import { ModalImportarPartidas } from '../components/ImportarPartidas'
 import { Wordmark } from '../components/Logo'
+
+const ModalImportarPartidas = lazy(() =>
+  import('../components/ImportarPartidas').then((m) => ({ default: m.ModalImportarPartidas })),
+)
 import { FondoMapa } from '../components/MediaValorant'
 import { RSVPBotones } from '../components/RSVP'
 import { Avatar, Vacio } from '../components/ui'
@@ -397,7 +400,11 @@ export default function Inicio() {
         </ul>
       </section>
 
-      {importando && <ModalImportarPartidas cerrar={() => setImportando(false)} />}
+      {importando && (
+        <Suspense fallback={null}>
+          <ModalImportarPartidas cerrar={() => setImportando(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

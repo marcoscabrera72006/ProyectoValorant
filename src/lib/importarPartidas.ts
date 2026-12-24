@@ -1,4 +1,5 @@
 import type {
+  AmbitoPartida,
   DB,
   JugadorImportable,
   ModoImportacion,
@@ -9,11 +10,38 @@ import type {
 } from '../types'
 import { hoy, normaliza, sumaDias } from './util'
 
+const CLAVE_ALIAS_SMURFS = 'melo_alias_smurfs'
+
 /** Normaliza un Riot ID ("Nombre #TAG" -> "nombre#tag") para emparejar perfiles sin fallos de mayúsculas o espacios. */
 export function normalizarRiotId(riotId: string): string {
   const idx = riotId.lastIndexOf('#')
   if (idx <= 0) return normaliza(riotId)
   return `${normaliza(riotId.slice(0, idx))}#${normaliza(riotId.slice(idx + 1))}`
+}
+
+/** Memoria local de cuentas smurf ya asignadas (`riot_id normalizado -> perfil_id`) para sugerirlas automáticamente. */
+export function leerAliasSmurfs(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(CLAVE_ALIAS_SMURFS)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function guardarAliasSmurf(riotId: string, perfilId: string | null) {
+  const clave = normalizarRiotId(riotId)
+  if (!clave) return
+  try {
+    const actuales = leerAliasSmurfs()
+    if (perfilId) actuales[clave] = perfilId
+    else delete actuales[clave]
+    localStorage.setItem(CLAVE_ALIAS_SMURFS, JSON.stringify(actuales))
+  } catch {
+    // Si el navegador bloquea storage, no interrumpimos la importación.
+  }
 }
 
 /** Construye un índice rápido `riot_id normalizado -> Perfil` para cruzar listas de jugadores. */
@@ -26,23 +54,34 @@ export function mapaPerfilesPorRiot(perfiles: Perfil[]): Map<string, Perfil> {
   return porRiot
 }
 
-export type AmbitoPartida = 'equipo' | 'solo'
-
 /**
- * Decide si una partida pertenece al apartado compartido del equipo (Scrim, Premier/Torneo o 4/5-stack)
+ * Decide si una partida pertenece al apartado compartido del equipo (Scrim, Premier/Torneo, 4/5-stack o stack marcado)
  * o al apartado de Solo / Dúo / Trío (Ranked o Amistoso con 1 a 3 miembros del equipo).
  */
-export function clasificarPartida(partida: Pick<Partida, 'tipo'>, numEquipo: number): AmbitoPartida {
+export function clasificarPartida(
+  partida: Pick<Partida, 'tipo' | 'resumen'>,
+  numEquipo: number,
+): AmbitoPartida {
   if (partida.tipo === 'Scrim' || partida.tipo === 'Torneo') return 'equipo'
+  if (partida.resumen?.ambito === 'equipo' || partida.resumen?.ambito === 'solo') {
+    return partida.resumen.ambito
+  }
   if (numEquipo >= 1 && numEquipo <= 3) return 'solo'
   return 'equipo'
 }
 
-/** Etiqueta corta del tamaño de grupo para partidas Ranked/Amistoso. */
-export function etiquetaGrupo(partida: Pick<Partida, 'tipo'>, numEquipo: number): string | null {
+/** Etiqueta corta del tamaño de grupo para partidas Ranked/Amistoso (contempla stacks con randoms). */
+export function etiquetaGrupo(
+  partida: Pick<Partida, 'tipo' | 'resumen'>,
+  numEquipo: number,
+): string | null {
   if (partida.tipo === 'Scrim' || partida.tipo === 'Torneo') return null
-  if (numEquipo >= 5) return '5-stack'
-  if (numEquipo === 4) return '4-stack'
+  const ambito = clasificarPartida(partida, numEquipo)
+  if (ambito === 'equipo') {
+    if (numEquipo >= 5) return '5-stack'
+    if (numEquipo >= 1) return `Stack (${numEquipo} + ${5 - numEquipo})`
+    return null
+  }
   if (numEquipo === 3) return 'Trío'
   if (numEquipo === 2) return 'Dúo'
   if (numEquipo === 1) return 'SoloQ'
@@ -52,23 +91,44 @@ export function etiquetaGrupo(partida: Pick<Partida, 'tipo'>, numEquipo: number)
 export interface EmparejamientoJugador {
   perfil: Perfil
   datos: JugadorImportable
+  /** `true` si el jugador entró con una cuenta secundaria/smurf asignada manualmente. */
+  esSmurf: boolean
 }
 
-/** Cruza los jugadores de una partida importada con los perfiles del equipo según su `riot_id`. */
+/**
+ * Cruza los jugadores de una partida importada con los perfiles del equipo según su `riot_id`
+ * principal y las asignaciones manuales de smurfs (`riot_id normalizado -> perfil_id`).
+ */
 export function emparejarEquipoEnPartida(
   partida: PartidaImportable,
   perfiles: Perfil[],
+  asignaciones: Record<string, string> = {},
 ): EmparejamientoJugador[] {
   const porRiot = mapaPerfilesPorRiot(perfiles)
+  const porId = new Map(perfiles.map((p) => [p.id, p]))
 
   const encontrados: EmparejamientoJugador[] = []
   const vistos = new Set<string>()
   for (const j of partida.jugadores) {
     if (!j.mismo_equipo) continue
-    const perfil = porRiot.get(normalizarRiotId(j.riot_id))
+    const clave = normalizarRiotId(j.riot_id)
+    const manualId = clave in asignaciones ? asignaciones[clave] : undefined
+    let perfil: Perfil | undefined
+    let esSmurf = false
+
+    if (manualId !== undefined) {
+      perfil = manualId ? porId.get(manualId) : undefined
+      esSmurf = Boolean(perfil && normalizarRiotId(perfil.riot_id) !== clave)
+    } else if (j.perfil_id) {
+      perfil = porId.get(j.perfil_id)
+      esSmurf = Boolean(perfil && normalizarRiotId(perfil.riot_id) !== clave)
+    } else {
+      perfil = porRiot.get(clave)
+    }
+
     if (!perfil || vistos.has(perfil.id)) continue
     vistos.add(perfil.id)
-    encontrados.push({ perfil, datos: j })
+    encontrados.push({ perfil, datos: j, esSmurf })
   }
   return encontrados
 }

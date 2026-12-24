@@ -71,11 +71,11 @@ interface ReglasModo { columnas: number; filas: number; separacion: number; radi
 export const MODOS_AIM: Record<ModoAim, ReglasModo> = {
   Gridshot: {
     columnas: 5, filas: 5, separacion: 1.5, radio: 0.55, bolas: 3,
-    texto: 'Tres bolas grandes a la vez en una cuadrícula. Al dar a una, sale otra en un hueco libre. Para coger velocidad.',
+    texto: 'Tres cabezas de bot grandes a la vez en una cuadrícula. Al dar a una, sale otra en un hueco libre. Para coger velocidad.',
   },
   Microshot: {
     columnas: 5, filas: 5, separacion: 0.55, radio: 0.16, bolas: 3,
-    texto: 'Bolas pequeñas y juntas en el centro. Movimientos cortos para afinar los microajustes.',
+    texto: 'Cabezas pequeñas y juntas en el centro. Movimientos cortos para afinar los microajustes.',
   },
 }
 

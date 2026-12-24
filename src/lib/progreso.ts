@@ -3,6 +3,7 @@ import { CONSTANCIA, NIVELES, XP, type FuenteXP, type Nivel } from '../data/nive
 import type { Categoria, DB, Evento, TipoEvento } from '../types'
 import { haPasado } from './calculos'
 import { cumpleRegistro } from './objetivos'
+import { xpAimDia } from './sesionAim'
 import { aISO, lunesDe } from './util'
 
 /**
@@ -20,7 +21,7 @@ function agrupa<T>(xs: T[], clave: (x: T) => string): T[][] {
 }
 
 export interface Actividad {
-  /** Días con al menos una rutina, sesión, partida de aim, objetivo o entrenamiento de equipo. */
+  /** Días con al menos una rutina, sesión (también de aim), objetivo o entrenamiento de equipo. */
   dias: string[]
   /** Lo mismo, por categoría. Los entrenamientos de equipo no tienen, y el aim es mecánica. */
   diasDe: Record<Categoria, string[]>
@@ -43,7 +44,7 @@ const porCategoria = <T,>(valor: (c: Categoria) => T) => Object.fromEntries(CATE
 export function actividadDe(db: DB, perfilId: string, ahora = new Date()): Actividad {
   const rutinasFallos = db.rutinas_hechas.filter((r) => r.perfil_id === perfilId)
   const sesiones = db.sesiones_rutina.filter((s) => s.perfil_id === perfilId)
-  const aim = db.dias_aim.filter((d) => d.perfil_id === perfilId).map((d) => d.dia)
+  const aim = [...db.dias_aim, ...db.dias_bots].filter((d) => d.perfil_id === perfilId).map((d) => d.dia)
   const regsObj = db.registros_objetivo.filter((r) => r.perfil_id === perfilId)
   const fallos = db.fallos.filter((f) => f.perfil_id === perfilId)
   const objSuperados = db.objetivos.filter((o) => o.perfil_id === perfilId && o.estado === 'Completado')
@@ -87,6 +88,12 @@ export interface Progreso {
   parte: number
 }
 
+function xpAim(db: DB, perfilId: string): number {
+  const partidas = new Map(db.dias_aim.filter((d) => d.perfil_id === perfilId).map((d) => [d.dia, d.partidas]))
+  const bots = new Map(db.dias_bots.filter((d) => d.perfil_id === perfilId).map((d) => [d.dia, d]))
+  return suma([...new Set([...partidas.keys(), ...bots.keys()])].map((dia) => xpAimDia(partidas.get(dia) ?? 0, bots.get(dia))))
+}
+
 export function progresoDe(db: DB, perfilId: string, ahora = new Date()): Progreso {
   const veces = (dias: string[], valor: number, tope: number) => suma(agrupa(dias, (d) => d).map((ds) => Math.min(ds.length, tope) * valor))
   const fallos = db.fallos.filter((f) => f.perfil_id === perfilId)
@@ -121,7 +128,7 @@ export function progresoDe(db: DB, perfilId: string, ahora = new Date()): Progre
       veces(diasObjetivosOk, XP.objetivoSuperado, XP.objetivosSuperadosDia),
     corregidos: suma(agrupa(corregidos, (c) => c.dia).flatMap((cs) => cs.map((c) => c.xp).sort((a, b) => b - a).slice(0, XP.corregidosDia))),
     equipo: veces(entrenosDeEquipo(db, perfilId, ahora).map((e) => e.fecha), XP.equipo, XP.equipoDia),
-    aim: suma(db.dias_aim.filter((d) => d.perfil_id === perfilId).map((d) => Math.min(d.partidas, XP.aimDia) * XP.aim)),
+    aim: xpAim(db, perfilId),
     apuntados: veces(fallos.map((f) => diaDe(f.creado)), XP.apuntado, XP.apuntadosDia),
     constancia: suma(semanas.map((dias) => CONSTANCIA.find((p) => dias.length >= p.dias)?.xp ?? 0)),
   }

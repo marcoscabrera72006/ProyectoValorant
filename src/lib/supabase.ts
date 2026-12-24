@@ -45,12 +45,14 @@ const faltaTabla = (codigo?: string) => codigo === 'PGRST205' || codigo === '42P
 // sin datos su sección: sin esto, no cargaría ninguna página.
 const PUEDEN_FALTAR: ReadonlySet<Tabla> = new Set<Tabla>([
   'puntuaciones_aim', 'dias_aim', 'rutinas_hechas', 'aim_semana', 'semanas_aim', 'premios_aim',
-  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
+  'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo', 'mirillas_activas',
+  'sesiones_aim', 'dias_bots',
 ])
 
-// La tabla crece con cada partida y se vuelve a pedir en cada cambio. Para el ranking basta la
-// mejor marca de cada jugador, así que se lee de una vista y no se gasta el tráfico gratuito.
-const VISTAS: Partial<Record<Tabla, string>> = { puntuaciones_aim: 'mejores_aim' }
+// Estas tablas crecen con cada partida y se vuelven a pedir en cada cambio. Para el ranking basta la mejor
+// marca de cada jugador, y para las gráficas sus últimas sesiones, así que se leen de una vista y no se
+// gasta el tráfico gratuito.
+const VISTAS: Partial<Record<Tabla, string>> = { puntuaciones_aim: 'mejores_aim', sesiones_aim: 'sesiones_aim_recientes' }
 
 function crearBackend(sb: SupabaseClient): Backend {
   const clips = sb.storage.from('clips')

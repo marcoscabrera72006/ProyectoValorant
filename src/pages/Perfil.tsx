@@ -1,19 +1,16 @@
 import { useState } from 'react'
 import { ArrowLeft, Pencil, RefreshCw } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { FilaPartida } from '../components/FilaPartida'
 import { FormPerfil } from '../components/FormPerfil'
-import { InsigniaNivel } from '../components/InsigniaNivel'
-import { Marcador } from '../components/Marcador'
 import { FotoAgente } from '../components/MediaValorant'
 import { InventarioPremios, PremiosPorReclamar } from '../components/Premios'
 import { DatosSensibilidad } from '../components/Sensibilidad'
 import { Modal, Vacio } from '../components/ui'
 import { VitrinaAgente } from '../components/VitrinaAgente'
-import { progresoDe } from '../lib/progreso'
 import { combinarRangoTracker } from '../lib/rangos'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
-import { fechaCorta } from '../lib/util'
 import { agentePrincipal, agentesJugados, resumenJugador } from '../lib/vitrina'
 import type { Perfil as Jugador } from '../types'
 
@@ -50,24 +47,30 @@ function Pool({ perfil }: { perfil: Jugador }) {
 
 function UltimasPartidas({ perfil }: { perfil: Jugador }) {
   const { db } = useStore()
+  const [abierta, setAbierta] = useState<string | null>(null)
   const { jugadas } = resumenJugador(db, perfil.id)
   return (
-    <section className="carta grid content-start gap-4">
-      <h2 className="text-3xl">Últimas partidas</h2>
+    <section className="grid content-start gap-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-3xl">Últimas partidas</h2>
+        <Link to="/partidas" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ver todas</Link>
+      </div>
       {jugadas.length ? (
-        <ul className="divide-y divide-linea">
-          {jugadas.slice(0, ULTIMAS).map(({ stat, partida }) => (
-            <li key={stat.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-              <Marcador p={partida} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{partida.rival}</p>
-                <p className="text-sm text-gris">{[stat.agente, db.mapas.find((m) => m.id === partida.mapa_id)?.nombre, fechaCorta(partida.fecha)].filter(Boolean).join(', ')}</p>
-              </div>
-              <p className="shrink-0 pt-1 font-titulo text-2xl leading-none font-semibold tabular-nums"><span className="sr-only">Bajas, muertes y asistencias: </span>{stat.k}/{stat.d}/{stat.a}</p>
-            </li>
-          ))}
+        <ul className="grid gap-2.5">
+          {jugadas.slice(0, ULTIMAS).map(({ partida }) => {
+            const stats = db.partida_stats.filter((s) => s.partida_id === partida.id).sort((a, b) => b.k - a.k)
+            return (
+              <FilaPartida
+                key={partida.id}
+                partida={partida}
+                stats={stats}
+                abierta={abierta === partida.id}
+                alAlternar={() => setAbierta(abierta === partida.id ? null : partida.id)}
+              />
+            )
+          })}
         </ul>
-      ) : <p className="text-gris">Cuando alguien apunte su K/D/A en <Link to="/partidas" className="underline underline-offset-4 hover:text-hueso">Partidas</Link>, saldrá aquí.</p>}
+      ) : <p className="carta text-gris">Cuando alguien apunte o importe sus partidas en <Link to="/partidas" className="underline underline-offset-4 hover:text-hueso">Partidas</Link>, saldrán aquí.</p>}
     </section>
   )
 }
@@ -115,13 +118,8 @@ export default function Perfil() {
         <VitrinaAgente perfil={perfil} />
         {mio && <PremiosPorReclamar />}
         <InventarioPremios perfil={perfil} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Link to={`/entrenamiento?ver=progreso&jugador=${perfil.id}`} className="carta grid content-center hover:bg-alza" title="Ver su progreso entrenando">
-            <InsigniaNivel progreso={progresoDe(db, perfil.id)} />
-          </Link>
-          <section className="carta grid content-center" aria-label="Sensibilidad"><DatosSensibilidad perfil={perfil} /></section>
-        </div>
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <section className="carta grid content-center" aria-label="Sensibilidad"><DatosSensibilidad perfil={perfil} /></section>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[0.9fr_1.4fr]">
           <Pool perfil={perfil} />
           <UltimasPartidas perfil={perfil} />
         </div>

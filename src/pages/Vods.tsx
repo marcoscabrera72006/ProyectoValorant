@@ -3,8 +3,9 @@ import { ArrowLeft, Clapperboard, ExternalLink, Pencil, Plus, Send, X } from 'lu
 import { useSearchParams } from 'react-router-dom'
 import { BotonVideos, ElegirVideos, SoltarVideos, SubidasEnMarcha, VideoClip } from '../components/Clips'
 import { FormFallo } from '../components/FormFallo'
+import { FondoMapa } from '../components/MediaValorant'
 import { Social } from '../components/Social'
-import { Borrar, Cabecera, Campo, Elegir, ElegirJugadores, Formulario, Modal, Vacio, cuentaNombres } from '../components/ui'
+import { Avatar, Borrar, Cabecera, Campo, Elegir, ElegirJugadores, Formulario, Modal, Vacio, cuentaNombres } from '../components/ui'
 import { CATEGORIAS } from '../data/juego'
 import { SITIO_CLIPS, enMB, tituloDe } from '../lib/clips'
 import { useStore } from '../lib/store'
@@ -157,19 +158,31 @@ export default function Vods() {
         <select className="campo w-auto!" aria-label="Tipo de error" value={error} onChange={(e) => setError(e.target.value)}><option value="">Todos los errores</option>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
       {!lista.length && <Vacio>{db.vods.length ? 'Ningún VOD coincide con esos filtros.' : 'Aún no hay VODs. Arrastra un clip o pega el enlace de la última partida y repasadla juntos.'}</Vacio>}
-      <ul className="divide-y divide-linea">
+      <ul className="grid gap-2.5">
         {lista.map((v) => {
           const n = db.comentarios.filter((c) => c.objeto_tipo === 'vod' && c.objeto_id === v.id).length
+          const nombreMapa = db.mapas.find((m) => m.id === v.mapa_id)?.nombre
+          const jugadores = v.jugadores.map((id) => db.perfiles.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
           return (
-            <li key={v.id}>
-              <button className="flex w-full items-center gap-4 px-2 py-4 text-left hover:bg-carta" onClick={() => setParams({ ver: v.id })}>
-                <span className="corte grid size-14 shrink-0 place-items-center bg-alza"><Clapperboard size={22} aria-hidden /></span>
+            <li key={v.id} className="group relative overflow-hidden border border-linea/50 bg-carta transition-colors hover:border-linea">
+              {nombreMapa && <FondoMapa nombre={nombreMapa} fila />}
+              <button className="relative flex w-full items-center gap-4 px-4 py-3.5 text-left" onClick={() => setParams({ ver: v.id })}>
+                <span className="corte grid size-12 shrink-0 place-items-center bg-alza/90 text-rojo"><Clapperboard size={20} aria-hidden /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate pt-1 font-titulo text-2xl leading-none font-semibold">{v.titulo}</span>
-                  <span className="block text-sm text-gris">{[v.archivo ? 'Clip subido' : video(v.url).sitio, db.mapas.find((m) => m.id === v.mapa_id)?.nombre, cuentaNombres(v.jugadores, db.perfiles)].filter(Boolean).join('. ')}</span>
-                  {v.tipo_error && <span className="ficha mt-1.5">{v.tipo_error}</span>}
+                  <span className="block truncate pt-0.5 font-titulo text-2xl leading-none font-bold">{v.titulo}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gris">
+                    <span>{[v.archivo ? 'Clip subido' : video(v.url).sitio, nombreMapa].filter(Boolean).join(' · ')}</span>
+                    {v.tipo_error && <span className="ficha py-0! text-[11px] text-ambar">{v.tipo_error}</span>}
+                  </span>
                 </span>
-                <span className="hidden text-sm text-gris sm:block">{n === 1 ? '1 comentario' : `${n} comentarios`}</span>
+                {jugadores.length > 0 && (
+                  <span className="hidden items-center gap-1.5 sm:flex" aria-label="Jugadores implicados">
+                    {jugadores.slice(0, 4).map((p) => (
+                      <span key={p.id} title={p.nombre}><Avatar perfil={p} /></span>
+                    ))}
+                  </span>
+                )}
+                <span className="hidden shrink-0 text-xs text-gris md:block">{n === 1 ? '1 comentario' : `${n} comentarios`}</span>
               </button>
             </li>
           )

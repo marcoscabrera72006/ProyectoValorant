@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarCheck2, Crosshair, Download, Flame, Target, TriangleAlert } from 'lucide-react'
+import { CalendarCheck2, Crosshair, Download, Flame, Map as MapIcon, Target, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EscudoAnimado } from '../components/EscudoAnimado'
 import { FilaPartida } from '../components/FilaPartida'
@@ -133,7 +133,19 @@ export default function Inicio() {
                 <h2 className="mt-1 text-4xl"><Link to="/calendario" className="hover:underline">{prox.titulo}</Link></h2>
                 {prox.foco && <p className="mt-1 text-hueso/90">{prox.foco}</p>}
               </div>
-              <RSVPBotones evento={prox} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <RSVPBotones evento={prox} />
+                <div className="flex flex-wrap gap-2">
+                  {prox.mapa_id && nombreMapa(prox.mapa_id) && (
+                    <Link to={`/mapas/${prox.mapa_id}`} className="btn-gris btn-sm">
+                      <MapIcon size={13} aria-hidden />Tácticas de {nombreMapa(prox.mapa_id)}
+                    </Link>
+                  )}
+                  <Link to="/entrenamiento?ver=aim" className="btn-gris btn-sm">
+                    <Crosshair size={13} aria-hidden />Calentar 60 s
+                  </Link>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="hero-tarjeta bg-carta">

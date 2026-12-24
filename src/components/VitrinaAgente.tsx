@@ -27,13 +27,16 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
   const agente = agentePrincipal(db, p)
   const rol = agente?.rol ?? p.rol_principal
   const SiluetaRol = ICONO_ROL[rol]
-  const { jugadas, kd, winrate, aim } = resumenJugador(db, p.id)
+  const { jugadas, kd, winrate, acs, hs, adr, aim } = resumenJugador(db, p.id)
   const { marco, titulo, insignia } = equipado(db, p)
   const aura = p.brillo_rango ? auraDePerfil(p) : null
   const estiloAura = aura ? ({ '--aura': aura.cssVar } as CSSProperties) : undefined
   const cifras: [string, string][] = [
     ...(kd !== null ? [['K/D medio', num(kd, 2)] as [string, string]] : []),
     ...(winrate !== null ? [['Victorias', `${num(winrate, 0)} %`] as [string, string], ['Partidas', String(jugadas.length)] as [string, string]] : []),
+    ...(acs !== null ? [['ACS medio', num(acs, 0)] as [string, string]] : []),
+    ...(hs !== null ? [['% HS', `${num(hs, 0)} %`] as [string, string]] : []),
+    ...(adr !== null ? [['ADR medio', num(adr, 0)] as [string, string]] : []),
     ...(aim.Gridshot ? [['Récord Gridshot', num(aim.Gridshot.puntos, 0)] as [string, string]] : []),
     ...(aim.Microshot ? [['Récord Microshot', num(aim.Microshot.puntos, 0)] as [string, string]] : []),
   ]

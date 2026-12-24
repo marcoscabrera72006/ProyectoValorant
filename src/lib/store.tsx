@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { TABLAS, type DB, type Fila, type Perfil, type Tabla } from '../types'
+import { TABLAS, type DB, type Fila, type MirillaActiva, type Perfil, type Tabla } from '../types'
+import { parseValorantCrosshair } from './mirilla'
+import { faltaSubir, guardarCopias, leerCopias, mirillaDe, type CopiaMirilla, type EleccionMirilla, type MirillaLista } from './mirillaActiva'
 import { semanaDe } from './semanaAim'
 import { backend } from './supabase'
+import { uid } from './util'
 
 type Fase = 'cargando' | 'fuera' | 'dentro' | 'error'
 interface Aviso { id: number; texto: string; malo: boolean }
@@ -11,6 +14,10 @@ interface Store {
   error: string
   db: DB
   yo: Perfil | null
+  /** La mirilla con la que entrena quien usa la web, ya leída. Es la misma en todas las páginas y siempre es válida. */
+  activeCrosshair: MirillaLista
+  /** La cambia al momento y la guarda por detrás. Si el código no se puede leer, avisa, se queda la que había y devuelve false. */
+  setActiveCrosshair: (m: EleccionMirilla) => boolean
   /** Nombre escrito al entrar, por si hay que crear el perfil. */
   nombre: string
   elegirPerfil: (id: string) => void
@@ -37,7 +44,7 @@ const BORRADO_ARRASTRA: Partial<Record<Tabla, Tabla[]>> = {
   perfiles: [
     'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones', 'dominadas', 'disponibilidad',
     'asistencias', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana',
-    'semanas_aim', 'premios_aim', 'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina',
+    'semanas_aim', 'premios_aim', 'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'mirillas_activas',
     'objetivos', 'registros_objetivo', 'vods',
   ],
   mapas: ['puntuaciones', 'composiciones', 'tacticas', 'dominadas', 'eventos', 'vods', 'partidas'],
@@ -158,8 +165,60 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const yo = useMemo(() => db.perfiles.find((p) => p.id === yoId) ?? null, [db.perfiles, yoId])
 
+  const [copias, setCopias] = useState(leerCopias)
+  const copiar = useCallback((perfilId: string, copia: CopiaMirilla) => {
+    // Se parte de lo guardado y no del estado: otra pestaña puede haber cambiado la de otro perfil.
+    const nuevas = { ...leerCopias(), [perfilId]: copia }
+    guardarCopias(nuevas)
+    setCopias(nuevas)
+  }, [])
+  const copia = yo ? copias[yo.id] : undefined
+  const activeCrosshair = useMemo(() => mirillaDe(db, yo?.id, copia), [db.mirillas, db.mirillas_activas, yo?.id, copia])
+
+  const subirMirilla = useCallback(async (perfilId: string, nueva: CopiaMirilla) => {
+    // Sin su tabla en Supabase se queda en este navegador, pendiente de subir.
+    if (backend.pendientes.has('mirillas_activas')) return
+    const { pendiente: _, ...eleccion } = nueva
+    const ok = await mutar('mirillas_activas',
+      (fs: MirillaActiva[]) => [...fs.filter((f) => f.perfil_id !== perfilId), { id: uid(), perfil_id: perfilId, ...eleccion }],
+      () => backend.guardar('mirillas_activas', { id: uid(), perfil_id: perfilId, ...eleccion }, ['perfil_id']))
+    // Mientras se guardaba se puede haber elegido otra, y esa todavía no la tiene Supabase.
+    if (ok && leerCopias()[perfilId]?.elegida === nueva.elegida) copiar(perfilId, { ...nueva, pendiente: false })
+  }, [mutar, copiar])
+
+  const setActiveCrosshair = useCallback((m: EleccionMirilla) => {
+    const leida = parseValorantCrosshair(m.codigo)
+    if (!leida.ok) { avisar(`Sigues con la mirilla de antes. ${leida.error}`, true); return false }
+    if (!yo) return false
+    // Siempre posterior a la anterior, aunque aquella se eligiera en un ordenador con el reloj adelantado.
+    const anterior = db.mirillas_activas.find((f) => f.perfil_id === yo.id)?.elegida
+    const elegida = new Date(Math.max(Date.now(), anterior ? Date.parse(anterior) + 1 : 0)).toISOString()
+    const nueva: CopiaMirilla = { ref: m.ref, nombre: m.nombre, codigo: leida.codigo, elegida, pendiente: true }
+    copiar(yo.id, nueva)
+    void subirMirilla(yo.id, nueva)
+    return true
+  }, [yo, db.mirillas_activas, avisar, copiar, subirMirilla])
+
+  // Al entrar: se sube la que se eligió sin conexión y la copia de este navegador se pone al día.
+  const alDia = useRef('')
+  useEffect(() => {
+    if (fase !== 'dentro' || !yo) { alDia.current = ''; return }
+    const fila = db.mirillas_activas.find((f) => f.perfil_id === yo.id)
+    if (copia && faltaSubir(copia, fila)) {
+      if (alDia.current === yo.id) return
+      alDia.current = yo.id
+      void subirMirilla(yo.id, copia)
+      return
+    }
+    alDia.current = yo.id
+    if (!fila) return
+    const { ref, nombre: n, codigo } = activeCrosshair
+    if (ref === fila.ref && (copia?.ref !== ref || copia.nombre !== n || copia.codigo !== codigo || copia.elegida !== fila.elegida))
+      copiar(yo.id, { ref, nombre: n, codigo, elegida: fila.elegida, pendiente: false })
+  }, [fase, yo, db.mirillas_activas, copia, activeCrosshair, copiar, subirMirilla])
+
   const valor = useMemo<Store>(() => ({
-    fase, error, db, yo, nombre, avisos, avisar, refrescar,
+    fase, error, db, yo, nombre, avisos, avisar, refrescar, activeCrosshair, setActiveCrosshair,
     reintentar: () => void arrancar(),
     elegirPerfil: (id) => { localStorage.setItem(YO, id); setYoId(id) },
     entrar: async (n, clave) => {
@@ -193,6 +252,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }, async () => { await backend.guardar(tabla, fila, unicas); sucias.current.add(tabla) }),
     borrar: (tabla, id) =>
       mutar(tabla, (fs: { id: string }[]) => fs.filter((f) => f.id !== id), () => backend.borrar(tabla, id), true),
-  }), [fase, error, db, yo, nombre, avisos, avisar, refrescar, arrancar, cargarTodo, mutar])
+  }), [fase, error, db, yo, nombre, avisos, avisar, refrescar, activeCrosshair, setActiveCrosshair, arrancar, cargarTodo, mutar])
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

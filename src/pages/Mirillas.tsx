@@ -1,21 +1,23 @@
 import { useMemo, useState } from 'react'
 import { BookmarkPlus, Check, Copy, ExternalLink, Pencil, Plus, Search } from 'lucide-react'
+import { ProbarMirilla } from '../components/ProbarMirilla'
 import { DatosSensibilidad, TarjetaSensibilidad } from '../components/Sensibilidad'
-import { Borrar, Cabecera, Campo, Elegir, Formulario, Modal, Pestanas, Vacio } from '../components/ui'
+import { Borrar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { FONDOS_PREVIEW, VistaMirilla, type FondoPreview } from '../components/VistaMirilla'
+import { MIRILLAS_PRESET } from '../data/mirillasPreset'
 import { MIRILLAS_PRO, type MirillaPro } from '../data/mirillasPro'
-import { esCodigoMirillaValido, type EstiloMirilla } from '../lib/mirilla'
+import { parseValorantCrosshair, type EstiloMirilla } from '../lib/mirilla'
 import { difiere, resumenRaton } from '../lib/sensibilidad'
 import { useStore } from '../lib/store'
 import { copiar, num, uid } from '../lib/util'
 import type { AjustesRaton, Mirilla } from '../types'
 
-type Vista = 'equipo' | 'pros'
+type Vista = 'equipo' | 'web' | 'pros'
 type FiltroEstilo = 'Todas' | EstiloMirilla
 type BorradorMirilla = Partial<Pick<Mirilla, 'nombre' | 'codigo' | 'sensibilidad' | 'dpi' | 'notas'>>
 
 function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrador?: BorradorMirilla; cerrar: () => void }) {
-  const { db, yo, crear, editar, avisar } = useStore()
+  const { db, yo, crear, editar, avisar, setActiveCrosshair } = useStore()
   const base = mirilla ?? borrador
   const [m, setM] = useState({
     perfil_id: mirilla?.perfil_id ?? yo!.id,
@@ -26,27 +28,30 @@ function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrado
   // Un apunte que ya traía la mirilla. La sensibilidad de cada jugador se cambia en su perfil, no aquí.
   const [apunte, setApunte] = useState<AjustesRaton>({ sensibilidad: base?.sensibilidad, dpi: base?.dpi })
   const [fondoForm, setFondoForm] = useState<FondoPreview>('oscuro')
+  const [usar, setUsar] = useState(true)
+  // Las editadas no lo preguntan: si es la que se está usando, el entrenamiento ya la sigue.
+  const ofreceUsar = !mirilla && m.perfil_id === yo!.id
+  const leida = parseValorantCrosshair(m.codigo)
+  const error = !leida.ok && m.codigo.trim() ? leida.error : ''
 
   return (
     <Modal titulo={mirilla ? 'Editar mirilla' : 'Añadir mirilla'} cerrar={cerrar}>
       <Formulario cerrar={cerrar} boton="Guardar mirilla" guardar={async () => {
-        const codigo = m.codigo.trim()
-        if (!esCodigoMirillaValido(codigo)) {
-          avisar('Ese código no parece de Valorant: empieza por 0; y va separado por puntos y comas.', true)
-          return false
-        }
+        if (!leida.ok) { avisar(leida.error, true); return false }
+        const id = mirilla?.id ?? uid()
         const datos = {
           perfil_id: m.perfil_id,
           nombre: m.nombre.trim(),
-          codigo,
+          codigo: leida.codigo,
           sensibilidad: apunte.sensibilidad ?? null,
           dpi: apunte.dpi ?? null,
           notas: m.notas.trim(),
         }
         const ok = mirilla
           ? await editar('mirillas', mirilla.id, datos)
-          : await crear('mirillas', { id: uid(), creado: new Date().toISOString(), ...datos })
-        if (ok) avisar('Mirilla guardada')
+          : await crear('mirillas', { id, creado: new Date().toISOString(), ...datos })
+        if (ok && ofreceUsar && usar) setActiveCrosshair({ ref: `mirilla:${id}`, nombre: datos.nombre, codigo: datos.codigo })
+        if (ok) avisar(ofreceUsar && usar ? 'Mirilla guardada y puesta en el entrenamiento' : 'Mirilla guardada')
         return ok
       }}>
         <div className="grid gap-2">
@@ -79,8 +84,10 @@ function FormMirilla({ mirilla, borrador, cerrar }: { mirilla?: Mirilla; borrado
         </div>
 
         <Campo nombre="Código de mirilla" ayuda="En Valorant: Ajustes, Mirilla, y el botón de exportar código de perfil.">
-          <input className="campo" required value={m.codigo} onChange={(e) => setM({ ...m, codigo: e.target.value })} placeholder="0;P;…" />
+          <input className="campo" required autoComplete="off" spellCheck={false} aria-invalid={!!error} value={m.codigo} onChange={(e) => setM({ ...m, codigo: e.target.value })} placeholder="0;P;…" />
         </Campo>
+        {error && <p role="status" className="-mt-2 text-sm text-ambar">{error}</p>}
+        {ofreceUsar && <Interruptor activo={usar} cambiar={setUsar}>Usarla en el entrenamiento</Interruptor>}
 
         {resumenRaton(apunte) && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-fondo px-4 py-3 text-sm">
@@ -152,7 +159,7 @@ export default function Mirillas() {
 
   return (
     <>
-      <Cabecera titulo="Mirillas y sensibilidad" texto="Tu DPI y tu sensibilidad, y los códigos de mirilla del equipo. Copia cualquier código en un clic y pégalo en Valorant (Ajustes > Mirilla > Importar código de perfil).">
+      <Cabecera titulo="Mirillas y sensibilidad" texto="Tu DPI y tu sensibilidad, y los códigos de mirilla del equipo. Pruébalos en el entrenamiento o cópialos y pégalos en Valorant (Ajustes > Mirilla > Importar código de perfil).">
         <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Añadir mirilla</button>
       </Cabecera>
 
@@ -165,6 +172,7 @@ export default function Mirillas() {
           cambiar={(v) => { setVista(v); setBusqueda('') }}
           opciones={[
             { v: 'equipo', t: `Del equipo (${db.mirillas.length})` },
+            { v: 'web', t: `De la web (${MIRILLAS_PRESET.length})` },
             { v: 'pros', t: `Pros (${MIRILLAS_PRO.length})` },
           ]}
         />
@@ -180,7 +188,7 @@ export default function Mirillas() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      {vista !== 'web' && <div className="mb-6 flex flex-wrap items-center gap-3">
         <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gris" aria-hidden />
           <input
@@ -206,13 +214,13 @@ export default function Mirillas() {
             opciones={['Todas', 'Cruz', 'Punto', 'Clásica', 'Especial'] as const}
           />
         )}
-      </div>
+      </div>}
 
       {vista === 'equipo' && (
         <>
           {!mirillasEquipo.length && (
             <Vacio accion={!db.mirillas.length ? <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Añadir la primera</button> : undefined}>
-              {db.mirillas.length ? 'No hay mirillas que coincidan con el filtro.' : 'Nadie ha compartido su mirilla todavía. Empieza tú o guarda alguna de la pestaña Pros.'}
+              {db.mirillas.length ? 'No hay mirillas que coincidan con el filtro.' : 'Nadie ha compartido su mirilla todavía. Empieza tú, o prueba alguna de la web o de los pros.'}
             </Vacio>
           )}
           <ul className="grid gap-4 md:grid-cols-2">
@@ -240,9 +248,38 @@ export default function Mirillas() {
 
                 {m.notas && <p className="text-sm text-gris break-words">{m.notas}</p>}
                 <code className="bg-fondo px-3 py-2 font-sans text-xs break-all select-all">{m.codigo}</code>
-                <button className="btn-gris justify-self-start" onClick={() => copiarCodigo(m.id, m.codigo)}>
-                  {copiada === m.id ? <><Check size={16} className="text-verde" />Copiado</> : <><Copy size={16} />Copiar código</>}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProbarMirilla mirilla={{ ref: `mirilla:${m.id}`, nombre: m.nombre, codigo: m.codigo }} />
+                  <button className="btn-gris" onClick={() => copiarCodigo(m.id, m.codigo)}>
+                    {copiada === m.id ? <><Check size={16} className="text-verde" />Copiado</> : <><Copy size={16} />Copiar código</>}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {vista === 'web' && (
+        <>
+          <p className="mb-4 max-w-[65ch] text-sm text-gris">Cinco mirillas para empezar si todavía no tienes la tuya. Son códigos normales: también valen en Valorant.</p>
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {MIRILLAS_PRESET.map((p) => (
+              <li key={p.clave} className="carta grid content-start gap-3">
+                <div className="flex items-start gap-4">
+                  <VistaMirilla codigo={p.codigo} fondo={fondo} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="pt-0.5 text-3xl break-words">{p.nombre}</h2>
+                    <p className="mt-1 text-sm text-gris">{p.nota}</p>
+                  </div>
+                </div>
+                <code className="bg-fondo px-3 py-1.5 font-sans text-xs break-all select-all">{p.codigo}</code>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProbarMirilla mirilla={{ ref: `preset:${p.clave}`, nombre: p.nombre, codigo: p.codigo }} />
+                  <button className="btn-gris" onClick={() => copiarCodigo(p.clave, p.codigo)}>
+                    {copiada === p.clave ? <><Check size={16} className="text-verde" />Copiado</> : <><Copy size={16} />Copiar código</>}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -274,9 +311,10 @@ export default function Mirillas() {
                 <p className="text-sm text-gris break-words">{pro.nota}</p>
                 <code className="bg-fondo px-3 py-1.5 font-sans text-xs break-all select-all">{pro.codigo}</code>
 
-                <div className="flex flex-wrap gap-2">
-                  <button className="btn-rojo" onClick={() => copiarCodigo(pro.id, pro.codigo)}>
-                    {copiada === pro.id ? <><Check size={16} />Copiado</> : <><Copy size={16} />Copiar código</>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProbarMirilla mirilla={{ ref: `pro:${pro.id}`, nombre: `La de ${pro.jugador}`, codigo: pro.codigo }} />
+                  <button className="btn-gris" onClick={() => copiarCodigo(pro.id, pro.codigo)}>
+                    {copiada === pro.id ? <><Check size={16} className="text-verde" />Copiado</> : <><Copy size={16} />Copiar código</>}
                   </button>
                   <button className="btn-gris" onClick={() => abrirDesdePro(pro)} title="Guardar copia en las mirillas del equipo">
                     <BookmarkPlus size={16} />Guardar en equipo

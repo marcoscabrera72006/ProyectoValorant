@@ -72,7 +72,7 @@ export const MIRILLAS_PRO: readonly MirillaPro[] = [
     codigo: '0;p;0;s;1;P;c;7;u;0023FEFF;o;1;f;0;0t;1;0l;2;0o;2;0a;1;0f;0;1b;0;A;u;0023FEFF;o;1;d;1;z;3;0b;0;1b;0;S;c;1;t;000000FF;o;1',
     sensibilidad: 0.27,
     dpi: 800,
-    nota: 'Azul eléctrico con contorno, pequeña y muy reconocible.',
+    nota: 'Roja con contorno, pequeña y muy reconocible.',
   },
   {
     id: 'pro-wo0t',
@@ -234,7 +234,7 @@ export const MIRILLAS_PRO: readonly MirillaPro[] = [
     codigo: '0;s;1;P;u;000000FF;o;1;d;1;f;0;0b;0;1b;0;S;o;1',
     sensibilidad: 0.3,
     dpi: 800,
-    nota: 'Punto negro sólido, sobresale muchísimo en zonas iluminadas.',
+    nota: 'Punto blanco con contorno negro: se ve igual en zonas claras y oscuras.',
   },
   {
     id: 'pro-buzz',
@@ -274,7 +274,7 @@ export const MIRILLAS_PRO: readonly MirillaPro[] = [
     codigo: '0;p;0;c;1;s;1;P;u;000000FF;h;0;f;0;s;0;0l;3;0v;3;0g;1;0o;0;0a;1;0f;0;1b;0;A;u;000000FF;o;1;d;1;0b;0;1b;0;S;d;0',
     sensibilidad: 0.712,
     dpi: 800,
-    nota: 'Cruz negra cerrada, gran contraste en mapas muy iluminados.',
+    nota: 'Cruz blanca cerrada y sin contorno, fina y muy limpia.',
   },
   {
     id: 'pro-something',

@@ -136,6 +136,13 @@ export interface Mirilla {
   id: string; perfil_id: string; nombre: string; codigo: string
   sensibilidad: number | null; dpi: number | null; notas: string; creado: string
 }
+/** De dónde sale la mirilla con la que se entrena: una guardada, una de la web o la de un profesional. */
+export type RefMirilla = `mirilla:${string}` | `preset:${string}` | `pro:${string}`
+/**
+ * La mirilla con la que entrena cada jugador (una fila por perfil). Manda `ref`: si se edita la mirilla guardada,
+ * el entrenamiento la sigue. `nombre` y `codigo` son la copia para cuando esa mirilla ya no exista.
+ */
+export interface MirillaActiva { id: string; perfil_id: string; ref: RefMirilla; nombre: string; codigo: string; elegida: string }
 /** Una partida de 60 s del calentamiento de aim. Las de 30 s no se guardan. `precision` va de 0 a 100. */
 export interface PuntuacionAim {
   id: string; perfil_id: string; modo: ModoAim; puntos: number; precision: number
@@ -208,6 +215,7 @@ export interface DB {
   partidas: Partida[]
   partida_stats: Stat[]
   mirillas: Mirilla[]
+  mirillas_activas: MirillaActiva[]
   puntuaciones_aim: PuntuacionAim[]
   dias_aim: DiaAim[]
   /** Solo la semana en marcha. */
@@ -227,7 +235,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim',
+  'partidas', 'partida_stats', 'mirillas', 'mirillas_activas', 'puntuaciones_aim', 'dias_aim', 'aim_semana', 'semanas_aim', 'premios_aim',
   'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
 ]
 

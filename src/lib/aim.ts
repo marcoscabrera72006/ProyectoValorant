@@ -75,7 +75,7 @@ export const MODOS_AIM: Record<ModoAim, ReglasModo> = {
   },
   Microshot: {
     columnas: 5, filas: 5, separacion: 0.55, radio: 0.16, bolas: 3,
-    texto: 'Bolas pequeñas y juntas en el centro. Movimientos cortos para afinar los microajustes.',
+    texto: 'Cabezas pequeñas y juntas en el centro. Movimientos cortos para afinar los microajustes.',
   },
 }
 

@@ -12,11 +12,13 @@ function TablaBando({
   jugadores,
   colorBorde,
   porRiot,
+  porId,
 }: {
   titulo: string
   jugadores: JugadorImportable[]
   colorBorde: string
   porRiot: ReturnType<typeof mapaPerfilesPorRiot>
+  porId: Map<string, { id: string; nombre: string; riot_id: string }>
 }) {
   const ordenados = [...jugadores].sort((a, b) => (b.acs ?? 0) - (a.acs ?? 0) || b.k - a.k)
 
@@ -40,7 +42,9 @@ function TablaBando({
           </thead>
           <tbody className="divide-y divide-linea/30">
             {ordenados.map((j, idx) => {
-              const perfil = porRiot.get(normalizarRiotId(j.riot_id))
+              const claveRiot = normalizarRiotId(j.riot_id)
+              const perfil = (j.perfil_id ? porId.get(j.perfil_id) : undefined) ?? porRiot.get(claveRiot)
+              const esSmurf = Boolean(perfil && perfil.riot_id.trim() && normalizarRiotId(perfil.riot_id) !== claveRiot)
               const kd = j.k / Math.max(j.d, 1)
               const nombreRiot = j.riot_id.split('#')[0] || j.riot_id
               return (
@@ -50,13 +54,16 @@ function TablaBando({
                       <FotoAgente nombre={j.agente} tamano="xs" />
                       <div className="min-w-0">
                         {perfil ? (
-                          <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5" title={esSmurf ? `Smurf: ${j.riot_id}` : j.riot_id}>
                             <Link to={`/equipo/${perfil.id}`} className="truncate font-semibold text-hueso hover:underline">
                               {perfil.nombre}
                             </Link>
                             <span className="bg-rojo/20 px-1 py-0.2 text-[9px] font-bold tracking-wider text-rojo">
                               {TRICODE_EQUIPO}
                             </span>
+                            {esSmurf && (
+                              <span className="text-[10px] font-medium text-ambar">smurf</span>
+                            )}
                           </span>
                         ) : (
                           <span className="block max-w-[11rem] truncate text-gris" title={j.riot_id}>
@@ -100,6 +107,7 @@ export function MarcadorCompleto({
 }) {
   const { db } = useStore()
   const porRiot = useMemo(() => mapaPerfilesPorRiot(db.perfiles), [db.perfiles])
+  const porId = useMemo(() => new Map(db.perfiles.map((p) => [p.id, p])), [db.perfiles])
   const nuestros = jugadores.filter((j) => j.mismo_equipo)
   const rivales = jugadores.filter((j) => !j.mismo_equipo)
 
@@ -112,6 +120,7 @@ export function MarcadorCompleto({
             jugadores={nuestros}
             colorBorde={favor >= contra ? 'border-l-verde' : 'border-l-rojo'}
             porRiot={porRiot}
+            porId={porId}
           />
         )}
         {rivales.length > 0 && (
@@ -120,6 +129,7 @@ export function MarcadorCompleto({
             jugadores={rivales}
             colorBorde="border-l-linea"
             porRiot={porRiot}
+            porId={porId}
           />
         )}
       </div>

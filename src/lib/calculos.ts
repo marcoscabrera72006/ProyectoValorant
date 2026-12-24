@@ -42,19 +42,22 @@ export function estadisticas(db: DB, partidas: Partida[]) {
       const suma = (c: 'k' | 'd' | 'a') => s.reduce((n, x) => n + x[c], 0)
       const [k, d, a] = [suma('k'), suma('d'), suma('a')]
 
-      // Métricas avanzadas extraídas del resumen completo cuando las partidas fueron importadas.
+      // Métricas avanzadas extraídas del resumen completo cuando las partidas fueron importadas
+      // (reconoce tanto la cuenta principal por Riot ID como cuentas smurf asignadas por `perfil_id`).
       const riotNorm = perfil.riot_id.trim() ? normalizarRiotId(perfil.riot_id) : ''
       const acsLista: number[] = []
       const hsLista: number[] = []
       const adrLista: number[] = []
-      if (riotNorm) {
-        for (const p of partidas) {
-          const j = p.resumen?.jugadores.find((x) => x.mismo_equipo && normalizarRiotId(x.riot_id) === riotNorm)
-          if (!j) continue
-          if (j.acs != null) acsLista.push(j.acs)
-          if (j.hs_pct != null) hsLista.push(j.hs_pct)
-          if (j.adr != null) adrLista.push(j.adr)
-        }
+      for (const p of partidas) {
+        const j = p.resumen?.jugadores.find(
+          (x) =>
+            x.mismo_equipo &&
+            (x.perfil_id === perfil.id || (riotNorm && !x.perfil_id && normalizarRiotId(x.riot_id) === riotNorm)),
+        )
+        if (!j) continue
+        if (j.acs != null) acsLista.push(j.acs)
+        if (j.hs_pct != null) hsLista.push(j.hs_pct)
+        if (j.adr != null) adrLista.push(j.adr)
       }
 
       return {

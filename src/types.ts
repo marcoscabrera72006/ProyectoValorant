@@ -102,9 +102,13 @@ export interface AarScrim {
   mantener: string
   cambiar: string
 }
+export type AmbitoPartida = 'equipo' | 'solo'
+
 export interface ResumenPartida {
   rondas: number
   jugadores: JugadorImportable[]
+  /** Destino elegido manualmente al importar (ej. stack con randoms en Equipo). Sin él se deduce automáticamente. */
+  ambito?: AmbitoPartida | null
 }
 export interface Partida {
   id: string; fecha: string; rival: string; mapa_id: string | null; tipo: TipoPartida
@@ -233,6 +237,8 @@ export interface JugadorImportable {
   riot_id: string
   agente: string
   mismo_equipo: boolean
+  /** Perfil del equipo asignado manualmente (útil cuando el jugador entró con una smurf). */
+  perfil_id?: string | null
   k: number
   d: number
   a: number

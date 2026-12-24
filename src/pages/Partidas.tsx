@@ -198,7 +198,7 @@ function PanelSoloDuoTrio({ partidas, perfilId }: { partidas: Partida[]; perfilI
 }
 
 export default function Partidas() {
-  const { db, yo, borrar } = useStore()
+  const { db, yo, editar, borrar, avisar } = useStore()
   const [vista, setVista] = useState<VistaPartidas>('equipo')
   const [tipo, setTipo] = useState<TipoPartida | 'Todas'>('Todas')
   const [jugadorSoloManual, setJugadorSoloManual] = useState<string | 'todos' | null>(null)
@@ -369,7 +369,31 @@ export default function Partidas() {
               </div>
               {ver && (
                 <div className="mt-3 grid gap-3 border-l-2 border-linea pl-4">
-                  {p.notas && <p className="whitespace-pre-wrap">{p.notas}</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {p.notas ? <p className="whitespace-pre-wrap">{p.notas}</p> : <span />}
+                    {(p.tipo === 'Ranked' || p.tipo === 'Amistoso') && (
+                      <button
+                        type="button"
+                        className="btn-gris btn-sm"
+                        onClick={async () => {
+                          const actual = clasificarPartida(p, stats.length)
+                          const nuevo = actual === 'equipo' ? 'solo' : 'equipo'
+                          const resumenNuevo = {
+                            rondas: p.resumen?.rondas ?? Math.max(1, p.favor + p.contra),
+                            jugadores: p.resumen?.jugadores ?? [],
+                            ambito: nuevo,
+                          } as const
+                          if (await editar('partidas', p.id, { resumen: resumenNuevo })) {
+                            avisar(nuevo === 'equipo' ? 'Movida al apartado Equipo (Stack)' : 'Movida al apartado Solo / Dúo / Trío')
+                          }
+                        }}
+                      >
+                        {clasificarPartida(p, stats.length) === 'equipo'
+                          ? 'Mover a Solo / Dúo / Trío'
+                          : 'Marcar como Stack de Equipo'}
+                      </button>
+                    )}
+                  </div>
                   {tieneCompleto ? (
                     <MarcadorCompleto
                       jugadores={p.resumen!.jugadores}

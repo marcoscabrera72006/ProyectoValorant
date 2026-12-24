@@ -65,7 +65,7 @@ export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: 
     <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-linea/50 pb-5">
       <div>
         <span className="mb-2 block h-0.5 w-8 bg-rojo" aria-hidden />
-        <h1 className="text-5xl tracking-[0.01em]">{titulo}</h1>
+        <h1 className="text-5xl tracking-[0.02em] uppercase">{titulo}</h1>
         {texto && <p className="mt-1 max-w-[65ch] text-gris">{texto}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
@@ -212,7 +212,7 @@ export function Vacio({ children, accion }: { children: ReactNode; accion?: Reac
   )
 }
 
-export function Avatar({ perfil, grande }: { perfil: Perfil | undefined; grande?: boolean }) {
+export function Avatar({ perfil, grande, className = '' }: { perfil: Perfil | undefined; grande?: boolean; className?: string }) {
   const { agentes } = useValorantMedia()
   const [fallo, setFallo] = useState(false)
   const avatar = perfil?.avatar ?? null
@@ -229,7 +229,7 @@ export function Avatar({ perfil, grande }: { perfil: Perfil | undefined; grande?
   return (
     <span
       aria-hidden
-      className={`${src && !fallo ? '' : 'corte '}inline-grid shrink-0 place-items-center overflow-hidden bg-alza font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'}`}
+      className={`${src && !fallo ? '' : 'corte '}inline-grid shrink-0 place-items-center overflow-hidden bg-alza font-titulo leading-none font-semibold ${grande ? 'size-14 text-3xl' : 'size-9 text-xl'} ${className}`}
     >
       {src && !fallo ? (
         <img

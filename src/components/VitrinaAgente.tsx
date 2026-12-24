@@ -57,12 +57,20 @@ export function VitrinaAgente({ perfil: p }: { perfil: Perfil }) {
 
         <div className="grid grid-cols-1 gap-8 p-5 pt-52 sm:min-h-[32rem] sm:content-between sm:p-8">
           <div className="sm:max-w-[62%]">
-            <div className="flex items-end gap-4">
-              {p.avatar && <Avatar perfil={p} grande />}
-              <h1 className="text-[clamp(3.5rem,9vw,7rem)] leading-[.8] break-words [text-shadow:0_2px_24px_var(--color-fondo)]">{p.nombre}</h1>
+            <div className="flex items-start gap-4 sm:gap-5">
+              {p.avatar && (
+                <Avatar
+                  perfil={p}
+                  grande
+                  className="mt-0.5 size-16! border border-linea/60 sm:size-[5.25rem]!"
+                />
+              )}
+              <div className="min-w-0">
+                <h1 className="text-[clamp(3rem,7.5vw,5.25rem)] leading-[.86] break-words [text-shadow:0_2px_24px_var(--color-fondo)]">{p.nombre}</h1>
+                <p className="mt-2 break-words text-sm leading-none text-gris sm:text-[15px]">{p.riot_id || 'Sin Riot ID'}</p>
+              </div>
             </div>
             {titulo && <div className="mt-3"><TituloPremio clave={titulo} /></div>}
-            <p className="mt-1 break-words text-gris">{p.riot_id || 'Sin Riot ID'}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <InsigniaRango rango={p.rango} rr={p.rr} />
               {p.rango_pico && <span className="text-[13px] text-gris">Pico: {p.rango_pico}</span>}

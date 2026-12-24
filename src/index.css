@@ -1,6 +1,22 @@
 @import 'tailwindcss';
-@import '@fontsource/teko/latin-500.css';
-@import '@fontsource/teko/latin-600.css';
+
+@font-face {
+  font-family: 'MeloDisplay';
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  size-adjust: 74%;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-600-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'MeloDisplay';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 74%;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-700-italic.woff2') format('woff2');
+}
 
 @font-face {
   font-family: 'Inter';
@@ -42,13 +58,13 @@
   /* Evento Premier en el calendario (independiente de los rangos de entreno). */
   --color-premier: #b68df5;
   --font-sans: 'Inter', system-ui, sans-serif;
-  --font-titulo: 'Teko', 'Arial Narrow', sans-serif;
+  --font-titulo: 'MeloDisplay', 'Arial Narrow', sans-serif;
 }
 
 @layer base {
   html { color-scheme: dark; background: var(--color-fondo); scrollbar-color: var(--color-linea) var(--color-fondo); scrollbar-width: thin; }
   body { @apply bg-fondo text-hueso font-sans text-[15px] leading-relaxed antialiased; }
-  h1, h2, h3 { @apply font-titulo font-semibold leading-none; text-wrap: balance; }
+  h1, h2, h3 { @apply font-titulo font-bold leading-none; text-wrap: balance; }
   button, select, [role='button'] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-hueso); outline-offset: 2px; }

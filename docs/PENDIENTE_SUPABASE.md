@@ -47,6 +47,8 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 > alter table public.perfiles add column if not exists agentes_tiers jsonb not null default '{}'::jsonb;
 > ```
 >
+> **Entrenador 3D (pre-aim, clearing y retakes):** necesita la tabla `sesiones_3d`, la vista `sesiones_3d_recientes` y la versión nueva de la vista `dias_bots`. Todo está en `supabase/schema.sql`. Sin ello se puede entrenar igual, pero las sesiones se quedan en el navegador de cada uno; en cuanto exista la tabla, se suben solas.
+>
 > Las partidas importadas antes de añadir `partidas.resumen` solo tienen K/D/A del equipo. Para ver el marcador completo hay que borrarlas y volver a importarlas.
 
 1. Hacer `git pull origin main`.

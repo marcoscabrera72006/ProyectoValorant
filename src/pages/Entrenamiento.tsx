@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Check, Clapperboard, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalentamientoAim } from '../components/CalentamientoAim'
@@ -17,11 +17,15 @@ import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
 import type { Fallo } from '../types'
 
+// Lleva los mapas en 3D: solo se descarga al abrir su pestaña.
+const PanelEntreno3D = lazy(() => import('../components/PanelEntreno3D').then((m) => ({ default: m.PanelEntreno3D })))
+
 const SECCIONES = [
   { v: 'fallos', t: 'Fallos' },
   { v: 'rutinas', t: 'Rutinas' },
   { v: 'objetivos', t: 'Objetivos' },
   { v: 'aim', t: 'Aim' },
+  { v: '3d', t: 'Pre-aim 3D' },
   { v: 'progreso', t: 'Rango y premios' },
 ] as const
 
@@ -32,6 +36,7 @@ const TEXTOS_CABECERA: Record<SeccionEntreno, string> = {
   rutinas: 'Registra tus sesiones de práctica y compara tu evolución y media con el equipo.',
   objetivos: 'Ficha visual de metas en Ranked y Scrim adaptadas a tu rango y rol.',
   aim: 'Un minuto de aim antes de jugar, con tu sensibilidad de Valorant.',
+  '3d': 'Limpia ángulos y juega retakes en los sites de la rotación, con tu sensibilidad y tu mirilla.',
   progreso: 'Tu rango de entreno, cómo subes XP y los premios de la semana de aim para tu perfil.',
 }
 
@@ -68,6 +73,14 @@ export default function Entrenamiento() {
       <MiNivel />
       <MiSemanaAim />
       <CalentamientoAim />
+    </>
+  )
+  if (seccion === '3d') return (
+    <>
+      <Cabecera titulo="Entrenamiento" texto={TEXTOS_CABECERA['3d']} />
+      {secciones}
+      <MiNivel />
+      <Suspense fallback={<div className="min-h-[40dvh]" aria-busy />}><PanelEntreno3D /></Suspense>
     </>
   )
   if (seccion === 'progreso') return (

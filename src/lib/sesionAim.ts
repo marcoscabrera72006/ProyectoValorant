@@ -91,10 +91,12 @@ export function promediosDe(sesiones: SesionAim[]) {
   }
 }
 
-const valor = (s: SesionAim) => s.meritos * XP.meritoAim + (s.record ? XP.recordAim : 0)
-/** Las tres mejores sesiones de cada día, sumadas. Es lo mismo que la vista `dias_bots` de Supabase. */
-export function diasBots(sesiones: SesionAim[]): DiaBots[] {
-  const dias = new Map<string, SesionAim[]>()
+/** Lo que hace falta para la XP. Las del entrenador 3D no llevan récord. */
+type SesionXP = Pick<SesionAim, 'perfil_id' | 'creado' | 'duracion' | 'cabeza' | 'cuerpo' | 'fallos' | 'meritos'> & { record?: boolean }
+const valor = (s: SesionXP) => s.meritos * XP.meritoAim + (s.record ? XP.recordAim : 0)
+/** Las tres mejores sesiones de cada día, sumadas, sean de Trigger, de Flicks o del entrenador 3D. Es lo mismo que la vista `dias_bots` de Supabase. */
+export function diasBots(sesiones: readonly SesionXP[]): DiaBots[] {
+  const dias = new Map<string, SesionXP[]>()
   for (const s of sesiones.filter(daXP)) {
     const id = `${s.perfil_id}_${diaMadrid(new Date(s.creado))}`
     dias.set(id, [...(dias.get(id) ?? []), s])

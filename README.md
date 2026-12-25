@@ -90,6 +90,19 @@ En **Entrenamiento > Aim** hay cuatro modos. Enlace directo: la dirección de la
 
 Se entrena con tu **mirilla activa**. Se elige con **Probar en entrenamiento**, en **Mirillas y DPI**, o en el desplegable **Mirilla activa** del propio entrenamiento, también a media partida. Valen las tuyas, las de tus compañeros, las de los pros y cinco que trae la web. Se queda guardada en tu perfil: al recargar, o en otro ordenador, sigue siendo la misma.
 
+## Pre-aim, clearing y retakes en 3D
+
+En **Entrenamiento > Pre-aim 3D** se entra en primera persona en los sites de los mapas marcados **En rotación** en la página de Mapas. Enlace directo: `#/entrenamiento?ver=3d`. Hace falta un ordenador con ratón.
+
+- **Entry** empieza en la entrada de los atacantes, con bots en los ángulos típicos de la defensa. **Retake** empieza en el lado defensor, con la Spike plantada y los bots en post-plant.
+- **Modo Chill**: los bots no disparan. **Modo Combate**: cuando te ven, avisan (se les pone el visor amarillo) y te disparan a los 0,8, 0,5 o 0,3 segundos.
+- **Controles**: `WASD` para moverte, clic para disparar, `1` Vandal, `2` Phantom, `R` recargar, `4` desactivar la Spike, `G` guía de clearing y `Esc` pausa. En la pausa y al acabar la ronda, `R` reinicia la zona.
+- **La gráfica de error**, a la derecha, enseña tus últimos 20 disparos: azul si te estabas moviendo y naranja por la ráfaga. Sin barra, la bala ha ido al centro.
+- **La Spike** explota a los 45 segundos. Desactivarla son 7 segundos y a los 3,5 se guarda la mitad, aunque sueltes el `4`.
+- Se juega con la sensibilidad de tu perfil y con tu mirilla activa. En la pausa está el panel de **calibración**, con el eDPI, los centímetros por vuelta y si el ratón se lee directamente.
+- Cada sesión se guarda por mapa, site y fase, y debajo tienes la evolución: HS, disparos limpios, tiempo y rondas ganadas.
+- **Los mapas son blockouts**: paredes y cajas a escala, sin el arte de Riot. Sirven para aprender ángulos y recorridos, no son una copia exacta.
+
 ## Semana de aim y premios
 
 En **Entrenamiento > Semana de aim** hay una clasificación nueva cada semana, con lo que falta para que se cierre y las semanas anteriores. Enlace directo: `#/entrenamiento?ver=semana`.
@@ -123,7 +136,7 @@ El rango sube con XP, y premia más la constancia que la puntería:
 | Hacer la rutina de un fallo (botón **Hoy he hecho la rutina**) | 20 | 3 al día |
 | Corregir un fallo | 40 si se hizo su rutina 2 días o más; si no, 10 | 2 al día |
 | Entrenar con el equipo: scrim, entrenamiento o repaso de VODs del calendario, ya pasado, con dos «Voy» o más | 25 | 1 al día |
-| Sesión de aim de 60 segundos | 5; en Trigger y Flicks, 2 más por cada meta (precisión, HS y tiempo) y 4 por récord | Las 3 mejores del día |
+| Sesión de aim de 60 segundos | 5; en Trigger, Flicks y el pre-aim 3D, 2 más por cada meta. En Trigger y Flicks, 4 por récord | Las 3 mejores del día |
 | Apuntar un fallo | 5 | 2 al día |
 | Entrenar 3 días en una semana (de lunes a domingo) | 50, o 100 si son 5 días | 1 a la semana |
 

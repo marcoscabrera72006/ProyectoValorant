@@ -29,6 +29,8 @@ export const errorCampo = (campo: CampoRaton, texto: string) => (leerCampo(campo
 export const comoTexto = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 
 export const edpi = ({ dpi, sensibilidad }: AjustesRaton) => (dpi && sensibilidad ? dpi * sensibilidad : null)
+/** Centímetros de alfombrilla para dar una vuelta entera, con los 0,07° por paso de Valorant. */
+export const cm360 = (total: number) => (360 / (total * 0.07)) * 2.54
 export const numSens = (n: number, decimales = 4) => n.toLocaleString('es-ES', { maximumFractionDigits: decimales })
 
 /** "0,35 a 800 DPI", o solo la parte que se sepa. */

@@ -380,6 +380,40 @@ create table if not exists public.sesiones_aim (
 );
 create index if not exists sesiones_aim_recientes_idx on public.sesiones_aim (perfil_id, modo, creado desc);
 
+-- Sesiones del entrenador 3D (pre-aim, clearing y retakes): una fila por cada vez que alguien entrena una zona,
+-- es decir, un mapa, un site y una fase. `limpios` son los disparos sin error por movimiento (sin barra azul) y
+-- `ms_medio` y `ms_mejor`, lo que se tarda en ganar una ronda. Los porcentajes se calculan en la web.
+create table if not exists public.sesiones_3d (
+  id           uuid primary key default gen_random_uuid(),
+  perfil_id    uuid not null references public.perfiles (id) on delete cascade,
+  mapa         text not null check (mapa ~ '^[a-z0-9-]{2,30}$'), -- el id de src/data/maps3d
+  site         text not null check (site in ('A', 'B', 'C')),
+  modo         text not null check (modo in ('entry', 'retake')),
+  arma         text not null check (arma in ('Vandal', 'Phantom')),
+  combate      boolean not null, -- los bots disparaban en todas las rondas
+  dificultad   text not null check (dificultad in ('Fácil', 'Normal', 'Difícil')),
+  movimiento   boolean not null,
+  spike        boolean not null, -- retake con cuenta atrás
+  duracion     int not null check (duracion > 0), -- en segundos, sin las pausas
+  rondas       int not null check (rondas >= 0),
+  ganadas      int not null check (ganadas between 0 and rondas),
+  bajas        int not null check (bajas >= 0),
+  cabeza       int not null check (cabeza >= 0),
+  cuerpo       int not null check (cuerpo >= 0),
+  fallos       int not null check (fallos >= 0),
+  limpios      int not null check (limpios between 0 and cabeza + cuerpo + fallos),
+  ms_medio     numeric check (ms_medio > 0),
+  ms_mejor     numeric check (ms_mejor > 0),
+  sensibilidad numeric check (sensibilidad > 0),
+  meritos      int not null default 0 check (meritos between 0 and 3),
+  creado       timestamptz not null default now(),
+  check (cabeza + cuerpo + fallos + rondas > 0),
+  check (ms_mejor <= ms_medio),
+  check ((ganadas > 0) = (ms_medio is not null)),
+  check (modo = 'retake' or not spike)
+);
+create index if not exists sesiones_3d_recientes_idx on public.sesiones_3d (perfil_id, creado desc);
+
 -- Clasificación de cada semana de aim ya cerrada. La escribe solo cerrar_semanas_aim().
 create table if not exists public.semanas_aim (
   id         uuid primary key default gen_random_uuid(),
@@ -662,6 +696,9 @@ for each row when (auth.uid() is not null) execute function privado.fechar_parti
 drop trigger if exists fechar_partida_aim on public.sesiones_aim;
 create trigger fechar_partida_aim before insert on public.sesiones_aim
 for each row when (auth.uid() is not null) execute function privado.fechar_partida_aim();
+drop trigger if exists fechar_partida_aim on public.sesiones_3d;
+create trigger fechar_partida_aim before insert on public.sesiones_3d
+for each row when (auth.uid() is not null) execute function privado.fechar_partida_aim();
 
 create or replace function privado.avisar_cambio() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -681,7 +718,7 @@ declare
     'composiciones','tacticas','dominadas','disponibilidad','eventos','asistencias','partidas',
     'partida_stats','mirillas','puntuaciones_aim','rutinas_hechas','semanas_aim','premios_aim',
     'rutinas_equipo','sesiones_rutina','objetivos','registros_objetivo','manual_equipo',
-    'mirillas_activas','sesiones_aim'];
+    'mirillas_activas','sesiones_aim','sesiones_3d'];
 begin
   foreach t in array tablas loop
     insert into public.cambios (tabla) values (t) on conflict do nothing;
@@ -751,16 +788,40 @@ create or replace view public.sesiones_aim_recientes with (security_invoker = tr
 revoke all on public.sesiones_aim_recientes from anon, authenticated;
 grant select on public.sesiones_aim_recientes to authenticated;
 
--- Lo que da XP cada día con Trigger y Flicks, en hora española: las tres mejores sesiones de al menos un minuto y
--- diez disparos. Un récord vale por dos méritos. Las reglas son las mismas que en src/lib/sesionAim.ts.
+-- Entrenador 3D: las últimas 12 sesiones de cada jugador en cada zona, con un máximo de 120 por jugador. Es lo
+-- mismo que recientes3D() en src/lib/sesion3d.ts.
+create or replace view public.sesiones_3d_recientes with (security_invoker = true) as
+  select id, perfil_id, mapa, site, modo, arma, combate, dificultad, movimiento, spike, duracion, rondas, ganadas, bajas,
+         cabeza, cuerpo, fallos, limpios, ms_medio, ms_mejor, sensibilidad, meritos, creado
+  from (
+    select *,
+      row_number() over (partition by perfil_id, mapa, site, modo order by creado desc) as en_zona,
+      row_number() over (partition by perfil_id order by creado desc) as en_total
+    from public.sesiones_3d
+  ) s
+  where en_zona <= 12 and en_total <= 120;
+revoke all on public.sesiones_3d_recientes from anon, authenticated;
+grant select on public.sesiones_3d_recientes to authenticated;
+
+-- Lo que da XP cada día con Trigger, Flicks y el entrenador 3D, en hora española: las tres mejores sesiones de al
+-- menos un minuto y diez disparos. Un récord vale por dos méritos y solo los hay en Trigger y Flicks. Las reglas son
+-- las mismas que en src/lib/sesionAim.ts.
 create or replace view public.dias_bots with (security_invoker = true) as
   select perfil_id || '_' || dia as id, perfil_id, dia, count(*)::int as sesiones,
          sum(meritos)::int as meritos, (count(*) filter (where record))::int as records
   from (
     select perfil_id, dia, meritos, record,
       row_number() over (partition by perfil_id, dia order by meritos + case when record then 2 else 0 end desc, creado) as puesto
-    from (select *, (creado at time zone 'Europe/Madrid')::date as dia from public.sesiones_aim) s
-    where duracion >= 60 and cabeza + cuerpo + fallos >= 10
+    from (
+      select perfil_id, creado, meritos, record, duracion, cabeza + cuerpo + fallos as disparos,
+             (creado at time zone 'Europe/Madrid')::date as dia
+      from public.sesiones_aim
+      union all
+      select perfil_id, creado, meritos, false, duracion, cabeza + cuerpo + fallos,
+             (creado at time zone 'Europe/Madrid')::date
+      from public.sesiones_3d
+    ) s
+    where duracion >= 60 and disparos >= 10
   ) s
   where puesto <= 3
   group by perfil_id, dia;

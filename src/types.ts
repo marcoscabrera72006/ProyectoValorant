@@ -1,3 +1,6 @@
+import type { ArmaId, Dificultad3D } from './data/entreno3d'
+import type { SiteKey, TrainingMode } from './data/maps3d/types'
+
 export type Rol = 'Duelista' | 'Iniciador' | 'Controlador' | 'Centinela'
 export type RolJugador = Rol | 'Flex'
 export type TierAgente = 'dominado' | 'solido' | 'aprendiendo'
@@ -188,7 +191,23 @@ export interface SesionAim {
   meritos: number; record: boolean
   creado: string
 }
-/** Lo que da XP de un día con Trigger y Flicks: sus tres mejores sesiones. Solo se lee: sale de `sesiones_aim`. */
+/**
+ * Una sesión del entrenador 3D: todo lo jugado seguido en el mismo mapa, site y modo. `limpios` son los disparos sin
+ * error por movimiento. Una ronda ganada es la zona limpia o, en un retake con la Spike, haberla desactivado.
+ */
+export interface Sesion3D {
+  id: string; perfil_id: string; mapa: string; site: SiteKey; modo: TrainingMode; arma: ArmaId
+  /** `false` si alguna ronda se jugó en Modo Chill. */
+  combate: boolean; dificultad: Dificultad3D; movimiento: boolean; spike: boolean
+  /** En segundos, sin contar las pausas. */
+  duracion: number
+  rondas: number; ganadas: number; bajas: number
+  cabeza: number; cuerpo: number; fallos: number; limpios: number
+  /** Lo que se tarda en ganar una ronda. */
+  ms_medio: number | null; ms_mejor: number | null
+  sensibilidad: number | null; meritos: number; creado: string
+}
+/** Lo que da XP de un día con Trigger, Flicks y el entrenador 3D: sus tres mejores sesiones. Solo se lee: sale de `sesiones_aim` y `sesiones_3d`. */
 export interface DiaBots { id: string; perfil_id: string; dia: string; sesiones: number; meritos: number; records: number }
 /** Cuántas partidas de 60 s jugó alguien ese día. Solo se lee: sale de `puntuaciones_aim`. */
 export interface DiaAim { id: string; perfil_id: string; dia: string; partidas: number }
@@ -262,6 +281,8 @@ export interface DB {
   dias_aim: DiaAim[]
   /** Las últimas de cada jugador en cada modo, y sus récords. */
   sesiones_aim: SesionAim[]
+  /** Las últimas de cada jugador en cada mapa, site y modo. */
+  sesiones_3d: Sesion3D[]
   dias_bots: DiaBots[]
   /** Solo la semana en marcha. */
   aim_semana: AimSemana[]
@@ -280,7 +301,7 @@ export type Fila<T extends Tabla> = DB[T][number]
 export const TABLAS: Tabla[] = [
   'agentes', 'mapas', 'perfiles', 'diario', 'fallos', 'reacciones', 'comentarios', 'puntuaciones',
   'composiciones', 'tacticas', 'dominadas', 'disponibilidad', 'eventos', 'asistencias', 'vods',
-  'partidas', 'partida_stats', 'mirillas', 'mirillas_activas', 'puntuaciones_aim', 'dias_aim', 'sesiones_aim', 'dias_bots', 'aim_semana', 'semanas_aim', 'premios_aim',
+  'partidas', 'partida_stats', 'mirillas', 'mirillas_activas', 'puntuaciones_aim', 'dias_aim', 'sesiones_aim', 'sesiones_3d', 'dias_bots', 'aim_semana', 'semanas_aim', 'premios_aim',
   'rutinas_hechas', 'rutinas_equipo', 'sesiones_rutina', 'objetivos', 'registros_objetivo', 'manual_equipo',
 ]
 

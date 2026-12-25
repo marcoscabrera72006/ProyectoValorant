@@ -46,7 +46,7 @@ export const REGLAS_XP: readonly { fuente: FuenteXP; que: string; valor: string;
   { fuente: 'equipo', que: 'Entrenar con el equipo', valor: `${XP.equipo} XP`, detalle: 'Scrim, entrenamiento o repaso de VODs del calendario con tu «Voy» y el de alguien más, ya pasado.' },
   {
     fuente: 'aim', que: 'Sesión de aim de 60 s', valor: `${XP.aim} XP`,
-    detalle: `Cuentan las ${XP.aimDia} mejores del día. En Trigger y Flicks, ${XP.meritoAim} XP más por cada meta (precisión, HS y tiempo) y ${XP.recordAim} por récord personal.`,
+    detalle: `Cuentan las ${XP.aimDia} mejores del día. En Trigger, Flicks y el pre-aim 3D, ${XP.meritoAim} XP más por cada meta. En Trigger y Flicks, ${XP.recordAim} por récord personal.`,
   },
   { fuente: 'apuntados', que: 'Apuntar un fallo', valor: `${XP.apuntado} XP`, detalle: `Hasta ${XP.apuntadosDia} al día.` },
   {

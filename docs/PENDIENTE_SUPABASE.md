@@ -42,12 +42,9 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
 > **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #37, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >
-> **Pendiente tras PR #38 (Agent Pool por 3 tiers en Perfiles):** ejecutar esta única línea en el SQL Editor para guardar los niveles `dominado` / `solido` / `aprendiendo` (sin ella la web funciona igual gracias al fallback automático, pero solo guarda `perfiles.agentes` plano):
-> ```sql
-> alter table public.perfiles add column if not exists agentes_tiers jsonb not null default '{}'::jsonb;
-> ```
+> **Agent Pool por 3 tiers en Perfiles (PR #38): hecho el 25/12/2026** (migración `agent_pool_tres_niveles`). Ya está la columna `perfiles.agentes_tiers`. Los niveles elegidos antes de esa fecha no se guardaron: cada jugador tiene que volver a marcarlos en su perfil.
 >
-> **Entrenador 3D (pre-aim, clearing y retakes):** necesita la tabla `sesiones_3d`, la vista `sesiones_3d_recientes` y la versión nueva de la vista `dias_bots`. Todo está en `supabase/schema.sql`. Sin ello se puede entrenar igual, pero las sesiones se quedan en el navegador de cada uno; en cuanto exista la tabla, se suben solas.
+> **Entrenador 3D (pre-aim, clearing y retakes): hecho el 25/12/2026.** Ya están en Supabase la tabla `sesiones_3d`, la vista `sesiones_3d_recientes` y la versión nueva de la vista `dias_bots`.
 >
 > Las partidas importadas antes de añadir `partidas.resumen` solo tienen K/D/A del equipo. Para ver el marcador completo hay que borrarlas y volver a importarlas.
 
@@ -66,10 +63,7 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ### Paso B — Desplegar la Edge Function de HenrikDev y variables de Vercel
 > **Hecho el 24/12/2026**: función desplegada, clave guardada en Supabase y variables puestas en Vercel. Rangos, importación de partidas y objetivos comprobados con datos reales.
 >
-> **Actualización pendiente (stats estilo VLR.gg — FD y KAST % reales):** se ha ampliado `supabase/functions/henrikdev-valorant/index.ts` para calcular `fd` (First Deaths) y `kast` (% de rondas con Kill, Assist, Survive o Traded) en cada partida importada. Basta con redesplegar la función:
-> ```bash
-> supabase functions deploy henrikdev-valorant --no-verify-jwt
-> ```
+> **Stats estilo VLR.gg (FD y KAST % reales): hecho el 25/12/2026.** La función desplegada es la de `main` y calcula `fd` (First Deaths) y `kast` (% de rondas con Kill, Assist, Survive o Traded) en cada partida que se importe. Las importadas antes no los tienen.
 
 Seguir `docs/HENRIKDEV_SETUP.md`:
 1. Desplegar `supabase/functions/henrikdev-valorant/index.ts` en Supabase con `--no-verify-jwt`.

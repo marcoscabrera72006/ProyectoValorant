@@ -18,7 +18,6 @@ const MODOS: { v: ModoImportacion; t: string }[] = [
 
 /** Métricas que la API de HenrikDev no devuelve y por tanto siempre se rellenan a mano. */
 const METRICAS_SOLO_MANUALES: ReadonlySet<MetricaObjetivo> = new Set([
-  'kast',
   'utilidad',
   'muertes_utilidad',
   'personalizada',

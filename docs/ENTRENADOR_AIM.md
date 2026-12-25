@@ -27,7 +27,8 @@ La lógica no sabe nada de React ni del canvas, y tiene pruebas: `npm run prueba
 
 ## Modos
 
-- **Trigger** y **Flicks** llevan bots. **Gridshot** y **Microshot** siguen siendo los de la Semana de aim: sus objetivos son cabezas de bot **con el mismo radio** que las bolas de antes, para que las marcas sigan siendo comparables.
+- **Trigger** y **Flicks** llevan bots. **Gridshot** y **Microshot** siguen siendo los de la Semana de aim: sus objetivos son bolas **con el mismo radio de siempre**, para que las marcas sigan siendo comparables.
+- Las bolas son **lisas y de un solo color**, sin rayas ni adornos: lo pidió Marcos el 25/12/2026, después de verlas como cabezas de bot. El color lo elige cada jugador en el panel de esos dos modos y se guarda en `perfiles.color_bolas` (`src/lib/colorBolas.ts` y `src/data/bolas.ts`). No cambia nada más: ni los bots, ni el tamaño, ni los puntos.
 - La Semana de aim no cambia: Gridshot más Microshot.
 
 ### Bots e impactos

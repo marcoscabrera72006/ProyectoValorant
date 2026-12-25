@@ -27,6 +27,8 @@ interface Opciones {
   /** Solo hace falta con el ratón capturado. */
   sensibilidad: number | null
   sonido: boolean
+  /** El de las bolas de Gridshot y Microshot, en #rrggbb. */
+  colorBolas: string
   /** Empieza al abrirse. Si no, espera en «listo» a que se pulse Iniciar. */
   directo: boolean
   /** La mirilla en pantalla: con el puntero libre, lo sigue. */
@@ -46,7 +48,7 @@ const SONIDO_DE: Record<Suceso['tipo'], SonidoAim> = {
   bola: 'acierto', aire: 'fallo', cabeza: 'cabeza', cuerpo: 'cuerpo', fallo: 'fallo', anticipado: 'anticipado', tardio: 'tarde', expirado: 'tarde',
 }
 
-export function usePartidaAim({ config, sensibilidad, sonido, directo, mira, alTerminar }: Opciones) {
+export function usePartidaAim({ config, sensibilidad, sonido, colorBolas, directo, mira, alTerminar }: Opciones) {
   const caja = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
   const [fase, setFase] = useState<FaseCampo>(directo ? 'esperando' : 'listo')
@@ -335,7 +337,7 @@ export function usePartidaAim({ config, sensibilidad, sonido, directo, mira, alT
     prepararLienzo(vista)
     const p = v.partida
     dibujarSala(vista, conBots(p) ? SALA_BOTS : SALA_BOLAS)
-    if (!conBots(p)) dibujarBolas(vista, p as PartidaAim, v.destellos, ahora)
+    if (!conBots(p)) dibujarBolas(vista, p as PartidaAim, v.destellos, ahora, colorBolas)
     // En la primera cuenta atrás de Flicks no se enseña dónde van a salir.
     else if (v.iniciada || fase === 'listo' || p.modo === 'Trigger') dibujarBots(vista, p, v.efectos, ms, ahora, quieto.current)
   })

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } fr
 import { createPortal } from 'react-dom'
 import { Crosshair, Flag, LogOut, Play, RotateCcw } from 'lucide-react'
 import { controlesPosibles, MODOS_ENTRENO, type AjustesAim } from '../lib/ajustesAim'
+import { colorBolas } from '../lib/colorBolas'
 import { conBots, haJugado, type ConfigCampo } from '../lib/entreno'
 import { usePartidaAim, type FinCampo } from '../lib/partidaAim'
 import { prepararSonido } from '../lib/sonido'
@@ -17,10 +18,10 @@ export function JuegoAim({ ajustes, config, sensibilidad, directo, cambiar, term
   ajustes: AjustesAim; config: ConfigCampo; sensibilidad: number | null; directo: boolean
   cambiar: (a: Partial<AjustesAim>) => void; terminar: (f: FinCampo) => void; salir: () => void
 }) {
-  const { activeCrosshair } = useStore()
+  const { yo, activeCrosshair } = useStore()
   const mira = useRef<HTMLDivElement>(null)
   const { caja, lienzo, fase, cuenta, segundos, partida, avisos, error, pantalla, empezar, pausar, disparar, finalizar, reiniciarOleada } =
-    usePartidaAim({ config, sensibilidad, sonido: ajustes.sonido, directo, mira, alTerminar: terminar })
+    usePartidaAim({ config, sensibilidad, sonido: ajustes.sonido, colorBolas: colorBolas(yo), directo, mira, alTerminar: terminar })
   const jugando = fase === 'jugando' || fase === 'cuenta'
 
   const iniciar = () => { prepararSonido(); void empezar() }

@@ -4,6 +4,7 @@ import { MODOS_AIM, PUNTOS } from '../lib/aim'
 import type { AjustesAim } from '../lib/ajustesAim'
 import { esModoBots, type ConfigCampo } from '../lib/entreno'
 import { AjustesPartida } from './AjustesPartida'
+import { ColorBolas } from './ColorBolas'
 import { SelectorMirilla } from './SelectorMirilla'
 import { MiSensibilidad } from './Sensibilidad'
 import { Interruptor } from './ui'
@@ -20,6 +21,7 @@ export function PanelAjustesAim({ ajustes, config, cambiar, empezar }: {
       </div>
       <AjustesPartida ajustes={ajustes} cambiar={cambiar} />
       <SelectorMirilla />
+      {!esModoBots(modo) && <ColorBolas />}
       {config.control === 'Ratón' && <MiSensibilidad obligatoria />}
       <Interruptor activo={ajustes.sonido} cambiar={(sonido) => cambiar({ sonido })}>Sonidos del entrenamiento</Interruptor>
 

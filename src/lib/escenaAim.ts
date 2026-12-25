@@ -1,6 +1,6 @@
 import { aCamara, centroCelda, MODOS_AIM, silueta, type Camara, type PartidaAim, type Punto } from './aim'
 
-/** Dibujo en el canvas de las salas (con cuadrícula, para notar el giro) y de las cabezas de Gridshot y Microshot. */
+/** Dibujo en el canvas de las salas (con cuadrícula, para notar el giro) y de las bolas de Gridshot y Microshot. */
 
 const CERCA = 0.05
 const PASO = 2
@@ -79,7 +79,7 @@ export function crearSala({ ancho, suelo, techo, fondo, atras }: Medidas): Sala 
     ],
   }
 }
-/** La sala de Gridshot y Microshot, en las mismas unidades que sus cabezas. */
+/** La sala de Gridshot y Microshot, en las mismas unidades que sus bolas. */
 export const SALA_BOLAS = crearSala({ ancho: 16, suelo: -6, techo: 9, fondo: 13, atras: -10 })
 
 export function dibujarSala(v: Vista, sala: Sala) {
@@ -107,34 +107,16 @@ export function dibujarSala(v: Vista, sala: Sala) {
 export interface Destello { celda: number; desde: number }
 const MS_DESTELLO = 220
 
-/** Las cabezas de Gridshot y Microshot: redondas y del tamaño de siempre, para que las marcas sigan siendo comparables. */
-export function dibujarBolas({ ctx, colores, camara, focal: f, ancho }: Vista, partida: PartidaAim, destellos: readonly Destello[], ahora: number) {
+/** Las bolas de Gridshot y Microshot: lisas y de un solo color, el que haya elegido el jugador. */
+export function dibujarBolas({ ctx, colores, camara, focal: f, ancho }: Vista, partida: PartidaAim, destellos: readonly Destello[], ahora: number, color: string) {
   const { radio } = MODOS_AIM[partida.modo]
+  ctx.fillStyle = color
   for (const celda of partida.celdas) {
     const e = silueta(centroCelda(partida.modo, celda), radio, camara, f)
     if (!e) continue
-    ctx.save()
     ctx.beginPath()
     ctx.ellipse(e.x, e.y, e.radioX, e.radioY, e.angulo, 0, 2 * Math.PI)
-    ctx.fillStyle = colores.rojo
     ctx.fill()
-    // Casco: la mandíbula, la cresta y la visera, recortados por la silueta.
-    ctx.clip()
-    const r = e.radioY
-    ctx.translate(e.x, e.y)
-    ctx.fillStyle = mezcla(colores.rojo, colores.fondo, 0.3)
-    ctx.fillRect(-r * 0.42, r * 0.45, r * 0.84, r)
-    ctx.fillRect(-r * 0.09, -r * 1.2, r * 0.18, r * 0.75)
-    ctx.fillStyle = colores.fondo
-    ctx.beginPath()
-    ctx.moveTo(-r * 0.86, -r * 0.34)
-    ctx.lineTo(r * 0.86, -r * 0.34)
-    ctx.lineTo(r * 0.7, r * 0.24)
-    ctx.lineTo(-r * 0.7, r * 0.24)
-    ctx.fill()
-    ctx.fillStyle = colores.hueso
-    ctx.fillRect(-r * 0.6, -r * 0.15, r * 1.2, r * 0.2)
-    ctx.restore()
   }
   for (const { celda, desde } of destellos) {
     const parte = (ahora - desde) / MS_DESTELLO

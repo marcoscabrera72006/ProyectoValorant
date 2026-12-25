@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { ejemplo } from '../src/data/ejemplo.ts'
 import { analizarPartidasCoach } from '../src/lib/analiticaEquipo.ts'
 import { generarMisionSemanal } from '../src/lib/misionSemanal.ts'
+import { compararPorRango } from '../src/lib/rangos.ts'
 import { analizarRivalDesdePartidas } from '../src/lib/scoutingRival.ts'
 import { calcularRatingVlr, calcularTablaVlr, statsMarcadorVlr } from '../src/lib/statsVlr.ts'
 import { prepararDatosTarjeta } from '../src/lib/tarjetaPartido.ts'
@@ -233,5 +234,19 @@ describe('statsVlr', () => {
 
     const rBase = calcularRatingVlr({ acs: 200, kpr: 0.72, apr: 0.25, dpr: 0.72, kast: 70, fk: 2, fd: 2, rondas: 22 })
     assert.ok(rBase >= 0.9 && rBase <= 1.1)
+  })
+})
+
+describe('compararPorRango', () => {
+  it('ordena de mayor a menor rango, desempata por RR y pico, y deja sin clasificar al final', () => {
+    const lista = [
+      { nombre: 'SinRango', rango: null, rr: null, rango_pico: 'Oro 1' as const },
+      { nombre: 'Dia1Bajo', rango: 'Diamante 1' as const, rr: 20, rango_pico: 'Diamante 2' as const },
+      { nombre: 'Inmo', rango: 'Inmortal 1' as const, rr: 45, rango_pico: 'Inmortal 2' as const },
+      { nombre: 'Dia1Alto', rango: 'Diamante 1' as const, rr: 97, rango_pico: 'Diamante 3' as const },
+      { nombre: 'SinNada', rango: null, rr: null, rango_pico: null },
+    ]
+    const ordenados = [...lista].sort(compararPorRango).map((p) => p.nombre)
+    assert.deepEqual(ordenados, ['Inmo', 'Dia1Alto', 'Dia1Bajo', 'SinRango', 'SinNada'])
   })
 })

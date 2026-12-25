@@ -57,3 +57,24 @@ export function combinarRangoTracker(
   const rango_pico = ajustaPico(picoBase, rango ?? '') || null
   return { rango, rr, rango_pico }
 }
+
+/**
+ * Compara dos perfiles de mayor a menor rango competitivo:
+ * primero por rango actual, luego por RR, después por rango pico y por último por nombre.
+ * Quien esté «Sin clasificar» queda al final.
+ */
+export function compararPorRango(
+  a: Pick<Perfil, 'nombre' | 'rango' | 'rr' | 'rango_pico'>,
+  b: Pick<Perfil, 'nombre' | 'rango' | 'rr' | 'rango_pico'>,
+): number {
+  const na = a.rango ? nivel(a.rango) : -1
+  const nb = b.rango ? nivel(b.rango) : -1
+  if (nb !== na) return nb - na
+  const rra = a.rango && a.rr != null ? a.rr : -1
+  const rrb = b.rango && b.rr != null ? b.rr : -1
+  if (rrb !== rra) return rrb - rra
+  const pa = a.rango_pico ? nivel(a.rango_pico) : -1
+  const pb = b.rango_pico ? nivel(b.rango_pico) : -1
+  if (pb !== pa) return pb - pa
+  return a.nombre.localeCompare(b.nombre)
+}

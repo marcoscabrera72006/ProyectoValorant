@@ -19,6 +19,7 @@ export function TradeoCartas({
   yo,
   perfiles,
   inventario,
+  miSaldo,
   ofertas,
   onGuardarOferta,
   onRefrescar,
@@ -28,6 +29,7 @@ export function TradeoCartas({
   yo: Perfil | null
   perfiles: Perfil[]
   inventario: Record<string, number>
+  miSaldo: number
   ofertas: OfertaTradeo[]
   onGuardarOferta: (oferta: OfertaTradeo) => void
   onRefrescar: () => void
@@ -42,7 +44,9 @@ export function TradeoCartas({
     () => perfiles.find((p) => p.id !== yo?.id)?.id ?? '',
   )
   const [ofreceCartaId, setOfreceCartaId] = useState<string>('')
+  const [tipoPedido, setTipoPedido] = useState<'carta' | 'monedas'>('carta')
   const [pideCartaId, setPideCartaId] = useState<string>(CARTAS_CASINO[5]?.id ?? CARTAS_CASINO[0].id)
+  const [pideMonedas, setPideMonedas] = useState<number>(200)
 
   const misCartas = useMemo(
     () =>
@@ -75,7 +79,8 @@ export function TradeoCartas({
   }
 
   const enviarOferta = () => {
-    if (!yo || !paraPerfilId || !ofreceCartaId || !pideCartaId) return
+    const pedidoFinal = tipoPedido === 'monedas' ? `mc:${Math.max(10, Math.floor(pideMonedas))}` : pideCartaId
+    if (!yo || !paraPerfilId || !ofreceCartaId || !pedidoFinal) return
     if ((inventario[ofreceCartaId] ?? 0) <= 0) return
     const destino = perfiles.find((p) => p.id === paraPerfilId)
     if (!destino) return
@@ -86,7 +91,7 @@ export function TradeoCartas({
       paraPerfilId: destino.id,
       paraNombre: destino.nombre,
       ofreceCartaId,
-      pideCartaId,
+      pideCartaId: pedidoFinal,
       creado: new Date().toISOString(),
       estado: 'pendiente',
     }
@@ -100,7 +105,12 @@ export function TradeoCartas({
     // Solo el destinatario puede aceptar; el remitente solo puede cancelar (rechazar)
     if (estado === 'aceptada') {
       if (oferta.paraPerfilId !== yo.id) return
-      if ((inventario[oferta.pideCartaId] ?? 0) <= 0) return
+      if (oferta.pideCartaId.startsWith('mc:')) {
+        const precio = Number(oferta.pideCartaId.slice(3))
+        if (!Number.isFinite(precio) || miSaldo < precio) return
+      } else if ((inventario[oferta.pideCartaId] ?? 0) <= 0) {
+        return
+      }
     } else if (oferta.paraPerfilId !== yo.id && oferta.dePerfilId !== yo.id) {
       return
     }
@@ -109,6 +119,10 @@ export function TradeoCartas({
     if (estado === 'aceptada') onIntercambioAceptado(actualizada)
   }
 
+  const nombrePedido = (id: string) => {
+    if (id.startsWith('mc:')) return `${Number(id.slice(3)).toLocaleString('es-ES')} MC`
+    return CARTAS_CASINO.find((c) => c.id === id)?.nombre ?? id
+  }
   const nombreCarta = (id: string) => CARTAS_CASINO.find((c) => c.id === id)?.nombre ?? id
 
   return (
@@ -214,20 +228,54 @@ export function TradeoCartas({
             </select>
           </label>
 
-          <label className="grid gap-1 text-xs text-gris">
-            Carta que pides
-            <select
-              value={pideCartaId}
-              onChange={(e) => setPideCartaId(e.target.value)}
-              className="campo"
-            >
-              {CARTAS_CASINO.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre} ({RAREZAS_CARTA[c.rareza].nombre})
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="grid gap-1 text-xs text-gris">
+            <div className="flex items-center justify-between">
+              <span>Qué pides a cambio</span>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setTipoPedido('carta')}
+                  className={`px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                    tipoPedido === 'carta' ? 'bg-oro/25 text-oro-brillo' : 'text-gris hover:text-hueso'
+                  }`}
+                >
+                  Carta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTipoPedido('monedas')}
+                  className={`px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                    tipoPedido === 'monedas' ? 'bg-oro/25 text-oro-brillo' : 'text-gris hover:text-hueso'
+                  }`}
+                >
+                  Monedas
+                </button>
+              </div>
+            </div>
+            {tipoPedido === 'carta' ? (
+              <select
+                value={pideCartaId}
+                onChange={(e) => setPideCartaId(e.target.value)}
+                className="campo"
+              >
+                {CARTAS_CASINO.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre} ({RAREZAS_CARTA[c.rareza].nombre})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="number"
+                min={10}
+                max={50000}
+                value={pideMonedas}
+                onChange={(e) => setPideMonedas(Math.max(10, Number(e.target.value)))}
+                className="campo tabular-nums"
+                placeholder="Cantidad en MC"
+              />
+            )}
+          </div>
 
           <div className="flex items-end">
             <button
@@ -247,7 +295,9 @@ export function TradeoCartas({
             {ofertas.slice(0, 8).map((o) => {
               const soyDestinatario = yo?.id === o.paraPerfilId
               const soyRemitente = yo?.id === o.dePerfilId
-              const tengoCartaPedida = (inventario[o.pideCartaId] ?? 0) > 0
+              const esPorMonedas = o.pideCartaId.startsWith('mc:')
+              const precioMc = esPorMonedas ? Number(o.pideCartaId.slice(3)) : 0
+              const puedeAceptar = esPorMonedas ? miSaldo >= precioMc : (inventario[o.pideCartaId] ?? 0) > 0
               return (
                 <div
                   key={o.id}
@@ -257,15 +307,21 @@ export function TradeoCartas({
                     <b className="text-hueso">{o.deNombre}</b> ofrece{' '}
                     <b className="text-oro">{nombreCarta(o.ofreceCartaId)}</b> a{' '}
                     <b className="text-hueso">{o.paraNombre}</b> por{' '}
-                    <b className="text-oro">{nombreCarta(o.pideCartaId)}</b>
+                    <b className="text-oro-brillo">{nombrePedido(o.pideCartaId)}</b>
                   </span>
                   {o.estado === 'pendiente' ? (
                     soyDestinatario ? (
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={!tengoCartaPedida}
-                          title={tengoCartaPedida ? 'Aceptar intercambio' : 'No tienes esa carta en tu colección'}
+                          disabled={!puedeAceptar}
+                          title={
+                            puedeAceptar
+                              ? 'Aceptar intercambio'
+                              : esPorMonedas
+                                ? 'No tienes suficientes Melocoins'
+                                : 'No tienes esa carta en tu colección'
+                          }
                           onClick={() => actualizarOferta(o.id, 'aceptada')}
                           className="btn-verde btn-sm"
                         >

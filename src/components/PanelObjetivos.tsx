@@ -15,6 +15,7 @@ import { FilaObjetivo } from './FilaObjetivo'
 import { FormObjetivo, type BorradorObjetivo } from './FormObjetivo'
 import { MiNivel } from './MiNivel'
 import { ModalSincronizarObjetivos } from './ModalSincronizarObjetivos'
+import { TarjetaMisionSemanal } from './TarjetaMisionSemanal'
 import { Pestanas, Vacio } from './ui'
 
 type FiltroAmbito = 'Todos' | Exclude<AmbitoObjetivo, 'Ambos'>
@@ -109,6 +110,13 @@ export function PanelObjetivos() {
   return (
     <div className="grid gap-5">
       <MiNivel />
+
+      {quien && estado === 'Activo' && (
+        <TarjetaMisionSemanal
+          perfil={perfilSeleccionado}
+          alAceptar={(s) => void activarEnUnClic(s)}
+        />
+      )}
 
       {faltaSql && (
         <p className="border-l-4 border-ambar bg-carta px-4 py-3 text-sm text-gris">

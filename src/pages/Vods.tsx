@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { BotonVideos, ElegirVideos, SoltarVideos, SubidasEnMarcha, VideoClip } from '../components/Clips'
 import { FormFallo } from '../components/FormFallo'
 import { FondoMapa } from '../components/MediaValorant'
+import { SalaVodReview } from '../components/SalaVodReview'
 import { Social } from '../components/Social'
 import { Avatar, Borrar, Cabecera, Campo, Elegir, ElegirJugadores, Formulario, Modal, Vacio, cuentaNombres } from '../components/ui'
 import { CATEGORIAS } from '../data/juego'
@@ -82,17 +83,26 @@ function VerVod({ vod, volver, editar }: { vod: Vod; volver: () => void; editar:
         <div className="min-w-0"><h1 className="text-5xl break-words">{vod.titulo}</h1><p className="text-gris">{[mapa, nombres, vod.tipo_error].filter(Boolean).join('. ')}</p></div>
         <div className="flex"><button className="btn-icono" aria-label="Editar VOD" onClick={editar}><Pencil size={17} /></button><Borrar que="VOD" alBorrar={async () => { if (await borrar('vods', vod.id)) volver() }} /></div>
       </header>
-      {vod.archivo ? <VideoClip ref={clip} archivo={vod.archivo} titulo={vod.titulo} /> : v.embed ? (
-        <iframe key={v.embed} src={v.embed} title={vod.titulo} className="aspect-video w-full max-w-4xl bg-fondo" allowFullScreen
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
-      ) : <div className="carta text-gris">{v.sitio} no se puede ver aquí dentro. Ábrelo en otra pestaña y comenta por minuto igualmente.</div>}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-rojo" onClick={() => setEnviar(true)}><Send size={16} />Enviar a Entrenamiento</button>
-        {urlValida(vod.url) && <a className="btn-gris" href={vod.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />Abrir en {v.sitio}</a>}
+      <div className="grid items-start gap-5 xl:grid-cols-[1.45fr_1fr]">
+        <div className="grid gap-4">
+          {vod.archivo ? <VideoClip ref={clip} archivo={vod.archivo} titulo={vod.titulo} /> : v.embed ? (
+            <iframe key={v.embed} src={v.embed} title={vod.titulo} className="aspect-video w-full bg-fondo" allowFullScreen
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
+          ) : <div className="carta text-gris">{v.sitio} no se puede ver aquí dentro. Ábrelo en otra pestaña y comenta por minuto igualmente.</div>}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-rojo" onClick={() => setEnviar(true)}><Send size={16} />Enviar a Entrenamiento</button>
+            {urlValida(vod.url) && <a className="btn-gris" href={vod.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />Abrir en {v.sitio}</a>}
+          </div>
+          {objetivos.length > 0 && <p className="text-sm text-gris">Ya enviado a Entrenamiento para {cuentaNombres([...new Set(objetivos.map((o) => o.perfil_id))], db.perfiles)}.</p>}
+          {vod.notas && <p className="max-w-[75ch] whitespace-pre-wrap">{vod.notas}</p>}
+          <Social tipo="vod" id={vod.id} conTiempo irA={vod.archivo || v.salta ? saltar : undefined} />
+        </div>
+        <SalaVodReview
+          vod={vod}
+          irA={vod.archivo || v.salta ? saltar : undefined}
+          obtenerSegundoActual={vod.archivo ? () => clip.current?.currentTime ?? null : undefined}
+        />
       </div>
-      {objetivos.length > 0 && <p className="text-sm text-gris">Ya enviado a Entrenamiento para {cuentaNombres([...new Set(objetivos.map((o) => o.perfil_id))], db.perfiles)}.</p>}
-      {vod.notas && <p className="max-w-[75ch] whitespace-pre-wrap">{vod.notas}</p>}
-      <Social tipo="vod" id={vod.id} conTiempo abierto irA={vod.archivo || v.salta ? saltar : undefined} />
       {enviar && (
         <Modal titulo="Enviar a Entrenamiento" cerrar={() => setEnviar(false)}>
           <FormFallo cerrar={() => setEnviar(false)} inicial={{ vod_id: vod.id, categoria: vod.tipo_error ?? undefined, perfil_id: vod.jugadores.find((j) => db.perfiles.some((p) => p.id === j)), descripcion: vod.titulo }} />

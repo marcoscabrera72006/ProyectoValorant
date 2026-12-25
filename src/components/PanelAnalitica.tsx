@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Activity, Sparkles, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react'
+import { Activity, Crosshair, Link2, Sparkles, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { analizarPartidasCoach } from '../lib/analiticaEquipo'
 import { useStore } from '../lib/store'
 import { num } from '../lib/util'
@@ -9,7 +10,7 @@ import { FotoAgente } from './MediaValorant'
 /** Bloque de analítica táctica automática: lectura de forma, cierre bajo presión y winrate por agente. */
 export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
   const { db } = useStore()
-  const { agentes, apretadas, holgadas, tendencia, tilt, hallazgos } = useMemo(
+  const { agentes, sinergiasAgentes, abridores, apretadas, holgadas, tendencia, tilt, hallazgos } = useMemo(
     () => analizarPartidasCoach(db, partidas),
     [db, partidas],
   )
@@ -152,6 +153,76 @@ export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
           )}
         </div>
       </div>
+
+      {/* Sinergias de dúos de agentes y abridores (FK) */}
+      {(sinergiasAgentes.length > 0 || abridores.length > 0) && (
+        <div className="grid gap-4 lg:grid-cols-[1.35fr_0.85fr]">
+          {sinergiasAgentes.length > 0 && (
+            <div className="carta grid content-start gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-xl uppercase">
+                  <Link2 size={15} className="text-rojo" aria-hidden />Sinergias de agentes
+                </h3>
+                <span className="text-xs text-gris">Parejas con ≥ 2 partidas juntos</span>
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {sinergiasAgentes.slice(0, 6).map((s) => (
+                  <li key={`${s.agenteA}-${s.agenteB}`} className="flex items-center justify-between gap-2 border border-linea/45 bg-fondo px-3 py-2 text-xs tabular-nums">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <FotoAgente nombre={s.agenteA} tamano="xs" />
+                      <span className="text-gris">+</span>
+                      <FotoAgente nombre={s.agenteB} tamano="xs" />
+                      <div className="min-w-0 pl-1">
+                        <p className="truncate font-semibold text-hueso">{s.agenteA} + {s.agenteB}</p>
+                        <p className="truncate text-[11px] text-gris">
+                          {s.ganadas}V/{s.partidas - s.ganadas}D{s.mapaTop ? ` · ${s.mapaTop}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`font-titulo text-2xl leading-none font-bold ${s.winrate >= 50 ? 'text-verde' : 'text-rojo'}`}>
+                      {num(s.winrate, 0)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {abridores.length > 0 && (
+            <div className="carta grid content-start gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-xl uppercase">
+                  <Crosshair size={15} className="text-ambar" aria-hidden />Primeros duelos (FK / FD)
+                </h3>
+                <span className="text-xs text-gris">Balance apertura</span>
+              </div>
+              <ul className="divide-y divide-linea/40 text-xs tabular-nums">
+                {abridores.slice(0, 5).map((a) => (
+                  <li key={a.perfilId} className="flex items-center justify-between gap-2 py-2">
+                    <div className="min-w-0">
+                      <Link to={`/equipo/${a.perfilId}`} className="truncate font-semibold text-hueso hover:underline">
+                        {a.nombre}
+                      </Link>
+                      <p className="text-[11px] text-gris">
+                        {a.fkTotal} FK{a.fdTotal != null ? ` / ${a.fdTotal} FD` : ''} en {a.partidas} {a.partidas === 1 ? 'mapa' : 'mapas'} · {num(a.kd, 2)} K/D
+                      </p>
+                    </div>
+                    {a.fkDiff != null ? (
+                      <span className={`font-titulo text-2xl leading-none font-bold ${a.fkDiff > 0 ? 'text-verde' : a.fkDiff < 0 ? 'text-rojo' : 'text-gris'}`}>
+                        {a.fkDiff > 0 ? `+${a.fkDiff}` : a.fkDiff}
+                      </span>
+                    ) : (
+                      <span className="font-titulo text-2xl leading-none font-bold text-ambar">
+                        {num(a.fkPorPartida, 1)} <span className="font-sans text-[10px] font-normal text-gris">FK/m</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   )
 }

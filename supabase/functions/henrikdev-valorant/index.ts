@@ -144,17 +144,66 @@ Deno.serve(async (req) => {
       const rondas = Math.max(1, favor + contra)
       const ot = favor >= 12 && contra >= 12
 
-      // First kills por ronda (primer evento de muerte de cada ronda)
+      // First Kills, First Deaths y KAST % reales a partir del feed de kills por ronda.
       const fkPorPuuid = new Map<string, number>()
-      const rondasVistas = new Set<number>()
+      const fdPorPuuid = new Map<string, number>()
+      const killsPorRonda = new Map<number, { t: number; killer: string; victim: string; assists: string[] }[]>()
+
       for (const k of kills) {
         const rNum = Number(k.round)
-        if (rondasVistas.has(rNum)) continue
-        rondasVistas.add(rNum)
-        const killer = (k.killer ?? {}) as Record<string, unknown>
-        const puuid = String(killer.puuid ?? '')
-        if (puuid) fkPorPuuid.set(puuid, (fkPorPuuid.get(puuid) ?? 0) + 1)
+        if (!Number.isFinite(rNum)) continue
+        const killer = String(((k.killer ?? {}) as Record<string, unknown>).puuid ?? '')
+        const victim = String(((k.victim ?? {}) as Record<string, unknown>).puuid ?? '')
+        const t = Number(k.time_in_round_in_ms ?? 0)
+        const rawAssists = Array.isArray(k.assistants) ? (k.assistants as Record<string, unknown>[]) : []
+        const assists = rawAssists.map((x) => String(x.puuid ?? '')).filter(Boolean)
+        const arr = killsPorRonda.get(rNum) ?? []
+        arr.push({ t, killer, victim, assists })
+        killsPorRonda.set(rNum, arr)
       }
+
+      const kastRondasPorPuuid = new Map<string, number>()
+      const todosPuuids = players.map((p) => String(p.puuid ?? '')).filter(Boolean)
+
+      for (const lista of killsPorRonda.values()) {
+        lista.sort((a, b) => a.t - b.t)
+        const primera = lista[0]
+        if (primera) {
+          if (primera.killer) fkPorPuuid.set(primera.killer, (fkPorPuuid.get(primera.killer) ?? 0) + 1)
+          if (primera.victim) fdPorPuuid.set(primera.victim, (fdPorPuuid.get(primera.victim) ?? 0) + 1)
+        }
+
+        const hizoKill = new Set<string>()
+        const hizoAssist = new Set<string>()
+        const murio = new Set<string>()
+        const tradeado = new Set<string>()
+
+        for (let i = 0; i < lista.length; i++) {
+          const ev = lista[i]
+          if (ev.killer) hizoKill.add(ev.killer)
+          if (ev.victim) murio.add(ev.victim)
+          for (const as of ev.assists) hizoAssist.add(as)
+          // Traded: quien mató a `ev.victim` cae en los siguientes 5 segundos de la misma ronda.
+          if (ev.victim && ev.killer) {
+            for (let j = i + 1; j < lista.length; j++) {
+              if (lista[j].t - ev.t > 5000) break
+              if (lista[j].victim === ev.killer) {
+                tradeado.add(ev.victim)
+                break
+              }
+            }
+          }
+        }
+
+        for (const puuid of todosPuuids) {
+          if (hizoKill.has(puuid) || hizoAssist.has(puuid) || !murio.has(puuid) || tradeado.has(puuid)) {
+            kastRondasPorPuuid.set(puuid, (kastRondasPorPuuid.get(puuid) ?? 0) + 1)
+          }
+        }
+      }
+
+      // Si hubo rondas sin ninguna baja (ej. tiempo agotado), cuentan como sobrevividas para todos.
+      const rondasSinKills = Math.max(0, rondas - killsPorRonda.size)
 
       const jugadores = players.map((p) => {
         const st = (p.stats ?? {}) as Record<string, unknown>
@@ -170,6 +219,7 @@ Deno.serve(async (req) => {
         const score = Number(st.score ?? 0)
         const dmgDealt = Number(dmg.dealt ?? 0)
         const puuid = String(p.puuid ?? '')
+        const kastRondas = (kastRondasPorPuuid.get(puuid) ?? 0) + rondasSinKills
 
         return {
           riot_id: `${String(p.name ?? '')}#${String(p.tag ?? '')}`,
@@ -182,6 +232,8 @@ Deno.serve(async (req) => {
           adr: dmgDealt > 0 ? Math.round(dmgDealt / rondas) : null,
           acs: score > 0 ? Math.round(score / rondas) : null,
           fk: fkPorPuuid.get(puuid) ?? 0,
+          fd: fdPorPuuid.get(puuid) ?? 0,
+          kast: killsPorRonda.size > 0 ? Math.min(100, Math.round((kastRondas * 100) / rondas)) : null,
           dpr: Math.round((d / rondas) * 100) / 100,
           apr: Math.round((a / rondas) * 100) / 100,
         }

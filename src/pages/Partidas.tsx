@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Plus, TriangleAlert } from 'lucide-react'
+import { Activity, BarChart3, Download, History, Plus, TriangleAlert } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { FilaPartida } from '../components/FilaPartida'
 import { ModalImportarPartidas } from '../components/ImportarPartidas'
 import { PanelAnalitica } from '../components/PanelAnalitica'
+import { TablaStatsVlr } from '../components/TablaStatsVlr'
 import { Avatar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas, estadisticasSoloDuoTrio } from '../lib/calculos'
@@ -16,6 +17,7 @@ import type { Partida, Stat, TipoPartida } from '../types'
 
 type Linea = { agente: string; k: string; d: string; a: string }
 type VistaPartidas = 'equipo' | 'solo' | 'global'
+type SubVistaPartidas = 'historial' | 'stats' | 'coach'
 
 function FormPartida({ partida, cerrar }: { partida?: Partida; cerrar: () => void }) {
   const { db, crear, editar, guardar, borrar, avisar } = useStore()
@@ -82,65 +84,40 @@ function FormPartida({ partida, cerrar }: { partida?: Partida; cerrar: () => voi
 
 function Panel({ partidas, jugadorSolo }: { partidas: Partida[]; jugadorSolo?: string | 'todos' }) {
   const { db } = useStore()
-  const { total, mapas, mejor, peor, jugadores } = estadisticas(db, partidas)
-  const hayAvanzadas = jugadores.some((j) => j.acs !== null || j.hs !== null)
-  const jugadoresVisibles = jugadorSolo && jugadorSolo !== 'todos'
-    ? jugadores.filter((j) => j.perfil.id === jugadorSolo)
-    : jugadores
+  const { total, mapas, mejor, peor } = estadisticas(db, partidas)
 
   return (
-    <section className="mb-8 grid gap-8 lg:grid-cols-2">
-      <div className="grid content-start gap-6">
-        <div>
-          <p className="font-titulo text-8xl leading-[.8] font-semibold">{num(total.winrate, 0)} %</p>
-          <p className="mt-2 text-gris">de winrate: {total.ganadas} {total.ganadas === 1 ? 'victoria' : 'victorias'} en {total.jugadas} {total.jugadas === 1 ? 'partida' : 'partidas'}</p>
+    <section className="mb-8 grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="carta grid content-start gap-3">
+          <div>
+            <p className="font-titulo text-8xl leading-[.8] font-semibold">{num(total.winrate, 0)} %</p>
+            <p className="mt-2 text-gris">de winrate: {total.ganadas} {total.ganadas === 1 ? 'victoria' : 'victorias'} en {total.jugadas} {total.jugadas === 1 ? 'partida' : 'partidas'}</p>
+          </div>
+          {mejor && peor && (
+            <p className="text-sm">Mejor mapa: <b className="text-verde">{mejor.mapa.nombre}</b> ({num(mejor.winrate, 0)} %). Peor mapa: <b className="text-rojo">{peor.mapa.nombre}</b> ({num(peor.winrate, 0)} %).</p>
+          )}
         </div>
-        {mejor && peor && (
-          <p>Mejor mapa: <b className="text-verde">{mejor.mapa.nombre}</b> ({num(mejor.winrate, 0)} %). Peor mapa: <b className="text-rojo">{peor.mapa.nombre}</b> ({num(peor.winrate, 0)} %).</p>
-        )}
-        <div>
-          <h2 className="mb-2 text-2xl">Winrate por mapa</h2>
+        <div className="carta grid content-start gap-2">
+          <h2 className="text-2xl">Winrate por mapa</h2>
           <ul className="grid gap-2">
             {mapas.map((m) => (
               <li key={m.mapa.id} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-3 text-sm">
                 <span className="truncate font-semibold">{m.mapa.nombre}</span>
-                <span className="h-3 bg-carta" aria-hidden><span className="block h-full bg-hueso" style={{ width: `${m.winrate}%` }} /></span>
+                <span className="h-3 bg-fondo" aria-hidden><span className="block h-full bg-hueso" style={{ width: `${m.winrate}%` }} /></span>
                 <span className="text-right text-gris tabular-nums">{num(m.winrate, 0)} % ({m.ganadas}/{m.jugadas})</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
-      <div>
-        <h2 className="mb-2 text-2xl">{jugadorSolo && jugadorSolo !== 'todos' ? 'Rendimiento individual' : 'Por jugador'}</h2>
-        {jugadoresVisibles.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full tabular-nums">
-              <thead>
-                <tr className="text-right text-sm text-gris">
-                  <th className="py-1 pr-2 text-left font-medium">Jugador</th>
-                  <th className="px-1.5 font-medium whitespace-nowrap">Part.</th>
-                  <th className="px-1.5 font-medium whitespace-nowrap">K/D/A</th>
-                  <th className="px-1.5 font-medium whitespace-nowrap">K/D</th>
-                  {hayAvanzadas && <th className="px-1.5 font-medium whitespace-nowrap">ACS</th>}
-                  {hayAvanzadas && <th className="pl-1.5 font-medium whitespace-nowrap">% HS</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {jugadoresVisibles.map((j) => (
-                  <tr key={j.perfil.id} className="border-t border-linea text-right">
-                    <th scope="row" className="max-w-[9.5rem] truncate py-2 pr-2 text-left font-semibold">{j.perfil.nombre}</th>
-                    <td className="px-1.5 whitespace-nowrap">{j.partidas}</td>
-                    <td className="px-1.5 whitespace-nowrap">{j.k}/{j.d}/{j.a}</td>
-                    <td className={`pt-1 px-1.5 font-titulo text-2xl leading-none font-semibold whitespace-nowrap ${j.kd >= 1 ? 'text-verde' : ''}`}>{num(j.kd, 2)}</td>
-                    {hayAvanzadas && <td className="px-1.5 whitespace-nowrap text-gris">{j.acs != null ? num(j.acs, 0) : '–'}</td>}
-                    {hayAvanzadas && <td className="pl-1.5 whitespace-nowrap text-gris">{j.hs != null ? `${num(j.hs, 0)}%` : '–'}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <p className="text-gris">Apunta el K/D/A o importa partidas de Valorant y aquí saldrá la media.</p>}
+
+      <div className="grid gap-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-2xl">{jugadorSolo && jugadorSolo !== 'todos' ? 'Rendimiento individual' : 'Estadísticas de plantilla'}</h2>
+          <span className="text-xs text-gris">Estilo VLR.gg · pulsa cualquier columna para ordenar</span>
+        </div>
+        <TablaStatsVlr partidas={partidas} jugadorSolo={jugadorSolo} />
       </div>
     </section>
   )
@@ -200,7 +177,9 @@ export default function Partidas() {
   const { db, yo, borrar } = useStore()
   const [params, setParams] = useSearchParams()
   const [vista, setVista] = useState<VistaPartidas>('equipo')
+  const [subVista, setSubVista] = useState<SubVistaPartidas>('historial')
   const [tipo, setTipo] = useState<TipoPartida | 'Todas'>('Todas')
+  const [filtroMapa, setFiltroMapa] = useState<string>('')
   const [jugadorSoloManual, setJugadorSoloManual] = useState<string | 'todos' | null>(null)
   const [form, setForm] = useState<Partida | 'nueva' | null>(null)
   const [importando, setImportando] = useState(false)
@@ -249,17 +228,29 @@ export default function Partidas() {
   }, [jugadorSoloManual, yo, partidasSoloTodas, statsPorPartida])
 
   const lista = useMemo(() => {
+    let base: Partida[]
     if (vista === 'equipo') {
-      return partidasEquipo.filter((p) => tipo === 'Todas' || p.tipo === tipo)
+      base = partidasEquipo.filter((p) => tipo === 'Todas' || p.tipo === tipo)
+    } else if (vista === 'solo') {
+      base = jugadorSolo === 'todos'
+        ? partidasSoloTodas
+        : partidasSoloTodas.filter((p) =>
+            (statsPorPartida.get(p.id) ?? []).some((s) => s.perfil_id === jugadorSolo),
+          )
+    } else {
+      base = ordenadas.filter((p) => tipo === 'Todas' || p.tipo === tipo)
     }
-    if (vista === 'solo') {
-      if (jugadorSolo === 'todos') return partidasSoloTodas
-      return partidasSoloTodas.filter((p) =>
-        (statsPorPartida.get(p.id) ?? []).some((s) => s.perfil_id === jugadorSolo),
-      )
-    }
-    return ordenadas.filter((p) => tipo === 'Todas' || p.tipo === tipo)
-  }, [vista, tipo, jugadorSolo, partidasEquipo, partidasSoloTodas, ordenadas, statsPorPartida])
+    return filtroMapa ? base.filter((p) => p.mapa_id === filtroMapa) : base
+  }, [vista, tipo, jugadorSolo, filtroMapa, partidasEquipo, partidasSoloTodas, ordenadas, statsPorPartida])
+
+  const resumenRapido = useMemo(() => {
+    const ganadas = lista.filter((p) => p.favor > p.contra).length
+    const empatadas = lista.filter((p) => p.favor === p.contra).length
+    const perdidas = lista.length - ganadas - empatadas
+    const wr = lista.length ? (100 * ganadas) / lista.length : 0
+    const ultimas5 = lista.slice(0, 5).map((p) => (p.favor > p.contra ? 'V' : p.favor < p.contra ? 'D' : 'E'))
+    return { ganadas, perdidas, empatadas, wr, ultimas5 }
+  }, [lista])
 
   const patronFallo = falloRepetidoEnScrims(db.partidas)
 
@@ -285,7 +276,7 @@ export default function Partidas() {
         </p>
       )}
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Pestanas
           nombre="Apartado de partidas"
           valor={vista}
@@ -297,38 +288,112 @@ export default function Partidas() {
           ]}
         />
 
-        {vista === 'solo' ? (
-          <label className="flex items-center gap-2 text-sm text-gris">
-            <span>Jugador:</span>
-            <select
-              className="campo w-auto! py-1.5!"
-              value={jugadorSolo}
-              onChange={(e) => setJugadorSoloManual(e.target.value)}
-              aria-label="Filtrar Solo/Dúo/Trío por jugador"
-            >
-              <option value="todos">Todo el equipo</option>
-              {db.perfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}{p.id === yo?.id ? ' (yo)' : ''}
-                </option>
+        <div className="flex flex-wrap items-center gap-2">
+          {vista === 'solo' ? (
+            <label className="flex items-center gap-2 text-sm text-gris">
+              <span>Jugador:</span>
+              <select
+                className="campo w-auto! py-1.5!"
+                value={jugadorSolo}
+                onChange={(e) => setJugadorSoloManual(e.target.value)}
+                aria-label="Filtrar Solo/Dúo/Trío por jugador"
+              >
+                <option value="todos">Todo el equipo</option>
+                {db.perfiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}{p.id === yo?.id ? ' (yo)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <Pestanas nombre="Tipo de partida" valor={tipo} cambiar={setTipo} opciones={['Todas', ...TIPOS_PARTIDA] as const} />
+          )}
+
+          <select
+            className="campo w-auto! py-1.5! text-sm"
+            value={filtroMapa}
+            onChange={(e) => setFiltroMapa(e.target.value)}
+            aria-label="Filtrar por mapa"
+          >
+            <option value="">Todos los mapas</option>
+            {[...db.mapas]
+              .sort((a, b) => Number(b.en_rotacion) - Number(a.en_rotacion) || a.nombre.localeCompare(b.nombre))
+              .map((m) => (
+                <option key={m.id} value={m.id}>{m.nombre}</option>
               ))}
-            </select>
-          </label>
-        ) : (
-          <Pestanas nombre="Tipo de partida" valor={tipo} cambiar={setTipo} opciones={['Todas', ...TIPOS_PARTIDA] as const} />
-        )}
+          </select>
+        </div>
       </div>
 
-      {lista.length ? (
-        <>
-          <Panel partidas={lista} jugadorSolo={vista === 'solo' ? jugadorSolo : undefined} />
-          {vista === 'solo' && <PanelSoloDuoTrio partidas={lista} perfilId={jugadorSolo} />}
-          {lista.length >= 2 && <PanelAnalitica partidas={lista} />}
-        </>
-      ) : (
+      {/* Selector de subvista: Historial limpio vs Estadísticas VLR vs Lectura táctica */}
+      {lista.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-linea/60 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Vista de partidas">
+            {([
+              { id: 'historial', texto: `Historial (${lista.length})`, Icono: History },
+              { id: 'stats', texto: 'Estadísticas VLR', Icono: BarChart3 },
+              { id: 'coach', texto: 'Lectura táctica', Icono: Activity },
+            ] as const).map(({ id, texto, Icono }) => {
+              const activo = subVista === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activo}
+                  onClick={() => setSubVista(id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition-colors ${
+                    activo
+                      ? 'bg-rojo text-fondo'
+                      : 'bg-carta text-gris hover:bg-alza hover:text-hueso'
+                  }`}
+                >
+                  <Icono size={15} aria-hidden />
+                  {texto}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+            <span className="text-gris">
+              Winrate:{' '}
+              <b className={resumenRapido.wr >= 50 ? 'text-verde' : 'text-rojo'}>
+                {num(resumenRapido.wr, 0)}%
+              </b>{' '}
+              ({resumenRapido.ganadas}V / {resumenRapido.perdidas}D)
+            </span>
+            {resumenRapido.ultimas5.length > 0 && (
+              <span className="inline-flex items-center gap-1" aria-label="Últimas 5 partidas">
+                {resumenRapido.ultimas5.map((r, i) => (
+                  <span
+                    key={i}
+                    className={`grid size-5 place-items-center text-[10px] font-bold ${
+                      r === 'V'
+                        ? 'bg-verde/20 text-verde'
+                        : r === 'D'
+                          ? 'bg-rojo/20 text-rojo'
+                          : 'bg-ambar/20 text-ambar'
+                    }`}
+                  >
+                    {r}
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!lista.length ? (
         <Vacio
           accion={
-            vista === 'solo' && jugadorSolo !== 'todos' && partidasSoloTodas.length > 0 ? (
+            filtroMapa ? (
+              <button className="btn-gris" onClick={() => setFiltroMapa('')}>
+                Quitar filtro de mapa
+              </button>
+            ) : vista === 'solo' && jugadorSolo !== 'todos' && partidasSoloTodas.length > 0 ? (
               <button className="btn-gris" onClick={() => setJugadorSoloManual('todos')}>
                 Ver las {partidasSoloTodas.length} del equipo
               </button>
@@ -339,33 +404,43 @@ export default function Partidas() {
             ) : undefined
           }
         >
-          {vista === 'solo'
-            ? jugadorSolo !== 'todos' && partidasSoloTodas.length > 0
-              ? `${db.perfiles.find((p) => p.id === jugadorSolo)?.nombre ?? 'Este jugador'} no tiene partidas de Solo / Dúo / Trío todavía, pero sí hay ${partidasSoloTodas.length} de otros compañeros.`
-              : 'No hay partidas de Solo / Dúo / Trío para este filtro todavía. Importa tus rankeds desde Valorant y se clasifican solas.'
-            : vista === 'equipo'
-              ? 'No hay partidas de equipo (Scrim, Premier o 5-stack) con ese filtro.'
-              : 'Aún no hay partidas registradas.'}
+          {filtroMapa
+            ? 'No hay partidas registradas en ese mapa para este filtro.'
+            : vista === 'solo'
+              ? jugadorSolo !== 'todos' && partidasSoloTodas.length > 0
+                ? `${db.perfiles.find((p) => p.id === jugadorSolo)?.nombre ?? 'Este jugador'} no tiene partidas de Solo / Dúo / Trío todavía, pero sí hay ${partidasSoloTodas.length} de otros compañeros.`
+                : 'No hay partidas de Solo / Dúo / Trío para este filtro todavía. Importa tus rankeds desde Valorant y se clasifican solas.'
+              : vista === 'equipo'
+                ? 'No hay partidas de equipo (Scrim, Premier o 5-stack) con ese filtro.'
+                : 'Aún no hay partidas registradas.'}
         </Vacio>
+      ) : subVista === 'historial' ? (
+        <ul className="grid gap-2.5">
+          {lista.map((p) => {
+            const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
+            return (
+              <FilaPartida
+                key={p.id}
+                partida={p}
+                stats={stats}
+                abierta={abierta === p.id}
+                alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
+                alEditar={() => setForm(p)}
+                alBorrar={() => borrar('partidas', p.id)}
+              />
+            )
+          })}
+        </ul>
+      ) : subVista === 'stats' ? (
+        <>
+          <Panel partidas={lista} jugadorSolo={vista === 'solo' ? jugadorSolo : undefined} />
+          {vista === 'solo' && <PanelSoloDuoTrio partidas={lista} perfilId={jugadorSolo} />}
+        </>
+      ) : lista.length >= 2 ? (
+        <PanelAnalitica partidas={lista} />
+      ) : (
+        <Vacio>Hace falta un mínimo de 2 partidas en este filtro para generar la lectura táctica y detector de tilt.</Vacio>
       )}
-
-      {lista.length > 0 && <h2 className="mb-3 text-3xl">Historial</h2>}
-      <ul className="grid gap-2.5">
-        {lista.map((p) => {
-          const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
-          return (
-            <FilaPartida
-              key={p.id}
-              partida={p}
-              stats={stats}
-              abierta={abierta === p.id}
-              alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
-              alEditar={() => setForm(p)}
-              alBorrar={() => borrar('partidas', p.id)}
-            />
-          )
-        })}
-      </ul>
       {form && <FormPartida partida={form === 'nueva' ? undefined : form} cerrar={() => setForm(null)} />}
       {importando && <ModalImportarPartidas cerrar={() => setImportando(false)} />}
     </>

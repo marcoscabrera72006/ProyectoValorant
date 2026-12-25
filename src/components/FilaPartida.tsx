@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { ChevronDown, Pencil } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { ChevronDown, ImageDown, Pencil } from 'lucide-react'
 import { clasificarPartida, etiquetaGrupo } from '../lib/importarPartidas'
 import { useStore } from '../lib/store'
 import { fechaCorta } from '../lib/util'
@@ -9,6 +9,7 @@ import { FondoMapa, FotoAgente } from './MediaValorant'
 import { Borrar } from './ui'
 
 const MarcadorCompleto = lazy(() => import('./MarcadorCompleto').then((m) => ({ default: m.MarcadorCompleto })))
+const ModalTarjetaPartido = lazy(() => import('./ModalTarjetaPartido').then((m) => ({ default: m.ModalTarjetaPartido })))
 const RepasoScrim = lazy(() => import('./RepasoScrim').then((m) => ({ default: m.RepasoScrim })))
 
 /**
@@ -34,6 +35,7 @@ export function FilaPartida({
   mostrarMapaFondo?: boolean
 }) {
   const { db, editar, avisar } = useStore()
+  const [verTarjeta, setVerTarjeta] = useState(false)
   const nombreMapa = db.mapas.find((m) => m.id === p.mapa_id)?.nombre
   const grupo = etiquetaGrupo(p, stats.length)
   const tieneCompleto = Boolean(p.resumen?.jugadores?.length)
@@ -131,29 +133,44 @@ export function FilaPartida({
         <div className="grid gap-3 border-t border-linea/50 bg-fondo/55 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {p.notas ? <p className="text-sm whitespace-pre-wrap text-hueso/90">{p.notas}</p> : <span />}
-            {(p.tipo === 'Ranked' || p.tipo === 'Amistoso') && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 className="btn-gris btn-sm"
-                onClick={async () => {
-                  const actual = clasificarPartida(p, stats.length)
-                  const nuevo = actual === 'equipo' ? 'solo' : 'equipo'
-                  const resumenNuevo = {
-                    rondas: p.resumen?.rondas ?? Math.max(1, p.favor + p.contra),
-                    jugadores: p.resumen?.jugadores ?? [],
-                    ambito: nuevo,
-                  } as const
-                  if (await editar('partidas', p.id, { resumen: resumenNuevo })) {
-                    avisar(nuevo === 'equipo' ? 'Movida al apartado Equipo (Stack)' : 'Movida al apartado Solo / Dúo / Trío')
-                  }
-                }}
+                onClick={() => setVerTarjeta(true)}
               >
-                {clasificarPartida(p, stats.length) === 'equipo'
-                  ? 'Mover a Solo / Dúo / Trío'
-                  : 'Marcar como Stack de Equipo'}
+                <ImageDown size={13} aria-hidden />Tarjeta PNG
               </button>
-            )}
+              {(p.tipo === 'Ranked' || p.tipo === 'Amistoso') && (
+                <button
+                  type="button"
+                  className="btn-gris btn-sm"
+                  onClick={async () => {
+                    const actual = clasificarPartida(p, stats.length)
+                    const nuevo = actual === 'equipo' ? 'solo' : 'equipo'
+                    const resumenNuevo = {
+                      rondas: p.resumen?.rondas ?? Math.max(1, p.favor + p.contra),
+                      jugadores: p.resumen?.jugadores ?? [],
+                      ambito: nuevo,
+                    } as const
+                    if (await editar('partidas', p.id, { resumen: resumenNuevo })) {
+                      avisar(nuevo === 'equipo' ? 'Movida al apartado Equipo (Stack)' : 'Movida al apartado Solo / Dúo / Trío')
+                    }
+                  }}
+                >
+                  {clasificarPartida(p, stats.length) === 'equipo'
+                    ? 'Mover a Solo / Dúo / Trío'
+                    : 'Marcar como Stack de Equipo'}
+                </button>
+              )}
+            </div>
           </div>
+
+          {verTarjeta && (
+            <Suspense fallback={null}>
+              <ModalTarjetaPartido partida={p} stats={stats} cerrar={() => setVerTarjeta(false)} />
+            </Suspense>
+          )}
 
           {tieneCompleto ? (
             <Suspense fallback={<p className="text-xs text-gris">Cargando marcador 5v5…</p>}>

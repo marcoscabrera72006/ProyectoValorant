@@ -1001,6 +1001,44 @@ insert into public.mapas (nombre, en_rotacion, sitios, descripcion) values
   ('Split', false, 2, 'Cuerdas, pasillos estrechos y pelea por los Rafters.')
 on conflict (nombre) do nothing;
 
+-- Casino aislado (saldos, colecciones de cartas y ofertas de tradeo entre miembros).
+create table if not exists public.casino_perfiles (
+  perfil_id uuid primary key references public.perfiles(id) on delete cascade,
+  saldo integer not null default 1000 check (saldo >= 0),
+  ultimo_bonus_dia text,
+  ultimo_rescate_dia text,
+  cartas jsonb not null default '{}'::jsonb,
+  carta_destacada_id text,
+  sobres_abiertos integer not null default 0 check (sobres_abiertos >= 0),
+  ganancia_neta integer not null default 0,
+  partidas_cobradas text[] not null default '{}',
+  bonus_entreno_semana text,
+  actualizado timestamptz not null default now()
+);
+
+create table if not exists public.casino_tradeos (
+  id text primary key,
+  de_perfil_id uuid not null references public.perfiles(id) on delete cascade,
+  de_nombre text not null,
+  para_perfil_id uuid not null references public.perfiles(id) on delete cascade,
+  para_nombre text not null,
+  ofrece_carta_id text not null,
+  pide_carta_id text not null,
+  estado text not null default 'pendiente' check (estado in ('pendiente', 'aceptada', 'rechazada')),
+  creado timestamptz not null default now()
+);
+
+alter table public.casino_perfiles enable row level security;
+alter table public.casino_tradeos enable row level security;
+
+drop policy if exists "miembros casino_perfiles" on public.casino_perfiles;
+create policy "miembros casino_perfiles" on public.casino_perfiles
+  for all using (privado.es_miembro()) with check (privado.es_miembro());
+
+drop policy if exists "miembros casino_tradeos" on public.casino_tradeos;
+create policy "miembros casino_tradeos" on public.casino_tradeos
+  for all using (privado.es_miembro()) with check (privado.es_miembro());
+
 -- La API se entera de las tablas nuevas al momento.
 notify pgrst, 'reload schema';
 

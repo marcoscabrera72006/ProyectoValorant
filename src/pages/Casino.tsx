@@ -23,25 +23,123 @@ import {
   type OfertaTradeo,
 } from '../lib/casino'
 import { useStore } from '../lib/store'
-import { backend } from '../lib/supabase'
+import {
+  backend,
+  casinoCargarPerfilesRemoto,
+  casinoCargarTradeosRemoto,
+  casinoGuardarPerfilRemoto,
+  casinoGuardarTradeoRemoto,
+  type FilaCasinoPerfil,
+  type FilaCasinoTradeo,
+} from '../lib/supabase'
 import { hoy, lunesDe } from '../lib/util'
 
 type PestanaCasino = 'sobres' | 'duelo' | 'tradeo' | 'ruleta' | 'coinflip' | 'crash' | 'slots' | 'blackjack' | 'ganar' | 'ranking' | 'coleccion'
+
+function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): FilaCasinoPerfil {
+  return {
+    perfil_id: perfilId,
+    saldo: est.saldo,
+    ultimo_bonus_dia: est.ultimoBonusDia,
+    ultimo_rescate_dia: est.ultimoRescateDia,
+    cartas: est.cartas,
+    carta_destacada_id: est.cartaDestacadaId,
+    sobres_abiertos: est.sobresAbiertos,
+    ganancia_neta: est.gananciaNeta,
+    partidas_cobradas: est.partidasCobradas,
+    bonus_entreno_semana: est.bonusEntrenoSemana,
+  }
+}
+
+function desdeFilaRemota(f: FilaCasinoPerfil): EstadoCasinoJugador {
+  return {
+    saldo: f.saldo,
+    ultimoBonusDia: f.ultimo_bonus_dia,
+    ultimoRescateDia: f.ultimo_rescate_dia ?? null,
+    cartas: f.cartas ?? {},
+    cartaDestacadaId: f.carta_destacada_id,
+    sobresAbiertos: f.sobres_abiertos,
+    gananciaNeta: f.ganancia_neta,
+    partidasCobradas: f.partidas_cobradas ?? [],
+    bonusEntrenoSemana: f.bonus_entreno_semana,
+  }
+}
+
+function tradeoAFila(o: OfertaTradeo): FilaCasinoTradeo {
+  return {
+    id: o.id,
+    de_perfil_id: o.dePerfilId,
+    de_nombre: o.deNombre,
+    para_perfil_id: o.paraPerfilId,
+    para_nombre: o.paraNombre,
+    ofrece_carta_id: o.ofreceCartaId,
+    pide_carta_id: o.pideCartaId,
+    estado: o.estado,
+    creado: o.creado,
+  }
+}
+
+function filaATradeo(f: FilaCasinoTradeo): OfertaTradeo {
+  return {
+    id: f.id,
+    dePerfilId: f.de_perfil_id,
+    deNombre: f.de_nombre,
+    paraPerfilId: f.para_perfil_id,
+    paraNombre: f.para_nombre,
+    ofreceCartaId: f.ofrece_carta_id,
+    pideCartaId: f.pide_carta_id,
+    estado: f.estado,
+    creado: f.creado,
+  }
+}
 
 export default function Casino() {
   const { db, yo, avisar } = useStore()
   const perfilId = yo?.id ?? 'invitado'
   const [tab, setTab] = useState<PestanaCasino>('sobres')
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
+  const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
+  const [ofertasRemotas, setOfertasRemotas] = useState<OfertaTradeo[] | null>(null)
 
   useEffect(() => {
     setEstado(cargarEstadoCasino(perfilId))
   }, [perfilId])
 
+  // Sincronización con Supabase al entrar a /casino (si existen las tablas)
+  useEffect(() => {
+    let vivo = true
+    void (async () => {
+      const [filas, tradeos] = await Promise.all([
+        casinoCargarPerfilesRemoto(),
+        casinoCargarTradeosRemoto(),
+      ])
+      if (!vivo) return
+      if (filas) {
+        const mapa: Record<string, EstadoCasinoJugador> = {}
+        for (const f of filas) mapa[f.perfil_id] = desdeFilaRemota(f)
+        setEstadosEquipo(mapa)
+        if (mapa[perfilId]) {
+          setEstado(mapa[perfilId])
+          guardarEstadoCasino(perfilId, mapa[perfilId])
+        } else if (yo) {
+          void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, cargarEstadoCasino(yo.id)))
+        }
+      }
+      if (tradeos) {
+        setOfertasRemotas(tradeos.map(filaATradeo))
+      }
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [perfilId, yo])
+
   const actualizar = (fn: (prev: EstadoCasinoJugador) => EstadoCasinoJugador) => {
     setEstado((prev) => {
       const siguiente = fn(prev)
       guardarEstadoCasino(perfilId, siguiente)
+      setEstadosEquipo((m) => ({ ...m, [perfilId]: siguiente }))
+      if (yo) void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, siguiente))
       return siguiente
     })
   }
@@ -50,7 +148,7 @@ export default function Casino() {
   const semanaActual = lunesDe(hoyIso)
   const esLocal = backend.modo === 'local'
   const puedeBonus = estado.ultimoBonusDia !== hoyIso
-  const enBancarrota = estado.saldo < 10
+  const puedeRescate = estado.saldo < 10 && estado.ultimoRescateDia !== hoyIso
 
   // En modo local damos créditos prácticamente infinitos para probar todo sin frenos
   useEffect(() => {
@@ -172,12 +270,13 @@ export default function Casino() {
   }
 
   const rescatar = () => {
-    if (!enBancarrota) return
+    if (!puedeRescate) return
     actualizar((prev) => ({
       ...prev,
       saldo: prev.saldo + RESCATE_BANCARROTA_CASINO,
+      ultimoRescateDia: hoyIso,
     }))
-    avisar(`Rescate de bancarrota: +${RESCATE_BANCARROTA_CASINO} MC para volver a la mesa.`)
+    avisar(`Rescate diario de bancarrota: +${RESCATE_BANCARROTA_CASINO} MC (máximo 1 al día).`)
   }
 
   const alAbrirSobre = (sobre: TipoSobre, carta: CartaColeccionable) => {
@@ -276,14 +375,17 @@ export default function Casino() {
       siguientes[oferta.ofreceCartaId] = (siguientes[oferta.ofreceCartaId] ?? 0) + 1
       return { ...prev, cartas: siguientes }
     })
-    // 2. Actualiza también el inventario del remitente
-    const estadoRemitente = cargarEstadoCasino(oferta.dePerfilId)
+    // 2. Actualiza también el inventario del remitente (local + Supabase)
+    const estadoRemitente = estadosEquipo[oferta.dePerfilId] ?? cargarEstadoCasino(oferta.dePerfilId)
     const cartasRem = { ...estadoRemitente.cartas }
     const cantRem = (cartasRem[oferta.ofreceCartaId] ?? 0) - 1
     if (cantRem <= 0) delete cartasRem[oferta.ofreceCartaId]
     else cartasRem[oferta.ofreceCartaId] = cantRem
     cartasRem[oferta.pideCartaId] = (cartasRem[oferta.pideCartaId] ?? 0) + 1
-    guardarEstadoCasino(oferta.dePerfilId, { ...estadoRemitente, cartas: cartasRem })
+    const nuevoRemitente = { ...estadoRemitente, cartas: cartasRem }
+    guardarEstadoCasino(oferta.dePerfilId, nuevoRemitente)
+    setEstadosEquipo((m) => ({ ...m, [oferta.dePerfilId]: nuevoRemitente }))
+    void casinoGuardarPerfilRemoto(aFilaRemota(oferta.dePerfilId, nuevoRemitente))
     avisar(`Intercambio completado con ${oferta.deNombre}.`)
   }
 
@@ -324,9 +426,9 @@ export default function Casino() {
               <Gift size={15} aria-hidden />+{BONUS_DIARIO_CASINO} MC hoy
             </button>
           )}
-          {enBancarrota && (
+          {puedeRescate && (
             <button type="button" onClick={rescatar} className="btn-gris">
-              <RotateCcw size={15} aria-hidden />Rescate (+{RESCATE_BANCARROTA_CASINO} MC)
+              <RotateCcw size={15} aria-hidden />Rescate hoy (+{RESCATE_BANCARROTA_CASINO} MC)
             </button>
           )}
         </div>
@@ -395,6 +497,10 @@ export default function Casino() {
           yo={yo}
           perfiles={db.perfiles}
           inventario={estado.cartas}
+          ofertasIniciales={ofertasRemotas}
+          onGuardarOferta={(o) => {
+            void casinoGuardarTradeoRemoto(tradeoAFila(o))
+          }}
           onContratoMejora={alContratoMejora}
           onIntercambioAceptado={alIntercambioAceptado}
         />
@@ -415,7 +521,7 @@ export default function Casino() {
       {tab === 'slots' && <JuegoSlots saldo={estado.saldo} onResultado={alResultadoJuego} />}
 
       {tab === 'ranking' && (
-        <RankingCasino perfiles={db.perfiles} yoId={yo?.id} version={estado.saldo + estado.sobresAbiertos} />
+        <RankingCasino perfiles={db.perfiles} yoId={yo?.id} miEstado={estado} estadosEquipo={estadosEquipo} />
       )}
 
       {tab === 'blackjack' && (
@@ -531,6 +637,7 @@ export default function Casino() {
           perfiles={db.perfiles}
           miInventario={estado.cartas}
           miDestacadaId={estado.cartaDestacadaId}
+          estadosEquipo={estadosEquipo}
           onIrSobres={() => setTab('sobres')}
           onDestacar={(cartaId) =>
             actualizar((prev) => ({

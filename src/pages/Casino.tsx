@@ -119,8 +119,14 @@ export default function Casino() {
         for (const f of filas) mapa[f.perfil_id] = desdeFilaRemota(f)
         setEstadosEquipo(mapa)
         if (mapa[perfilId]) {
-          setEstado(mapa[perfilId])
-          guardarEstadoCasino(perfilId, mapa[perfilId])
+          const localActual = cargarEstadoCasino(perfilId)
+          const combinado: EstadoCasinoJugador = {
+            ...mapa[perfilId],
+            ultimoRescateDia: mapa[perfilId].ultimoRescateDia ?? localActual.ultimoRescateDia,
+            ultimoBonusDia: mapa[perfilId].ultimoBonusDia ?? localActual.ultimoBonusDia,
+          }
+          setEstado(combinado)
+          guardarEstadoCasino(perfilId, combinado)
         } else if (yo) {
           void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, cargarEstadoCasino(yo.id)))
         }
@@ -147,8 +153,16 @@ export default function Casino() {
   const hoyIso = hoy()
   const semanaActual = lunesDe(hoyIso)
   const esLocal = backend.modo === 'local'
+  const claveRescateLocal = `er_melo_casino_rescate:${perfilId}`
+  const rescateHoyLocal = (() => {
+    try {
+      return localStorage.getItem(claveRescateLocal) === hoyIso
+    } catch {
+      return false
+    }
+  })()
   const puedeBonus = estado.ultimoBonusDia !== hoyIso
-  const puedeRescate = estado.saldo < 10 && estado.ultimoRescateDia !== hoyIso
+  const puedeRescate = estado.saldo < 10 && estado.ultimoRescateDia !== hoyIso && !rescateHoyLocal
 
   // En modo local damos créditos prácticamente infinitos para probar todo sin frenos
   useEffect(() => {
@@ -271,6 +285,11 @@ export default function Casino() {
 
   const rescatar = () => {
     if (!puedeRescate) return
+    try {
+      localStorage.setItem(claveRescateLocal, hoyIso)
+    } catch {
+      // ignora
+    }
     actualizar((prev) => ({
       ...prev,
       saldo: prev.saldo + RESCATE_BANCARROTA_CASINO,

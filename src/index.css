@@ -230,27 +230,21 @@
   animation: escudo-brillo-oro 1.1s 1.18s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-/* Textura táctica ambiental ultra-sutil en el lienzo principal. */
+/* Lienzo ambiental limpio en negro obsidiana con baño dorado superior muy sutil. */
 .lienzo-tactico {
   position: relative;
   background-image:
-    radial-gradient(ellipse 75% 42% at 50% 0%, color-mix(in srgb, var(--color-oro) 6.5%, transparent), transparent 68%),
-    radial-gradient(color-mix(in srgb, var(--color-linea) 45%, transparent) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
-  background-position: 0 0, 14px 14px;
+    radial-gradient(ellipse 75% 42% at 50% 0%, color-mix(in srgb, var(--color-oro) 6.5%, transparent), transparent 68%);
 }
 
-/* Iluminación reactiva al cursor: baño dorado ambiental suave + revelado de la rejilla táctica. */
-.luz-cursor,
-.luz-rejilla {
+/* Iluminación reactiva al cursor: baño dorado ambiental suave. */
+.luz-cursor {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   opacity: var(--cursor-on, 0);
   transition: opacity .35s ease;
-}
-.luz-cursor {
   background: radial-gradient(
     290px circle at var(--mx, -999px) var(--my, -999px),
     color-mix(in srgb, var(--color-oro-brillo) 13%, transparent) 0%,
@@ -258,15 +252,8 @@
     transparent 72%
   );
 }
-.luz-rejilla {
-  background-image: radial-gradient(color-mix(in srgb, var(--color-oro-brillo) 52%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: 14px 14px;
-  mask-image: radial-gradient(165px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 78%);
-  -webkit-mask-image: radial-gradient(165px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 78%);
-}
 @media (hover: none), (prefers-reduced-motion: reduce) {
-  .luz-cursor, .luz-rejilla { display: none; }
+  .luz-cursor { display: none; }
 }
 
 /* Coreografía de entrada limpia para vistas, modales, avisos y portada. */

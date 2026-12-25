@@ -93,6 +93,44 @@ function BotonSonido() {
   )
 }
 
+/** Zarpas / mechones dorados ultra-sutiles en las esquinas superiores, a juego con la melena del escudo. */
+function FondoZarpas() {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden select-none" aria-hidden>
+      <div className="mx-auto flex max-w-[1600px] items-start justify-between opacity-[0.075]">
+        <svg viewBox="0 0 360 360" className="h-auto w-56 sm:w-72 lg:w-96">
+          <defs>
+            <linearGradient id="zarpa-oro-izq" x1="0%" y1="0%" x2="88%" y2="88%">
+              <stop offset="0%" stopColor="#FCE38A" stopOpacity="1" />
+              <stop offset="55%" stopColor="#E5B442" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#B87D1B" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#zarpa-oro-izq)">
+            <path d="M0 0 H298 C236 28 188 64 146 106 L166 58 C122 86 84 128 54 180 L76 112 C42 154 18 206 0 264 Z" />
+            <path d="M22 252 C56 184 106 124 176 80 L144 134 C194 98 242 66 306 38 C238 90 176 156 128 232 L148 176 C100 226 60 286 24 352 C14 316 14 282 22 252 Z" />
+            <path d="M0 296 C14 260 32 226 52 196 C34 242 18 292 4 348 H0 Z" />
+          </g>
+        </svg>
+        <svg viewBox="0 0 360 360" className="h-auto w-56 -scale-x-100 sm:w-72 lg:w-96">
+          <defs>
+            <linearGradient id="zarpa-oro-der" x1="0%" y1="0%" x2="88%" y2="88%">
+              <stop offset="0%" stopColor="#FCE38A" stopOpacity="1" />
+              <stop offset="55%" stopColor="#E5B442" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#B87D1B" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#zarpa-oro-der)">
+            <path d="M0 0 H298 C236 28 188 64 146 106 L166 58 C122 86 84 128 54 180 L76 112 C42 154 18 206 0 264 Z" />
+            <path d="M22 252 C56 184 106 124 176 80 L144 134 C194 98 242 66 306 38 C238 90 176 156 128 232 L148 176 C100 226 60 286 24 352 C14 316 14 282 22 252 Z" />
+            <path d="M0 296 C14 260 32 226 52 196 C34 242 18 292 4 348 H0 Z" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { db, yo, salir } = useStore()
   const { pathname } = useLocation()
@@ -217,8 +255,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <div ref={lienzoRef} className="lienzo-tactico min-w-0">
+        <FondoZarpas />
         <div className="luz-cursor" aria-hidden />
-        <div className="luz-rejilla" aria-hidden />
         <main id="contenido-principal" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:pt-10 lg:pb-16">
           {backend.modo === 'local' && <ModoLocal />}
           <div key={pathname} className="vista-entrar">{children}</div>

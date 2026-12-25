@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { COLORES_3D as C, FOV_VERTICAL } from '../data/entreno3d'
 import type { BlockGeometry, ClearingRoute, Vec2, Vec3 } from '../data/maps3d/types'
 import { PARTES, type Bot } from './bots3d'
-import { esSolido } from './mundo3d'
+import { bordeZona, esSolido } from './mundo3d'
 import { createSpikeVisual, type SpikeVisual } from './spikeVisual'
 
 /**
@@ -83,20 +83,16 @@ function crearSite(geometria: BlockGeometry[]): THREE.Group {
   const cajas = geometria.filter((b) => b.kind === 'box')
   if (paredes.length) grupo.add(instancias(paredes, new THREE.MeshLambertMaterial(), C.pared), aristas(paredes, C.borde, 0.55))
   if (cajas.length) grupo.add(instancias(cajas, new THREE.MeshLambertMaterial(), C.caja), aristas(cajas, C.fondo, 0.7))
-  for (const b of geometria.filter((g) => !esSolido(g))) {
-    if (b.kind === 'accent') { grupo.add(instancias([b], new THREE.MeshBasicMaterial(), C.acento)); continue }
-    const zona = instancias([b], new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.13, depthWrite: false }), C.acento)
-    const [ancho, , fondo] = b.size
-    const marco = new THREE.Group()
-    marco.position.set(b.position[0], b.position[1] + b.size[1] / 2 + 0.006, b.position[2])
-    marco.rotation.y = b.rotationY ?? 0
-    for (const [x, z, w, d] of [[0, -fondo / 2, ancho, 0.09], [0, fondo / 2, ancho, 0.09], [-ancho / 2, 0, 0.09, fondo], [ancho / 2, 0, 0.09, fondo]]) {
-      const tira = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: C.acento }))
-      tira.rotation.x = -Math.PI / 2
-      tira.position.set(x, 0, z)
-      marco.add(tira)
-    }
-    grupo.add(zona, marco)
+  const acentos = geometria.filter((b) => b.kind === 'accent')
+  if (acentos.length) grupo.add(instancias(acentos, new THREE.MeshBasicMaterial(), C.acento))
+  const zonas = geometria.filter((b) => b.kind === 'site-floor')
+  if (zonas.length) grupo.add(instancias(zonas, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.13, depthWrite: false }), C.acento))
+  const marco = new THREE.MeshBasicMaterial({ color: C.acento })
+  for (const [x1, z1, x2, z2] of bordeZona(zonas)) {
+    const tira = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1 || 0.09, z2 - z1 || 0.09), marco)
+    tira.rotation.x = -Math.PI / 2
+    tira.position.set((x1 + x2) / 2, 0.026, (z1 + z2) / 2)
+    grupo.add(tira)
   }
   return grupo
 }

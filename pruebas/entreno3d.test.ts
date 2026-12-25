@@ -5,7 +5,7 @@ import type { BlockGeometry, BotSpawn, Vec3 } from '../src/data/maps3d/types'
 import { armaNueva, avanzarArma, cambiarArma, danoDe, desvioRecoil, disparar, errorMovimiento, recargar } from '../src/lib/armas3d'
 import { avanzarBots, crearBots, ojosDe, OJOS_BOT, PARTES, rayoBots, sitioQuieto, type Mundo } from '../src/lib/bots3d'
 import { buildCollidersFromGeometry, collidesXZ, updatePlayerMovement, type InputState } from '../src/lib/fpsMovement'
-import { direccionDe, lineaLimpia, rayoCaja, rayoMundo } from '../src/lib/mundo3d'
+import { bordeZona, direccionDe, lineaLimpia, rayoCaja, rayoMundo } from '../src/lib/mundo3d'
 import { cm360 } from '../src/lib/sensibilidad'
 import type { Ajustes3D } from '../src/lib/ajustes3d'
 import { apuntarDisparo, apuntarRonda, cuentaNueva, filaSesion3D, meritos3D, RECIENTES_JUGADOR, RECIENTES_ZONA, recientes3D, resumen3D } from '../src/lib/sesion3d'
@@ -285,4 +285,13 @@ test('el resumen de una zona suma los disparos y no hace la media de las medias'
   const r = resumen3D([sesion({ cabeza: 9, cuerpo: 1, fallos: 0, limpios: 10 }), sesion({ cabeza: 0, cuerpo: 90, fallos: 10, limpios: 50, ms_mejor: 9_000 })])
   assert.deepEqual([r.hs, r.limpiosPct, r.ganadasPct, r.mejor, r.sesiones], [9, 54.5, 75, 9_000, 2])
   assert.equal(resumen3D([sesion({ rondas: 0, ganadas: 0, ms_medio: null, ms_mejor: null })]).ganadasPct, null)
+})
+
+test('la zona de plantar hecha de varios rectángulos se pinta con un solo borde', () => {
+  const suelo = (x: number, z: number, ancho: number, fondo: number) => bloque([x, 0.01, z], [ancho, 0.02, fondo], { kind: 'site-floor' })
+  const mide = (zonas: BlockGeometry[]) => bordeZona(zonas).reduce((s, [x1, z1, x2, z2]) => s + Math.abs(x2 - x1) + Math.abs(z2 - z1), 0)
+  cerca(mide([suelo(0, 0, 4, 2)]), 12)
+  cerca(mide([suelo(0, 0, 4, 2), suelo(4, 0, 4, 2)]), 20)
+  // Una L: el lado largo solo pierde lo que toca al otro.
+  cerca(mide([suelo(0, 0, 4, 2), suelo(-1, 2, 2, 2)]), 16)
 })

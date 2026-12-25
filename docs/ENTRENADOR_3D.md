@@ -43,6 +43,23 @@ Las reglas no saben nada de React ni de Three.js, y tienen pruebas: `npm run pru
 - **XP:** cuenta como una sesión de aim, dentro del mismo tope de tres al día. Hace falta un minuto y diez disparos. Cada meta suma: 50 % de HS, 80 % de disparos limpios y, en Combate, tres rondas o más ganando el 60 %.
 - Las cuentas de `recientes3D` y `diasBots` están también en las vistas `sesiones_3d_recientes` y `dias_bots`: se cambian en los dos sitios.
 
+## Los mapas
+
+Hay blockout de los 7 mapas en rotación el 25/12/2026, con todos sus sites (16): Abyss, Bind, Corrode, Haven, Lotus, Summit y Sunset. La lista que se ve sale solo de los que están «En rotación» en Mapas. Si se marca uno sin blockout, la web lo dice en vez de enseñar otro.
+
+**Qué es fiel y qué no:**
+
+- **A escala, medido sobre el plano oficial:** las paredes, dónde está y cuánto ocupa cada caja, y la zona de plantar. Un paso del plano son unos 13 cm.
+- **Estimado:** todas las alturas, porque el plano no las dice. Las paredes miden 4 m; las cajas grandes, 2,2 m (tapan a un bot de pie); las pequeñas y los muretes, 1,1 m, y las torres, 2,8 m (2,2 y 2,4 m en Abyss B y Lotus B).
+- **Simplificado:** el suelo es plano, sin rampas ni desniveles. A las torres no se sube: son para que te vigilen desde arriba. Los pasillos que salen de la zona están cerrados con una pared, y los bordes de Abyss tienen un bordillo para no caerse.
+- **Puesto a mano:** los bots, las rutas y las Spikes, en sitios de uso habitual. No salen de datos de partidas.
+
+El ejemplo de Bind A que pasó Marcos marcó la estructura del archivo; las medidas se cambiaron por las del plano.
+
+**Para añadir o corregir un mapa:** una carpeta con un archivo por site y una línea en `src/data/maps3d/index.ts`. En el blockout se entra siempre hacia `-z`. `pruebas/mapas3d.test.ts` comprueba, en cada site y fase, que no haya huecos en las paredes, que la ruta se pueda andar, que desde cada marca se vea a su bot, que nadie te vea al aparecer, que quien hace jiggle se esconda de verdad y que se llegue a la Spike.
+
+No se pueden subir al repositorio los planos ni nada dibujado por Riot: sus normas no dejan usar su arte en otros juegos. Aquí solo hay medidas.
+
 ## Lo que cambia en los archivos de Marcos
 
 Se han integrado tal cual, menos esto:

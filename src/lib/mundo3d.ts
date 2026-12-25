@@ -52,6 +52,23 @@ export function rayoEsfera(origen: Vec3, direccion: Vec3, centro: Vec3, radio: n
 /** Lo que para balas y miradas. El suelo del site y los acentos son dibujos. */
 export const esSolido = (b: BlockGeometry) => b.kind !== 'site-floor' && b.kind !== 'accent'
 
+/**
+ * El borde de la zona de plantar, en tramos `[x1, z1, x2, z2]`. Cuando son varios rectángulos pegados, sin las rayas
+ * de dentro: se pinta la silueta de todos juntos. Van siempre rectos, sin `rotationY`.
+ */
+export function bordeZona(zonas: BlockGeometry[]): [number, number, number, number][] {
+  const rectas = zonas.map((b) => ({ x: [b.position[0] - b.size[0] / 2, b.position[0] + b.size[0] / 2], z: [b.position[2] - b.size[2] / 2, b.position[2] + b.size[2] / 2] }))
+  const PEGADO = 0.25
+  return rectas.flatMap((r) => (['x', 'z'] as const).flatMap((eje) => [0, 1].flatMap((lado) => {
+    const largo = eje === 'x' ? 'z' : 'x'
+    const fuera = r[eje][lado] + (lado ? PEGADO : -PEGADO)
+    let tramos = [[r[largo][0], r[largo][1]]]
+    for (const o of rectas) if (o !== r && o[eje][0] < fuera && fuera < o[eje][1])
+      tramos = tramos.flatMap(([a, b]) => [[a, Math.min(b, o[largo][0])], [Math.max(a, o[largo][1]), b]]).filter(([a, b]) => b - a > 0.02)
+    return tramos.map(([a, b]): [number, number, number, number] => (eje === 'x' ? [r.x[lado], a, r.x[lado], b] : [a, r.z[lado], b, r.z[lado]]))
+  })))
+}
+
 /** La primera pared, caja o suelo que toca el rayo. */
 export function rayoMundo(origen: Vec3, direccion: Vec3, solidos: BlockGeometry[], maximo = 120): Impacto | null {
   let mejor: Impacto | null = null

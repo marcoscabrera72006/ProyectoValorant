@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowRight, CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, House, Map, NotebookPen, Search, Trophy, Users, X, type LucideIcon,
+  ArrowLeftRight, ArrowRight, CalendarDays, Clapperboard, ClipboardList, Crosshair, Dices, Download, Dumbbell, House, Map, NotebookPen, Search, Swords, Target, Trophy, Users, Volume2, X, type LucideIcon,
 } from 'lucide-react'
-import { sonarUi } from '../lib/sonidoUi'
+import { fijarSonidoUi, sonarUi, sonidoUiActivo } from '../lib/sonidoUi'
 import { useStore } from '../lib/store'
 import { Avatar } from './ui'
 
 interface ElementoPaleta {
   id: string
-  grupo: 'Secciones' | 'Mapas' | 'Equipo'
+  grupo: 'Acciones' | 'Secciones' | 'Mapas' | 'Equipo'
   titulo: string
   subtitulo?: string
-  ruta: string
+  ruta?: string
+  accion?: () => void
   icono?: LucideIcon
   perfilId?: string
 }
@@ -35,21 +36,49 @@ function normalizar(texto: string) {
 }
 
 export function PaletaComandos({ abierto, cerrar }: { abierto: boolean; cerrar: () => void }) {
-  const { db } = useStore()
+  const { db, yo } = useStore()
   const navegar = useNavigate()
   const [busqueda, setBusqueda] = useState('')
   const [indice, setIndice] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const elementos = useMemo<ElementoPaleta[]>(() => {
-    const mapas: ElementoPaleta[] = db.mapas.map((m) => ({
-      id: `mapa-${m.id}`,
-      grupo: 'Mapas',
-      titulo: m.nombre,
-      subtitulo: 'Abrir ficha táctica y composiciones',
-      ruta: `/mapas/${m.id}`,
-      icono: Map,
-    }))
+    const acciones: ElementoPaleta[] = [
+      { id: 'act-importar', grupo: 'Acciones', titulo: 'Importar partidas de Valorant', subtitulo: 'Trae tus últimas 10 partidas 5v5 y rellena objetivos', ruta: '/partidas?importar=1', icono: Download },
+      { id: 'act-informe', grupo: 'Acciones', titulo: 'Informe semanal para Discord', subtitulo: 'Resumen automático de los últimos 7 o 30 días listo para copiar', ruta: '/?informe=1', icono: ClipboardList },
+      { id: 'act-comparar', grupo: 'Acciones', titulo: 'Comparar 2 jugadores (H2H)', subtitulo: 'Cara a cara de stats, química juntos y Main Pool', ruta: '/equipo?comparar=1', icono: ArrowLeftRight },
+      { id: 'act-aim', grupo: 'Acciones', titulo: 'Calentar en Aim (Trigger / Flicks / Gridshot)', subtitulo: 'Entrenador 3D con tu mirilla y sensibilidad', ruta: '/entrenamiento?ver=aim', icono: Crosshair },
+      { id: 'act-objetivos', grupo: 'Acciones', titulo: 'Abrir mis objetivos activos', subtitulo: 'Sincroniza o rellena casillas de Ranked y Scrim', ruta: '/entrenamiento?ver=objetivos', icono: Target },
+      ...(yo ? [{ id: 'act-perfil', grupo: 'Acciones' as const, titulo: `Ver mi perfil (${yo.nombre})`, subtitulo: 'Tu vitrina, agente principal y stats', ruta: `/equipo/${yo.id}`, perfilId: yo.id }] : []),
+      {
+        id: 'act-sonido',
+        grupo: 'Acciones',
+        titulo: sonidoUiActivo() ? 'Silenciar sonidos tácticos' : 'Activar sonidos tácticos',
+        subtitulo: 'Alterna los efectos de clic de la interfaz',
+        icono: Volume2,
+        accion: () => fijarSonidoUi(!sonidoUiActivo()),
+      },
+    ]
+    const mapas: ElementoPaleta[] = db.mapas.flatMap((m) => [
+      {
+        id: `mapa-${m.id}`,
+        grupo: 'Mapas' as const,
+        titulo: m.nombre,
+        subtitulo: 'Abrir ficha táctica, composiciones y partidas',
+        ruta: `/mapas/${m.id}`,
+        icono: Map,
+      },
+      ...(m.en_rotacion
+        ? [{
+            id: `partido-${m.id}`,
+            grupo: 'Mapas' as const,
+            titulo: `Modo Partido · ${m.nombre}`,
+            subtitulo: 'Chuleta rápida: compo, códigos IGL y tácticas activas',
+            ruta: `/mapas/${m.id}?partido=1`,
+            icono: Swords,
+          }]
+        : []),
+    ])
     const jugadores: ElementoPaleta[] = db.perfiles.map((p) => ({
       id: `perfil-${p.id}`,
       grupo: 'Equipo',
@@ -59,11 +88,12 @@ export function PaletaComandos({ abierto, cerrar }: { abierto: boolean; cerrar: 
       perfilId: p.id,
     }))
     return [
+      ...acciones,
       ...SECCIONES_PALETA.map((s) => ({ ...s, grupo: 'Secciones' as const })),
       ...mapas,
       ...jugadores,
     ]
-  }, [db.mapas, db.perfiles])
+  }, [db.mapas, db.perfiles, yo, abierto])
 
   const filtrados = useMemo(() => {
     const q = normalizar(busqueda.trim())
@@ -88,7 +118,8 @@ export function PaletaComandos({ abierto, cerrar }: { abierto: boolean; cerrar: 
   const ir = (el: ElementoPaleta) => {
     sonarUi('accion')
     cerrar()
-    navegar(el.ruta)
+    if (el.accion) el.accion()
+    else if (el.ruta) navegar(el.ruta)
   }
 
   const manejarTecla = (e: React.KeyboardEvent) => {

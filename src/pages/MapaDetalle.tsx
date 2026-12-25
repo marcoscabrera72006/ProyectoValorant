@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { ArrowLeft, Pencil, Plus, Star } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { ArrowLeft, Pencil, Plus, Star, Swords } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Balance, FormCompo } from '../components/FormCompo'
 import { FormMapa } from '../components/FormMapa'
 import { FondoMapa, FotoAgente } from '../components/MediaValorant'
@@ -9,9 +9,12 @@ import { PanelPartidasMapa } from '../components/PanelPartidasMapa'
 import { PanelTacticas } from '../components/PanelTacticas'
 import { Avatar, Borrar, Campo, Interruptor, Pestanas, Vacio } from '../components/ui'
 import type { PresetCompoMeta } from '../data/composMeta'
+import { MAPA_TIERS, tierDeAgente } from '../lib/agentPool'
 import { useStore } from '../lib/store'
 import { media, num, uid } from '../lib/util'
 import type { Composicion, Mapa } from '../types'
+
+const ChuletaMapa = lazy(() => import('../components/ChuletaMapa').then((m) => ({ default: m.ChuletaMapa })))
 
 // ── Puntuaciones ────────────────────────────────────────────────────────────
 function Puntuaciones({ mapa }: { mapa: Mapa }) {
@@ -85,9 +88,10 @@ function Composiciones({ mapa }: { mapa: Mapa }) {
               {c.huecos.map((h, i) => {
                 const rol = db.agentes.find((a) => a.nombre === h.agente)?.rol
                 const jug = db.perfiles.find((p) => p.id === h.perfil_id)
-                const main = !!jug && !!h.agente && jug.agentes.includes(h.agente)
+                const tier = jug && h.agente ? tierDeAgente(jug, h.agente) : null
+                const def = tier ? MAPA_TIERS[tier] : null
                 return (
-                  <li key={i} className={`border-t-4 bg-alza p-3 ${!jug ? 'border-linea' : main ? 'border-verde' : 'border-ambar'}`}>
+                  <li key={i} className={`border-t-4 bg-alza p-3 ${!jug ? 'border-linea' : def ? def.bordeTope : 'border-rojo/70'}`}>
                     <div className="flex items-center gap-2.5">
                       <FotoAgente nombre={h.agente} tamano="md" />
                       <div className="min-w-0">
@@ -96,12 +100,16 @@ function Composiciones({ mapa }: { mapa: Mapa }) {
                       </div>
                     </div>
                     <p className="mt-2 font-semibold">{jug?.nombre ?? 'Sin asignar'}</p>
-                    {jug && <p className={`flex items-center gap-1 text-xs ${main ? 'text-verde' : 'text-ambar'}`}>{main ? <><Star size={12} aria-hidden />Main Pool</> : 'Fuera de su pool'}</p>}
+                    {jug && (
+                      <p className={`flex items-center gap-1 text-xs ${def ? def.texto : 'text-rojo'}`}>
+                        {def ? <><Star size={12} aria-hidden />{def.nombre}</> : 'Fuera de su pool'}
+                      </p>
+                    )}
                   </li>
                 )
               })}
             </ul>
-            <Balance huecos={c.huecos} />
+            <Balance huecos={c.huecos} mapaNombre={mapa.nombre} />
             {c.notas && <p className="max-w-[75ch] whitespace-pre-wrap">{c.notas}</p>}
           </article>
         ))}
@@ -116,10 +124,14 @@ function Composiciones({ mapa }: { mapa: Mapa }) {
 
 export default function MapaDetalle() {
   const { id } = useParams()
+  const [params, setParams] = useSearchParams()
   const { db, editar, borrar } = useStore()
   const ir = useNavigate()
   const [vista, setVista] = useState<'tacticas' | 'compos' | 'partidas' | 'notas'>('tacticas')
   const [edita, setEdita] = useState(false)
+  const modoPartido = params.get('partido') === '1'
+  const abrirPartido = () => setParams({ partido: '1' }, { replace: true })
+  const cerrarPartido = () => setParams({}, { replace: true })
   const mapa = db.mapas.find((m) => m.id === id)
   if (!mapa) return <Vacio accion={<Link to="/mapas" className="btn-gris">Ver todos los mapas</Link>}>Este mapa ya no existe.</Vacio>
   const numPartidas = db.partidas.filter((p) => p.mapa_id === mapa.id).length
@@ -132,9 +144,12 @@ export default function MapaDetalle() {
           <h1 className="text-7xl">{mapa.nombre}</h1>
           <p className="text-gris">{mapa.descripcion}</p>
         </div>
-        <div className="relative flex items-center gap-1">
+        <div className="relative flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-rojo btn-sm" onClick={abrirPartido}>
+            <Swords size={14} aria-hidden />Modo Partido
+          </button>
           <Interruptor activo={mapa.en_rotacion} cambiar={(en_rotacion) => void editar('mapas', mapa.id, { en_rotacion })}>En rotación</Interruptor>
-          <button className="btn-icono ml-2" aria-label="Editar mapa" onClick={() => setEdita(true)}><Pencil size={17} /></button>
+          <button className="btn-icono" aria-label="Editar mapa" onClick={() => setEdita(true)}><Pencil size={17} /></button>
           <Borrar que="mapa con sus tácticas y composiciones" alBorrar={async () => { if (await borrar('mapas', mapa.id)) ir('/mapas') }} />
         </div>
       </header>
@@ -161,6 +176,11 @@ export default function MapaDetalle() {
         <Puntuaciones mapa={mapa} />
       )}
       {edita && <FormMapa mapa={mapa} cerrar={() => setEdita(false)} />}
+      {modoPartido && (
+        <Suspense fallback={null}>
+          <ChuletaMapa mapa={mapa} cerrar={cerrarPartido} />
+        </Suspense>
+      )}
     </>
   )
 }

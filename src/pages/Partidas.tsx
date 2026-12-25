@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, Plus, TriangleAlert } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { FilaPartida } from '../components/FilaPartida'
 import { ModalImportarPartidas } from '../components/ImportarPartidas'
+import { PanelAnalitica } from '../components/PanelAnalitica'
 import { Avatar, Cabecera, Campo, Elegir, Formulario, Interruptor, Modal, Pestanas, Vacio } from '../components/ui'
 import { ROLES, TIPOS_PARTIDA } from '../data/juego'
 import { estadisticas, estadisticasSoloDuoTrio } from '../lib/calculos'
@@ -196,12 +198,20 @@ function PanelSoloDuoTrio({ partidas, perfilId }: { partidas: Partida[]; perfilI
 
 export default function Partidas() {
   const { db, yo, borrar } = useStore()
+  const [params, setParams] = useSearchParams()
   const [vista, setVista] = useState<VistaPartidas>('equipo')
   const [tipo, setTipo] = useState<TipoPartida | 'Todas'>('Todas')
   const [jugadorSoloManual, setJugadorSoloManual] = useState<string | 'todos' | null>(null)
   const [form, setForm] = useState<Partida | 'nueva' | null>(null)
   const [importando, setImportando] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (params.get('importar') === '1' && backend.importarPartidas) {
+      setImportando(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
 
   // Mapa rápido `partida_id -> stats` para clasificar Equipo (5-stack/Scrim/Torneo) vs Solo/Dúo/Trío.
   const statsPorPartida = useMemo(() => {
@@ -313,6 +323,7 @@ export default function Partidas() {
         <>
           <Panel partidas={lista} jugadorSolo={vista === 'solo' ? jugadorSolo : undefined} />
           {vista === 'solo' && <PanelSoloDuoTrio partidas={lista} perfilId={jugadorSolo} />}
+          {lista.length >= 2 && <PanelAnalitica partidas={lista} />}
         </>
       ) : (
         <Vacio

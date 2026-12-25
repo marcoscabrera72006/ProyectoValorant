@@ -40,9 +40,14 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ## 2. Qué tiene que ejecutar Marcos (o su Claude) en Supabase y Vercel
 
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
-> **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #35, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
+> **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #37, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >
-> Las partidas importadas antes de añadir esa columna solo tienen K/D/A del equipo. Para ver el marcador completo hay que borrarlas y volver a importarlas.
+> **Pendiente tras PR #38 (Agent Pool por 3 tiers en Perfiles):** ejecutar esta única línea en el SQL Editor para guardar los niveles `dominado` / `solido` / `aprendiendo` (sin ella la web funciona igual gracias al fallback automático, pero solo guarda `perfiles.agentes` plano):
+> ```sql
+> alter table public.perfiles add column if not exists agentes_tiers jsonb not null default '{}'::jsonb;
+> ```
+>
+> Las partidas importadas antes de añadir `partidas.resumen` solo tienen K/D/A del equipo. Para ver el marcador completo hay que borrarlas y volver a importarlas.
 
 1. Hacer `git pull origin main`.
 2. Revisar `git diff 60c426d..main -- supabase/schema.sql` para ver todas las tablas, columnas y `CHECK` nuevos:

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { Camera, Image as ImageIcon, Sparkles, X } from 'lucide-react'
-import type { Perfil, Rango, RolJugador } from '../types'
+import type { Perfil, Rango, RolJugador, TierAgente } from '../types'
+import { serializarAgentPool, tiersDePerfil } from '../lib/agentPool'
 import { PREFIJO_AGENTE, PREFIJO_TARJETA, procesarFotoAvatar, tarjetaDeAvatar } from '../lib/avatar'
 import { useStore } from '../lib/store'
-import { RANGOS, ROLES, ROLES_JUGADOR } from '../data/juego'
+import { RANGOS, ROLES_JUGADOR } from '../data/juego'
 import { PREMIOS, TIPOS_PREMIO, type ClavePremio, type TipoPremio } from '../data/premios'
 import { ajustaPico, auraDePerfil, rangosDesde, topeRR } from '../lib/rangos'
 import { equipado, inventario } from '../lib/semanaAim'
@@ -11,9 +12,10 @@ import { comoTexto, leerCampo, type TextosRaton } from '../lib/sensibilidad'
 import { buscaPerfil, uid } from '../lib/util'
 import { agenteAutomatico } from '../lib/vitrina'
 import { FotoAgente } from './MediaValorant'
+import { SelectorAgentPool } from './SelectorAgentPool'
 import { SelectorTarjetaValorant } from './SelectorTarjetaValorant'
 import { CamposSensibilidad } from './Sensibilidad'
-import { Avatar, Campo, Elegir, Formulario, Interruptor, Rolito } from './ui'
+import { Avatar, Campo, Elegir, Formulario, Interruptor } from './ui'
 
 export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   perfil?: Perfil; nombreInicial?: string; cerrar: () => void; alGuardar?: (id: string) => void
@@ -29,7 +31,10 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
   const pico = ajustaPico(picoElegido, rango)
   // Solo lo que se toca aquí: si mientras cambia en otra página, guardar el perfil no lo pisa.
   const [raton, setRaton] = useState<Partial<TextosRaton>>({})
-  const [agentes, setAgentes] = useState<string[]>(perfil?.agentes ?? [])
+  const [tiers, setTiers] = useState<Record<string, TierAgente>>(() =>
+    perfil ? tiersDePerfil(perfil) : {},
+  )
+  const { agentes, agentes_tiers } = serializarAgentPool(tiers)
   const [mainElegido, setMain] = useState(perfil?.agente_main ?? '')
   const [avatar, setAvatar] = useState<string | null>(perfil?.avatar ?? null)
   const [verTarjetas, setVerTarjetas] = useState(false)
@@ -71,7 +76,8 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       return false
     }
     const datos = {
-      nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 && rol2 !== rol ? rol2 : null, agentes,
+      nombre: n, riot_id: riot.trim(), rol_principal: rol, rol_secundario: rol2 && rol2 !== rol ? rol2 : null,
+      agentes, agentes_tiers,
       rango: rango || null, rr: rango && rr ? Number(rr) : null, rango_pico: pico || null,
       ...(raton.dpi !== undefined && { dpi: leerCampo('dpi', raton.dpi) }),
       ...(raton.sensibilidad !== undefined && { sensibilidad: leerCampo('sensibilidad', raton.sensibilidad) }),
@@ -177,26 +183,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
       </div>
       <CamposSensibilidad cambiar={(campo, texto) => setRaton({ ...raton, [campo]: texto })}
         textos={{ dpi: raton.dpi ?? comoTexto(perfil?.dpi), sensibilidad: raton.sensibilidad ?? comoTexto(perfil?.sensibilidad) }} />
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 text-sm font-medium">Main Pool <span className="font-normal text-gris">({agentes.length} elegidos)</span></legend>
-        {ROLES.map((r) => (
-          <div key={r} className="grid gap-1.5">
-            <span className="text-sm text-gris"><Rolito rol={r} /></span>
-            <div className="flex flex-wrap gap-1.5">
-              {db.agentes.filter((a) => a.rol === r).sort((a, b) => a.nombre.localeCompare(b.nombre)).map((a) => {
-                const si = agentes.includes(a.nombre)
-                return (
-                  <button key={a.id} type="button" aria-pressed={si}
-                    onClick={() => setAgentes(si ? agentes.filter((x) => x !== a.nombre) : [...agentes, a.nombre])}
-                    className={`inline-flex min-h-9 items-center gap-2 pr-3 pl-1.5 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
-                    <FotoAgente nombre={a.nombre} tamano="xs" />{a.nombre}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ))}
-      </fieldset>
+      <SelectorAgentPool tiers={tiers} cambiar={setTiers} />
       {mia && (
         <fieldset className="grid gap-2 border-l-4 border-rojo bg-fondo p-4">
           <legend className="sr-only">Tu vitrina</legend>

@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Pencil, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Perfil } from '../types'
+import { listaAgentesConTier, MAPA_TIERS } from '../lib/agentPool'
 import { auraDePerfil, combinarRangoTracker } from '../lib/rangos'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
@@ -68,8 +69,27 @@ export function TarjetaJugador({ perfil: p, alEditar }: { perfil: Perfil; alEdit
         </div>
       </div>
       <DatosSensibilidad perfil={p} />
-      {p.agentes.length ? <div className="flex flex-wrap gap-1.5">{p.agentes.map((a) => <span key={a} className="ficha pl-1"><FotoAgente nombre={a} tamano="xs" />{a}</span>)}</div>
-        : <p className="text-sm text-gris">Todavía no ha elegido su Main Pool.</p>}
+      {(() => {
+        const lista = listaAgentesConTier(p)
+        if (!lista.length) return <p className="text-sm text-gris">Todavía no ha elegido su Agent Pool.</p>
+        return (
+          <div className="flex flex-wrap gap-1.5">
+            {lista.map(({ agente, tier }) => {
+              const def = MAPA_TIERS[tier]
+              return (
+                <span
+                  key={agente}
+                  title={`${agente} · ${def.nombre}`}
+                  className={`ficha border-l-2 pl-1 ${def.borde} ${tier === 'aprendiendo' ? 'opacity-80' : ''}`}
+                >
+                  <FotoAgente nombre={agente} tamano="xs" />
+                  {agente}
+                </span>
+              )
+            })}
+          </div>
+        )
+      })()}
     </li>
   )
 }

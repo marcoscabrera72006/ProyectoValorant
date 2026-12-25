@@ -1,12 +1,15 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
-import { CalendarCheck2, Crosshair, Download, Flame, Map as MapIcon, Target, TriangleAlert } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { CalendarCheck2, ClipboardList, Crosshair, Download, Flame, Map as MapIcon, Target, TriangleAlert } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EscudoAnimado } from '../components/EscudoAnimado'
 import { FilaPartida } from '../components/FilaPartida'
 import { Wordmark } from '../components/Logo'
 
 const ModalImportarPartidas = lazy(() =>
   import('../components/ImportarPartidas').then((m) => ({ default: m.ModalImportarPartidas })),
+)
+const ModalInformeSemanal = lazy(() =>
+  import('../components/ModalInformeSemanal').then((m) => ({ default: m.ModalInformeSemanal })),
 )
 import { FondoMapa } from '../components/MediaValorant'
 import { RSVPBotones } from '../components/RSVP'
@@ -23,8 +26,17 @@ import type { Stat } from '../types'
 
 export default function Inicio() {
   const { db, yo } = useStore()
+  const [params, setParams] = useSearchParams()
   const [abierta, setAbierta] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
+  const [informe, setInforme] = useState(false)
+
+  useEffect(() => {
+    if (params.get('informe') === '1') {
+      setInforme(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
 
   const prox = proximos(db.eventos)[0]
   const nombreMapa = (id: string | null) => db.mapas.find((m) => m.id === id)?.nombre
@@ -140,8 +152,8 @@ export default function Inicio() {
                 <RSVPBotones evento={prox} />
                 <div className="flex flex-wrap gap-2">
                   {prox.mapa_id && nombreMapa(prox.mapa_id) && (
-                    <Link to={`/mapas/${prox.mapa_id}`} className="btn-gris btn-sm">
-                      <MapIcon size={13} aria-hidden />Tácticas de {nombreMapa(prox.mapa_id)}
+                    <Link to={`/mapas/${prox.mapa_id}?partido=1`} className="btn-gris btn-sm">
+                      <MapIcon size={13} aria-hidden />Modo Partido: {nombreMapa(prox.mapa_id)}
                     </Link>
                   )}
                   <Link to="/entrenamiento?ver=aim" className="btn-gris btn-sm">
@@ -254,13 +266,16 @@ export default function Inicio() {
         <section className="grid gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-3xl">Últimas partidas</h2>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-gris btn-sm" onClick={() => setInforme(true)}>
+                <ClipboardList size={13} aria-hidden />Informe Discord
+              </button>
               {backend.importarPartidas && (
                 <button type="button" className="btn-gris btn-sm" onClick={() => setImportando(true)}>
                   <Download size={13} />Importar
                 </button>
               )}
-              <Link to="/partidas" className="text-sm text-gris underline underline-offset-4 hover:text-hueso">Ver todas</Link>
+              <Link to="/partidas" className="pl-1 text-sm text-gris underline underline-offset-4 hover:text-hueso">Ver todas</Link>
             </div>
           </div>
           {ultimas.length ? (
@@ -403,6 +418,11 @@ export default function Inicio() {
       {importando && (
         <Suspense fallback={null}>
           <ModalImportarPartidas cerrar={() => setImportando(false)} />
+        </Suspense>
+      )}
+      {informe && (
+        <Suspense fallback={null}>
+          <ModalInformeSemanal cerrar={() => setInforme(false)} />
         </Suspense>
       )}
     </div>

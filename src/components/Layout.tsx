@@ -175,6 +175,12 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
+      <a
+        href="#contenido-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-rojo focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fondo"
+      >
+        Saltar al contenido
+      </a>
       <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
         <Link to="/" className="group block px-5 pt-4 pb-3"><Marca alto={38} /></Link>
         <div className="px-4 pb-2">
@@ -213,7 +219,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <div ref={lienzoRef} className="lienzo-tactico min-w-0">
         <div className="luz-cursor" aria-hidden />
         <div className="luz-rejilla" aria-hidden />
-        <main className="relative z-10 mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-16">
+        <main id="contenido-principal" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:pt-10 lg:pb-16">
           {backend.modo === 'local' && <ModoLocal />}
           <div key={pathname} className="vista-entrar">{children}</div>
           {/* Lo pide Riot, con este texto, para usar su arte en proyectos de fans: https://www.riotgames.com/en/legal */}

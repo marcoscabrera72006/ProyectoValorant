@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, Flame, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowLeftRight, Check, Flame, RefreshCw, X } from 'lucide-react'
 import {
   CARTAS_CASINO,
   ORDEN_RAREZAS,
@@ -8,9 +8,7 @@ import {
   type RarezaCarta,
 } from '../../data/cartasCasino'
 import {
-  cargarOfertasTradeo,
   ejecutarContratoMejora,
-  guardarOfertasTradeo,
   siguienteRareza,
   type OfertaTradeo,
 } from '../../lib/casino'
@@ -21,26 +19,23 @@ export function TradeoCartas({
   yo,
   perfiles,
   inventario,
-  ofertasIniciales,
+  ofertas,
   onGuardarOferta,
+  onRefrescar,
   onContratoMejora,
   onIntercambioAceptado,
 }: {
   yo: Perfil | null
   perfiles: Perfil[]
   inventario: Record<string, number>
-  ofertasIniciales?: OfertaTradeo[] | null
-  onGuardarOferta?: (oferta: OfertaTradeo) => void
+  ofertas: OfertaTradeo[]
+  onGuardarOferta: (oferta: OfertaTradeo) => void
+  onRefrescar: () => void
   onContratoMejora: (entregadas: string[], recibida: CartaColeccionable) => void
   onIntercambioAceptado: (oferta: OfertaTradeo) => void
 }) {
   const [rarezaContrato, setRarezaContrato] = useState<RarezaCarta>('comun')
   const [ultimaMejora, setUltimaMejora] = useState<CartaColeccionable | null>(null)
-  const [ofertas, setOfertas] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
-
-  useEffect(() => {
-    if (ofertasIniciales) setOfertas(ofertasIniciales)
-  }, [ofertasIniciales])
 
   // Formulario de oferta P2P
   const [paraPerfilId, setParaPerfilId] = useState<string>(
@@ -95,10 +90,8 @@ export function TradeoCartas({
       creado: new Date().toISOString(),
       estado: 'pendiente',
     }
-    const siguientes = [nueva, ...ofertas]
-    setOfertas(siguientes)
-    guardarOfertasTradeo(siguientes)
-    onGuardarOferta?.(nueva)
+    onGuardarOferta(nueva)
+    setOfreceCartaId('')
   }
 
   const actualizarOferta = (id: string, estado: 'aceptada' | 'rechazada') => {
@@ -112,10 +105,7 @@ export function TradeoCartas({
       return
     }
     const actualizada: OfertaTradeo = { ...oferta, estado }
-    const siguientes = ofertas.map((o) => (o.id === id ? actualizada : o))
-    setOfertas(siguientes)
-    guardarOfertasTradeo(siguientes)
-    onGuardarOferta?.(actualizada)
+    onGuardarOferta(actualizada)
     if (estado === 'aceptada') onIntercambioAceptado(actualizada)
   }
 
@@ -178,11 +168,16 @@ export function TradeoCartas({
 
       {/* 2. Intercambio entre compañeros del equipo */}
       <div className="carta grid gap-4">
-        <div>
-          <h3 className="font-titulo text-2xl font-bold">Intercambio con compañeros</h3>
-          <p className="text-xs text-gris">
-            Envía una oferta de cambio a otro jugador de Er Melo. Las ofertas pendientes se pueden aceptar o rechazar aquí mismo.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-titulo text-2xl font-bold">Intercambio con compañeros</h3>
+            <p className="text-xs text-gris">
+              Envía una oferta de cambio a otro jugador de Er Melo. Las ofertas pendientes se pueden aceptar o rechazar aquí mismo.
+            </p>
+          </div>
+          <button type="button" onClick={onRefrescar} className="btn-gris btn-sm">
+            <RefreshCw size={13} aria-hidden />Actualizar ofertas
+          </button>
         </div>
 
         <div className="grid gap-3 md:grid-cols-4">

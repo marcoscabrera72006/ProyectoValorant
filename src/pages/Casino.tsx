@@ -16,7 +16,9 @@ import {
   BONUS_DIARIO_CASINO,
   calcularRecompensaPartida,
   cargarEstadoCasino,
+  cargarOfertasTradeo,
   guardarEstadoCasino,
+  guardarOfertasTradeo,
   RESCATE_BANCARROTA_CASINO,
   type DesgloseRecompensaPartida,
   type EstadoCasinoJugador,
@@ -99,7 +101,7 @@ export default function Casino() {
   const [tab, setTab] = useState<PestanaCasino>('sobres')
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
-  const [ofertasRemotas, setOfertasRemotas] = useState<OfertaTradeo[] | null>(null)
+  const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
 
   useEffect(() => {
     setEstado(cargarEstadoCasino(perfilId))
@@ -132,7 +134,15 @@ export default function Casino() {
         }
       }
       if (tradeos) {
-        setOfertasRemotas(tradeos.map(filaATradeo))
+        const remotas = tradeos.map(filaATradeo)
+        setOfertasTradeo((prev) => {
+          const mapa = new Map<string, OfertaTradeo>()
+          for (const o of prev) mapa.set(o.id, o)
+          for (const o of remotas) mapa.set(o.id, o)
+          const combinadas = Array.from(mapa.values()).sort((a, b) => b.creado.localeCompare(a.creado))
+          guardarOfertasTradeo(combinadas)
+          return combinadas
+        })
       }
     })()
     return () => {
@@ -419,6 +429,37 @@ export default function Casino() {
     [misCartas, estado.cartas],
   )
 
+  const alGuardarOfertaTradeo = (oferta: OfertaTradeo) => {
+    setOfertasTradeo((prev) => {
+      const existe = prev.some((o) => o.id === oferta.id)
+      const siguientes = existe ? prev.map((o) => (o.id === oferta.id ? oferta : o)) : [oferta, ...prev]
+      guardarOfertasTradeo(siguientes)
+      return siguientes
+    })
+    void casinoGuardarTradeoRemoto(tradeoAFila(oferta))
+    if (oferta.estado === 'pendiente') {
+      avisar(`Oferta de tradeo enviada a ${oferta.paraNombre}.`)
+    }
+  }
+
+  const refrescarTradeos = async () => {
+    const tradeos = await casinoCargarTradeosRemoto()
+    if (!tradeos) {
+      setOfertasTradeo(cargarOfertasTradeo())
+      return
+    }
+    const remotas = tradeos.map(filaATradeo)
+    setOfertasTradeo((prev) => {
+      const mapa = new Map<string, OfertaTradeo>()
+      for (const o of prev) mapa.set(o.id, o)
+      for (const o of remotas) mapa.set(o.id, o)
+      const combinadas = Array.from(mapa.values()).sort((a, b) => b.creado.localeCompare(a.creado))
+      guardarOfertasTradeo(combinadas)
+      return combinadas
+    })
+    avisar('Ofertas de tradeo actualizadas.')
+  }
+
   return (
     <div className="grid gap-6">
       <Cabecera
@@ -516,10 +557,9 @@ export default function Casino() {
           yo={yo}
           perfiles={db.perfiles}
           inventario={estado.cartas}
-          ofertasIniciales={ofertasRemotas}
-          onGuardarOferta={(o) => {
-            void casinoGuardarTradeoRemoto(tradeoAFila(o))
-          }}
+          ofertas={ofertasTradeo}
+          onGuardarOferta={alGuardarOfertaTradeo}
+          onRefrescar={() => void refrescarTradeos()}
           onContratoMejora={alContratoMejora}
           onIntercambioAceptado={alIntercambioAceptado}
         />

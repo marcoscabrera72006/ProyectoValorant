@@ -6,7 +6,7 @@ import { ManualEquipo } from '../components/ManualEquipo'
 import { TarjetaJugador } from '../components/TarjetaJugador'
 import { Cabecera, Campo, Elegir, Formulario, Modal, Pestanas } from '../components/ui'
 import { ROLES } from '../data/juego'
-import { combinarRangoTracker } from '../lib/rangos'
+import { combinarRangoTracker, compararPorRango } from '../lib/rangos'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { normaliza, uid } from '../lib/util'
@@ -126,7 +126,7 @@ export default function Equipo() {
         </Suspense>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (
+          {[...db.perfiles].sort(compararPorRango).map((p) => (
             <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
           ))}
         </ul>

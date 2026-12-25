@@ -60,6 +60,8 @@ export interface Perfil extends RangoCompetitivo, AjustesRaton {
   marco?: string | null; titulo?: string | null; insignia?: string | null
   /** Si el jugador activa el baño de luz sutil del color de su rango en la tarjeta y la vitrina. */
   brillo_rango?: boolean | null
+  /** Color de sus bolas en Gridshot y Microshot, en #rrggbb. Sin él, el de serie: ver `colorBolas` en lib/colorBolas.ts. */
+  color_bolas?: string | null
 }
 export interface Entrada {
   id: string; perfil_id: string; fecha: string; titulo: string; texto: string

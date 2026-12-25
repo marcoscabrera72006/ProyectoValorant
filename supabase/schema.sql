@@ -113,6 +113,8 @@ alter table public.perfiles add column if not exists insignia text;
 alter table public.perfiles add column if not exists brillo_rango boolean not null default false;
 -- Niveles de dominio del Agent Pool (`{ "Omen": "dominado", "Astra": "solido", "Viper": "aprendiendo" }`).
 alter table public.perfiles add column if not exists agentes_tiers jsonb not null default '{}'::jsonb;
+-- Color de las bolas de Gridshot y Microshot, como '#ff4655'. Vacío (null): el de serie.
+alter table public.perfiles add column if not exists color_bolas text check (color_bolas ~ '^#[0-9a-f]{6}$');
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),

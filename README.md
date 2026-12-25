@@ -82,6 +82,7 @@ En **Entrenamiento > Aim** hay cuatro modos. Enlace directo: la dirección de la
 - Se juega con la **sensibilidad de tu perfil**, que tiene que ser la misma que en Valorant (ver abajo). El giro es el de Valorant (0,07° por cada paso del ratón, por la sensibilidad) y la pantalla abarca los mismos 103°.
 - En el ordenador, usa **Chrome, Edge, Opera o Firefox** al día: leen el ratón directamente, sin la aceleración de Windows. Si el navegador no puede, sale un aviso al empezar. **En el móvil** se puede jugar a Trigger y Flicks arrastrando el dedo.
 - **Solo las sesiones de 60 segundos cuentan** para los récords. Trigger y Flicks también se pueden jugar sin límite: se guardan, pero sin récord. Las de 30 segundos de Gridshot y Microshot son para calentar y no se guardan.
+- En Gridshot y Microshot, cada jugador elige el **color de sus bolas**. Se guarda en su perfil y solo lo ve él.
 - Debajo tienes la **evolución**: precisión, HS, reacción y puntos de tus últimas 20 sesiones, o de las de un compañero.
 - **Si se nota lento**, mira el resumen al terminar: dice cómo ha llegado el ratón y a cuántos fotogramas por segundo ha ido la imagen. Con menos de 50, quita el ahorro de batería del navegador y cierra lo que no uses.
 

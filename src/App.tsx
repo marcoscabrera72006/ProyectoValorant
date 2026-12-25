@@ -19,6 +19,7 @@ const Calendario = lazy(cargadores['/calendario'])
 const Vods = lazy(cargadores['/vods'])
 const Partidas = lazy(cargadores['/partidas'])
 const Mirillas = lazy(cargadores['/mirillas'])
+const Casino = lazy(cargadores['/casino'])
 const Sorteo = lazy(cargadores['/sorteo'])
 
 function Aparte({ titulo, texto, boton }: { titulo: string; texto: string; boton?: () => void }) {
@@ -54,6 +55,7 @@ export default function App() {
               <Route path="/vods" element={<Vods />} />
               <Route path="/partidas" element={<Partidas />} />
               <Route path="/mirillas" element={<Mirillas />} />
+              <Route path="/casino" element={<Casino />} />
               <Route path="/sorteo" element={<Sorteo />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

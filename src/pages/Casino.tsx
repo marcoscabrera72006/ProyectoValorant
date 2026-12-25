@@ -394,8 +394,22 @@ export default function Casino() {
 
   const alIntercambioAceptado = (oferta: OfertaTradeo) => {
     if (!yo || oferta.paraPerfilId !== yo.id) return
-    // 1. Actualiza el inventario del destinatario (yo)
+    const esPorMonedas = oferta.pideCartaId.startsWith('mc:')
+    const precioMc = esPorMonedas ? Number(oferta.pideCartaId.slice(3)) : 0
+
+    // 1. Actualiza el inventario/saldo del destinatario (yo)
     actualizar((prev) => {
+      if (esPorMonedas) {
+        if (prev.saldo < precioMc) return prev
+        return {
+          ...prev,
+          saldo: prev.saldo - precioMc,
+          cartas: {
+            ...prev.cartas,
+            [oferta.ofreceCartaId]: (prev.cartas[oferta.ofreceCartaId] ?? 0) + 1,
+          },
+        }
+      }
       if ((prev.cartas[oferta.pideCartaId] ?? 0) <= 0) return prev
       const siguientes = { ...prev.cartas }
       const cant = (siguientes[oferta.pideCartaId] ?? 0) - 1
@@ -404,14 +418,21 @@ export default function Casino() {
       siguientes[oferta.ofreceCartaId] = (siguientes[oferta.ofreceCartaId] ?? 0) + 1
       return { ...prev, cartas: siguientes }
     })
-    // 2. Actualiza también el inventario del remitente (local + Supabase)
+
+    // 2. Actualiza también el inventario/saldo del remitente (local + Supabase)
     const estadoRemitente = estadosEquipo[oferta.dePerfilId] ?? cargarEstadoCasino(oferta.dePerfilId)
     const cartasRem = { ...estadoRemitente.cartas }
     const cantRem = (cartasRem[oferta.ofreceCartaId] ?? 0) - 1
     if (cantRem <= 0) delete cartasRem[oferta.ofreceCartaId]
     else cartasRem[oferta.ofreceCartaId] = cantRem
-    cartasRem[oferta.pideCartaId] = (cartasRem[oferta.pideCartaId] ?? 0) + 1
-    const nuevoRemitente = { ...estadoRemitente, cartas: cartasRem }
+    if (!esPorMonedas) {
+      cartasRem[oferta.pideCartaId] = (cartasRem[oferta.pideCartaId] ?? 0) + 1
+    }
+    const nuevoRemitente: EstadoCasinoJugador = {
+      ...estadoRemitente,
+      saldo: esPorMonedas ? estadoRemitente.saldo + precioMc : estadoRemitente.saldo,
+      cartas: cartasRem,
+    }
     guardarEstadoCasino(oferta.dePerfilId, nuevoRemitente)
     setEstadosEquipo((m) => ({ ...m, [oferta.dePerfilId]: nuevoRemitente }))
     void casinoGuardarPerfilRemoto(aFilaRemota(oferta.dePerfilId, nuevoRemitente))
@@ -557,6 +578,7 @@ export default function Casino() {
           yo={yo}
           perfiles={db.perfiles}
           inventario={estado.cartas}
+          miSaldo={estado.saldo}
           ofertas={ofertasTradeo}
           onGuardarOferta={alGuardarOfertaTradeo}
           onRefrescar={() => void refrescarTradeos()}

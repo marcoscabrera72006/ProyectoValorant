@@ -63,6 +63,11 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 
 ### Paso B — Desplegar la Edge Function de HenrikDev y variables de Vercel
 > **Hecho el 24/12/2026**: función desplegada, clave guardada en Supabase y variables puestas en Vercel. Rangos, importación de partidas y objetivos comprobados con datos reales.
+>
+> **Actualización pendiente (stats estilo VLR.gg — FD y KAST % reales):** se ha ampliado `supabase/functions/henrikdev-valorant/index.ts` para calcular `fd` (First Deaths) y `kast` (% de rondas con Kill, Assist, Survive o Traded) en cada partida importada. Basta con redesplegar la función:
+> ```bash
+> supabase functions deploy henrikdev-valorant --no-verify-jwt
+> ```
 
 Seguir `docs/HENRIKDEV_SETUP.md`:
 1. Desplegar `supabase/functions/henrikdev-valorant/index.ts` en Supabase con `--no-verify-jwt`.

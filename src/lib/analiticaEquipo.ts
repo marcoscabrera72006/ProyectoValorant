@@ -1,5 +1,6 @@
 import type { DB, Partida } from '../types'
 import { balance } from './calculos'
+import { mapaPerfilesPorRiot, normalizarRiotId } from './importarPartidas'
 import { num } from './util'
 
 export interface RendimientoAgente {
@@ -34,8 +35,32 @@ export interface DetectorTilt {
   haySesionesMultiples: boolean
 }
 
+export interface SinergiaAgentes {
+  agenteA: string
+  agenteB: string
+  partidas: number
+  ganadas: number
+  winrate: number
+  mapaTop: string | null
+}
+
+export interface AbridorRondas {
+  perfilId: string
+  nombre: string
+  partidas: number
+  fkTotal: number
+  fdTotal: number | null
+  fkDiff: number | null
+  fkPorPartida: number
+  kd: number
+}
+
 export interface AnaliticaCoach {
   agentes: RendimientoAgente[]
+  /** Parejas de agentes de nuestro bando con mayor muestra y winrate juntas. */
+  sinergiasAgentes: SinergiaAgentes[]
+  /** Ranking de jugadores del equipo que más primeras bajas (FK) abren por partida. */
+  abridores: AbridorRondas[]
   /** Partidas apretadas (diferencia <= 3 rondas o prórroga). */
   apretadas: ReturnType<typeof balance>
   /** Partidas holgadas (diferencia >= 5 rondas). */
@@ -79,6 +104,97 @@ export function analizarPartidasCoach(db: DB, partidas: Partida[]): AnaliticaCoa
       kd: x.k / Math.max(x.d, 1),
     }))
     .sort((a, b) => b.partidas - a.partidas || b.winrate - a.winrate)
+
+  // 1b. Sinergias reales de parejas de agentes (5v5 o stats del equipo) y abridores (FK).
+  const mapaSinergias = new Map<
+    string,
+    { agenteA: string; agenteB: string; partidas: number; ganadas: number; mapas: Map<string, number> }
+  >()
+  const nombresMapa = new Map(db.mapas.map((m) => [m.id, m.nombre]))
+
+  for (const p of ordenadas) {
+    const agsResumen = p.resumen?.jugadores
+      ?.filter((j) => j.mismo_equipo && j.agente)
+      .map((j) => j.agente)
+    const agsStats = db.partida_stats
+      .filter((s) => s.partida_id === p.id && s.agente)
+      .map((s) => s.agente!)
+    const lista = [...new Set((agsResumen && agsResumen.length >= 2 ? agsResumen : agsStats))].sort((a, b) =>
+      a.localeCompare(b),
+    )
+    if (lista.length < 2) continue
+    const gano = p.favor > p.contra
+    const nomMapa = p.mapa_id ? nombresMapa.get(p.mapa_id) ?? null : null
+    for (let i = 0; i < lista.length; i++) {
+      for (let j = i + 1; j < lista.length; j++) {
+        const clave = `${lista[i]}|${lista[j]}`
+        const acc = mapaSinergias.get(clave) ?? {
+          agenteA: lista[i],
+          agenteB: lista[j],
+          partidas: 0,
+          ganadas: 0,
+          mapas: new Map(),
+        }
+        acc.partidas++
+        if (gano) acc.ganadas++
+        if (nomMapa) acc.mapas.set(nomMapa, (acc.mapas.get(nomMapa) ?? 0) + 1)
+        mapaSinergias.set(clave, acc)
+      }
+    }
+  }
+
+  const sinergiasAgentes: SinergiaAgentes[] = [...mapaSinergias.values()]
+    .filter((s) => s.partidas >= 2)
+    .map((s) => {
+      const mapaTop = [...s.mapas.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+      return {
+        agenteA: s.agenteA,
+        agenteB: s.agenteB,
+        partidas: s.partidas,
+        ganadas: s.ganadas,
+        winrate: (100 * s.ganadas) / s.partidas,
+        mapaTop,
+      }
+    })
+    .sort((a, b) => b.winrate - a.winrate || b.partidas - a.partidas)
+
+  const mapaAbridores = new Map<
+    string,
+    { partidas: Set<string>; fk: number; fd: number; tieneFd: boolean; k: number; d: number }
+  >()
+  const porRiot = mapaPerfilesPorRiot(db.perfiles)
+  const porPerfilId = new Map(db.perfiles.map((x) => [x.id, x]))
+  for (const p of ordenadas) {
+    if (!p.resumen?.jugadores?.length) continue
+    for (const j of p.resumen.jugadores) {
+      if (!j.mismo_equipo) continue
+      const perfil = (j.perfil_id ? porPerfilId.get(j.perfil_id) : undefined) ?? porRiot.get(normalizarRiotId(j.riot_id))
+      if (!perfil) continue
+      const acc = mapaAbridores.get(perfil.id) ?? { partidas: new Set(), fk: 0, fd: 0, tieneFd: false, k: 0, d: 0 }
+      acc.partidas.add(p.id)
+      acc.fk += j.fk
+      if (j.fd != null) {
+        acc.fd += j.fd
+        acc.tieneFd = true
+      }
+      acc.k += j.k
+      acc.d += j.d
+      mapaAbridores.set(perfil.id, acc)
+    }
+  }
+  const abridores: AbridorRondas[] = [...mapaAbridores.entries()]
+    .map(([perfilId, x]) => ({
+      perfilId,
+      nombre: porPerfilId.get(perfilId)?.nombre ?? 'Jugador',
+      partidas: x.partidas.size,
+      fkTotal: x.fk,
+      fdTotal: x.tieneFd ? x.fd : null,
+      fkDiff: x.tieneFd ? x.fk - x.fd : null,
+      fkPorPartida: x.partidas.size ? x.fk / x.partidas.size : 0,
+      kd: x.k / Math.max(x.d, 1),
+    }))
+    .filter((a) => a.partidas >= 1 && (a.fkTotal > 0 || (a.fdTotal ?? 0) > 0))
+    .sort((a, b) => (b.fkDiff ?? b.fkTotal) - (a.fkDiff ?? a.fkTotal) || b.fkPorPartida - a.fkPorPartida)
 
   // 2. Índice de cierre: partidos ajustados (<= 3 rondas de diferencia o OT) vs holgados (>= 5).
   const apretadas = balance(ordenadas.filter((p) => p.ot || Math.abs(p.favor - p.contra) <= 3))
@@ -214,5 +330,14 @@ export function analizarPartidasCoach(db: DB, partidas: Partida[]): AnaliticaCoa
     }
   }
 
-  return { agentes, apretadas, holgadas, tendencia, tilt, hallazgos }
+  const mejorCombo = sinergiasAgentes.find((s) => s.partidas >= 3 && s.winrate >= 70)
+  if (mejorCombo) {
+    hallazgos.push({
+      tipo: 'positivo',
+      titulo: `Combo letal: ${mejorCombo.agenteA} + ${mejorCombo.agenteB}`,
+      detalle: `${num(mejorCombo.winrate, 0)}% de victorias juntos (${mejorCombo.ganadas}V/${mejorCombo.partidas - mejorCombo.ganadas}D)${mejorCombo.mapaTop ? `, sobre todo en ${mejorCombo.mapaTop}` : ''}.`,
+    })
+  }
+
+  return { agentes, sinergiasAgentes, abridores, apretadas, holgadas, tendencia, tilt, hallazgos }
 }

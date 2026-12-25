@@ -297,6 +297,10 @@ export interface JugadorImportable {
   adr: number | null
   acs: number | null
   fk: number
+  /** Primeras muertes de ronda (First Deaths). Opcional para partidas importadas antes de añadirlo. */
+  fd?: number | null
+  /** % de rondas con Kill, Assist, Survive o Traded (0–100). */
+  kast?: number | null
   dpr: number
   apr: number
 }

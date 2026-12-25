@@ -159,6 +159,8 @@ export function valorObjetivoDesdePartida(objetivo: Objetivo, j: JugadorImportab
       return j.d > 0 ? Math.round((j.k / j.d) * 100) / 100 : j.k
     case 'fk':
       return j.fk
+    case 'kast':
+      return j.kast ?? null
     case 'dpr':
       return j.dpr
     default:
@@ -235,6 +237,8 @@ export function partidasDemoImportables(
     adr,
     acs,
     fk,
+    fd: Math.max(0, Math.min(rondas, Math.round(d * 0.16))),
+    kast: Math.min(95, Math.max(52, Math.round(62 + ((k + a - d * 0.45) / Math.max(1, rondas)) * 22))),
     dpr: Math.round((d / rondas) * 100) / 100,
     apr: Math.round((a / rondas) * 100) / 100,
   })

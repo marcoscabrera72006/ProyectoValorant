@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Plus, Swords } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { FormMapa } from '../components/FormMapa'
 import { BannerMapa, FotoAgente } from '../components/MediaValorant'
 import { Cabecera, Interruptor, Pestanas } from '../components/ui'
@@ -16,9 +16,17 @@ type OrdenMapas = 'nombre' | 'winrate' | 'nota' | 'jugadas'
 
 export default function Mapas() {
   const { db, yo, editar } = useStore()
+  const [params, setParams] = useSearchParams()
   const [nuevo, setNuevo] = useState(false)
-  const [veto, setVeto] = useState(false)
+  const [veto, setVeto] = useState(() => params.get('veto') === '1')
   const [orden, setOrden] = useState<OrdenMapas>('nombre')
+
+  useEffect(() => {
+    if (params.get('veto') === '1') {
+      setVeto(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
 
   const resumenes = useMemo(() => {
     const lista = db.mapas.map((m) => resumenMapaCompetitivo(db, m))

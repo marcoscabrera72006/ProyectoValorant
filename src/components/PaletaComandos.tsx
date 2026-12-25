@@ -48,6 +48,7 @@ export function PaletaComandos({ abierto, cerrar }: { abierto: boolean; cerrar: 
       { id: 'act-informe', grupo: 'Acciones', titulo: 'Informe semanal para Discord', subtitulo: 'Resumen automático de los últimos 7 o 30 días listo para copiar', ruta: '/?informe=1', icono: ClipboardList },
       { id: 'act-comparar', grupo: 'Acciones', titulo: 'Comparar 2 jugadores (H2H)', subtitulo: 'Cara a cara de stats, química juntos y Main Pool', ruta: '/equipo?comparar=1', icono: ArrowLeftRight },
       { id: 'act-cobertura', grupo: 'Acciones', titulo: 'Simulador "¿Quién juega hoy?" y cobertura', subtitulo: 'Mejor quinteto por mapa según conectados hoy y puntos ciegos del pool', ruta: '/equipo?ver=cobertura', icono: Users },
+      { id: 'act-scouting', grupo: 'Acciones', titulo: 'Scouting de rival y Asistente de Veto', subtitulo: 'Analiza un Riot ID rival en HenrikDev y cruza sus mapas con vuestro veto', ruta: '/mapas?veto=1', icono: Swords },
       { id: 'act-aim', grupo: 'Acciones', titulo: 'Calentar en Aim (Trigger / Flicks / Gridshot)', subtitulo: 'Entrenador 3D con tu mirilla y sensibilidad', ruta: '/entrenamiento?ver=aim', icono: Crosshair },
       { id: 'act-objetivos', grupo: 'Acciones', titulo: 'Abrir mis objetivos activos', subtitulo: 'Sincroniza o rellena casillas de Ranked y Scrim', ruta: '/entrenamiento?ver=objetivos', icono: Target },
       ...(yo ? [{ id: 'act-perfil', grupo: 'Acciones' as const, titulo: `Ver mi perfil (${yo.nombre})`, subtitulo: 'Tu vitrina, agente principal y stats', ruta: `/equipo/${yo.id}`, perfilId: yo.id }] : []),

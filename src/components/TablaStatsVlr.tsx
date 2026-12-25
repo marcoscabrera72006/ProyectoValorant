@@ -47,7 +47,7 @@ function valorOrden(f: FilaVlrJugador, col: ColumnaOrden): number {
 function tonoCelda(valor: number | null, alto: number, bajo: number): string {
   if (valor === null) return 'text-gris'
   if (valor >= alto) return 'bg-verde/12 text-verde font-semibold'
-  if (valor <= bajo) return 'bg-rojo/12 text-rojo'
+  if (valor <= bajo) return 'bg-derrota/12 text-derrota'
   return 'bg-alza/35 text-hueso'
 }
 

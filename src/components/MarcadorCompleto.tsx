@@ -10,7 +10,7 @@ import { FotoAgente } from './MediaValorant'
 
 function formatoDiff(n: number) {
   if (n > 0) return { texto: `+${n}`, clase: 'text-verde font-semibold' }
-  if (n < 0) return { texto: String(n), clase: 'text-rojo font-semibold' }
+  if (n < 0) return { texto: String(n), clase: 'text-derrota font-semibold' }
   return { texto: '0', clase: 'text-gris' }
 }
 
@@ -63,7 +63,7 @@ function TablaBando({
               const nombreRiot = j.riot_id.split('#')[0] || j.riot_id
               const diffKd = formatoDiff(vlr.kdDiff)
               const diffFk = vlr.fkDiff !== null ? formatoDiff(vlr.fkDiff) : null
-              const claseR = vlr.rating >= 1.15 ? 'text-verde font-semibold' : vlr.rating < 0.85 ? 'text-rojo' : 'text-hueso font-semibold'
+              const claseR = vlr.rating >= 1.15 ? 'text-verde font-semibold' : vlr.rating < 0.85 ? 'text-derrota' : 'text-hueso font-semibold'
 
               return (
                 <tr key={`${j.riot_id}-${idx}`} className={perfil ? 'bg-alza/45' : ''}>
@@ -141,7 +141,7 @@ export function MarcadorCompleto({
           titulo={`Nuestro equipo (${favor} rondas)`}
           jugadores={nuestros}
           rondas={totalRondas}
-          colorBorde={favor >= contra ? 'border-l-verde' : 'border-l-rojo'}
+          colorBorde={favor >= contra ? 'border-l-verde' : 'border-l-derrota'}
           porRiot={porRiot}
           porId={porId}
         />

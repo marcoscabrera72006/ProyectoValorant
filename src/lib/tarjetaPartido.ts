@@ -106,19 +106,22 @@ export async function generarTarjetaPartidoPng(
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('El navegador no soporta renderizado de tarjetas.')
 
-  // Paleta oficial EL MELO (sincronizada con src/index.css)
+  // Paleta oficial ER MELO: Negro obsidiana + Dorado brillante metálico
   const C = {
-    fondo: '#0F1923',
-    carta: '#162230',
-    alza: '#1E2D3D',
-    linea: '#2C3D4F',
-    rojo: '#FF4655',
-    verde: '#38D39F',
-    ambar: '#F5B749',
-    hueso: '#ECE8E1',
-    gris: '#9BA5B1',
+    fondo: '#09090B',
+    carta: '#121216',
+    alza: '#1B1B21',
+    linea: '#2B2930',
+    oroOscuro: '#B87D1B',
+    oro: '#E5B442',
+    oroBrillo: '#F6D16A',
+    derrota: '#E55353',
+    verde: '#4FD1A5',
+    ambar: '#F2B84B',
+    hueso: '#F4EFE6',
+    gris: '#9E988E',
   }
-  const acento = datos.resultado === 'VICTORIA' ? C.verde : datos.resultado === 'DERROTA' ? C.rojo : C.ambar
+  const acento = datos.resultado === 'VICTORIA' ? C.verde : datos.resultado === 'DERROTA' ? C.derrota : C.ambar
 
   // 1. Fondo base + splash de mapa difuminado
   ctx.fillStyle = C.fondo
@@ -139,27 +142,33 @@ export async function generarTarjetaPartidoPng(
     ctx.restore()
   }
 
-  // Degradado táctico oscuro para máxima legibilidad
+  // Degradado táctico obsidiana para máxima legibilidad
   const grad = ctx.createLinearGradient(0, 0, W, H)
-  grad.addColorStop(0, 'rgba(15, 25, 35, 0.92)')
-  grad.addColorStop(0.55, 'rgba(15, 25, 35, 0.78)')
-  grad.addColorStop(1, 'rgba(15, 25, 35, 0.96)')
+  grad.addColorStop(0, 'rgba(9, 9, 11, 0.93)')
+  grad.addColorStop(0.55, 'rgba(9, 9, 11, 0.8)')
+  grad.addColorStop(1, 'rgba(9, 9, 11, 0.97)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, W, H)
 
-  // Barra lateral de resultado + línea superior roja EL MELO
+  // Barra lateral de resultado + filo superior dorado metálico ER MELO
+  const gradOro = ctx.createLinearGradient(0, 0, W, 0)
+  gradOro.addColorStop(0, C.oroOscuro)
+  gradOro.addColorStop(0.35, C.oroBrillo)
+  gradOro.addColorStop(0.7, C.oro)
+  gradOro.addColorStop(1, C.oroOscuro)
+
   ctx.fillStyle = acento
   ctx.fillRect(0, 0, 12, H)
-  ctx.fillStyle = C.rojo
+  ctx.fillStyle = gradOro
   ctx.fillRect(12, 0, W - 12, 4)
 
-  // 2. Cabecera: marca EL MELO + meta de partida
-  ctx.fillStyle = C.rojo
+  // 2. Cabecera: marca ER MELO en dorado metálico + meta de partida
+  ctx.fillStyle = gradOro
   ctx.fillRect(52, 44, 42, 4)
 
-  ctx.fillStyle = C.hueso
+  ctx.fillStyle = gradOro
   ctx.font = 'italic 700 34px "Chakra Petch", Inter, system-ui, sans-serif'
-  ctx.fillText('EL MELO', 52, 86)
+  ctx.fillText('ER MELO', 52, 86)
 
   ctx.fillStyle = C.gris
   ctx.font = '600 15px Inter, system-ui, sans-serif'
@@ -283,7 +292,7 @@ export async function generarTarjetaPartidoPng(
   // 5. Pie de firma
   ctx.fillStyle = C.gris
   ctx.font = '600 13px Inter, system-ui, sans-serif'
-  ctx.fillText('EL MELO DE CÁDIZ  //  VALORANT COMPETITIVE HUB', 52, H - 28)
+  ctx.fillText('ER MELO DE CÁDIZ  //  VALORANT COMPETITIVE HUB', 52, H - 28)
 
   return canvas.toDataURL('image/png')
 }

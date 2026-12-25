@@ -95,7 +95,7 @@ function Panel({ partidas, jugadorSolo }: { partidas: Partida[]; jugadorSolo?: s
             <p className="mt-2 text-gris">de winrate: {total.ganadas} {total.ganadas === 1 ? 'victoria' : 'victorias'} en {total.jugadas} {total.jugadas === 1 ? 'partida' : 'partidas'}</p>
           </div>
           {mejor && peor && (
-            <p className="text-sm">Mejor mapa: <b className="text-verde">{mejor.mapa.nombre}</b> ({num(mejor.winrate, 0)} %). Peor mapa: <b className="text-rojo">{peor.mapa.nombre}</b> ({num(peor.winrate, 0)} %).</p>
+            <p className="text-sm">Mejor mapa: <b className="text-verde">{mejor.mapa.nombre}</b> ({num(mejor.winrate, 0)} %). Peor mapa: <b className="text-derrota">{peor.mapa.nombre}</b> ({num(peor.winrate, 0)} %).</p>
           )}
         </div>
         <div className="carta grid content-start gap-2">
@@ -359,7 +359,7 @@ export default function Partidas() {
           <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
             <span className="text-gris">
               Winrate:{' '}
-              <b className={resumenRapido.wr >= 50 ? 'text-verde' : 'text-rojo'}>
+              <b className={resumenRapido.wr >= 50 ? 'text-verde' : 'text-derrota'}>
                 {num(resumenRapido.wr, 0)}%
               </b>{' '}
               ({resumenRapido.ganadas}V / {resumenRapido.perdidas}D)
@@ -373,7 +373,7 @@ export default function Partidas() {
                       r === 'V'
                         ? 'bg-verde/20 text-verde'
                         : r === 'D'
-                          ? 'bg-rojo/20 text-rojo'
+                          ? 'bg-derrota/20 text-derrota'
                           : 'bg-ambar/20 text-ambar'
                     }`}
                   >

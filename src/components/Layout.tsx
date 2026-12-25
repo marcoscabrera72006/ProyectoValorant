@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  CalendarDays, Clapperboard, Crosshair, Dices, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
+  CalendarDays, Clapperboard, Coins, Crosshair, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
 } from 'lucide-react'
 import { proximos } from '../lib/calculos'
 import { reiniciarLocal } from '../lib/local'
@@ -40,7 +40,7 @@ const GRUPOS_NAV: { titulo: string; items: ItemNav[] }[] = [
     items: [
       ['/equipo', 'Equipo', Users],
       ['/mirillas', 'Mirillas y DPI', Crosshair],
-      ['/sorteo', 'Sorteo', Dices],
+      ['/casino', 'Casino', Coins],
     ],
   },
 ]

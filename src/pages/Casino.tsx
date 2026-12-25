@@ -1,0 +1,546 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Coins, Gift, Infinity as InfinityIcon, RotateCcw, Trophy } from 'lucide-react'
+import { ColeccionCartas } from '../components/casino/ColeccionCartas'
+import { DueloCartas } from '../components/casino/DueloCartas'
+import { JuegoBlackjack } from '../components/casino/JuegoBlackjack'
+import { JuegoCoinflip } from '../components/casino/JuegoCoinflip'
+import { JuegoCrash } from '../components/casino/JuegoCrash'
+import { JuegoRuleta } from '../components/casino/JuegoRuleta'
+import { JuegoSlots } from '../components/casino/JuegoSlots'
+import { RankingCasino } from '../components/casino/RankingCasino'
+import { SobreCartas } from '../components/casino/SobreCartas'
+import { TradeoCartas } from '../components/casino/TradeoCartas'
+import { Cabecera, Pestanas } from '../components/ui'
+import { CARTAS_CASINO, ORDEN_RAREZAS, type CartaColeccionable, type TipoSobre } from '../data/cartasCasino'
+import {
+  BONUS_DIARIO_CASINO,
+  calcularRecompensaPartida,
+  cargarEstadoCasino,
+  guardarEstadoCasino,
+  RESCATE_BANCARROTA_CASINO,
+  type DesgloseRecompensaPartida,
+  type EstadoCasinoJugador,
+  type OfertaTradeo,
+} from '../lib/casino'
+import { useStore } from '../lib/store'
+import { backend } from '../lib/supabase'
+import { hoy, lunesDe } from '../lib/util'
+
+type PestanaCasino = 'sobres' | 'duelo' | 'tradeo' | 'ruleta' | 'coinflip' | 'crash' | 'slots' | 'blackjack' | 'ganar' | 'ranking' | 'coleccion'
+
+export default function Casino() {
+  const { db, yo, avisar } = useStore()
+  const perfilId = yo?.id ?? 'invitado'
+  const [tab, setTab] = useState<PestanaCasino>('sobres')
+  const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
+
+  useEffect(() => {
+    setEstado(cargarEstadoCasino(perfilId))
+  }, [perfilId])
+
+  const actualizar = (fn: (prev: EstadoCasinoJugador) => EstadoCasinoJugador) => {
+    setEstado((prev) => {
+      const siguiente = fn(prev)
+      guardarEstadoCasino(perfilId, siguiente)
+      return siguiente
+    })
+  }
+
+  const hoyIso = hoy()
+  const semanaActual = lunesDe(hoyIso)
+  const esLocal = backend.modo === 'local'
+  const puedeBonus = estado.ultimoBonusDia !== hoyIso
+  const enBancarrota = estado.saldo < 10
+
+  // En modo local damos créditos prácticamente infinitos para probar todo sin frenos
+  useEffect(() => {
+    if (!esLocal) return
+    setEstado((prev) => {
+      if (prev.saldo >= 50000) return prev
+      const siguiente = { ...prev, saldo: 999999 }
+      guardarEstadoCasino(perfilId, siguiente)
+      return siguiente
+    })
+  }, [esLocal, perfilId])
+
+  const recargarLocalInfinito = () => {
+    if (!esLocal) return
+    actualizar((prev) => ({ ...prev, saldo: 999999 }))
+    avisar('Banca local recargada a 999.999 MC.')
+  }
+
+  // Partidas importadas pendientes de cobrar según rendimiento del jugador
+  const recompensasPendientes = useMemo<DesgloseRecompensaPartida[]>(() => {
+    if (!yo) return []
+    const cobradas = new Set(estado.partidasCobradas)
+    const lista: DesgloseRecompensaPartida[] = []
+    for (const p of db.partidas) {
+      if (cobradas.has(p.id)) continue
+      const statsPartida = db.partida_stats.filter((s) => s.partida_id === p.id)
+      const miStat = statsPartida.find((s) => s.perfil_id === yo.id)
+      if (!miStat) continue
+
+      const jugadoresResumen = p.resumen?.jugadores ?? []
+      const miResumen = jugadoresResumen.find(
+        (j) =>
+          j.perfil_id === yo.id ||
+          (yo.riot_id && j.riot_id.toLowerCase() === yo.riot_id.toLowerCase()),
+      )
+      const aliadosResumen = jugadoresResumen.filter((j) => Boolean(j.perfil_id))
+      const maxAcs = aliadosResumen.length > 0 ? Math.max(...aliadosResumen.map((j) => j.acs ?? 0)) : 0
+      const maxKills = Math.max(...statsPartida.map((s) => s.k))
+      const esMvp =
+        miResumen && maxAcs > 0
+          ? aliadosResumen.length >= 2 && (miResumen.acs ?? 0) >= maxAcs
+          : statsPartida.length >= 2 && miStat.k > 0 && miStat.k >= maxKills
+
+      lista.push(
+        calcularRecompensaPartida(
+          p,
+          {
+            kills: miStat.k,
+            deaths: miStat.d,
+            assists: miStat.a,
+            acs: miResumen?.acs ?? null,
+            hs_pct: miResumen?.hs_pct ?? null,
+            fk: miResumen?.fk ?? null,
+            kast: miResumen?.kast ?? null,
+          },
+          esMvp,
+        ),
+      )
+    }
+    return lista.sort((a, b) => b.fecha.localeCompare(a.fecha))
+  }, [db.partidas, db.partida_stats, estado.partidasCobradas, yo])
+
+  const totalPendientePartidas = useMemo(
+    () => recompensasPendientes.reduce((acc, r) => acc + r.total, 0),
+    [recompensasPendientes],
+  )
+
+  const tieneActividadEntreno = useMemo(() => {
+    if (!yo) return false
+    const tieneAim = db.aim_semana.some((a) => a.perfil_id === yo.id && a.puntos > 0)
+    const tieneObj = db.objetivos.some((o) => o.perfil_id === yo.id && o.estado === 'Completado')
+    return tieneAim || tieneObj
+  }, [db.aim_semana, db.objetivos, yo])
+
+  const puedeBonusEntreno = tieneActividadEntreno && estado.bonusEntrenoSemana !== semanaActual
+
+  const cobrarPartida = (item: DesgloseRecompensaPartida) => {
+    actualizar((prev) => {
+      if (prev.partidasCobradas.includes(item.partidaId)) return prev
+      return {
+        ...prev,
+        saldo: prev.saldo + item.total,
+        partidasCobradas: [...prev.partidasCobradas, item.partidaId],
+      }
+    })
+    avisar(`+${item.total} MC cobrados por tu rendimiento contra ${item.rival}.`)
+  }
+
+  const cobrarTodasPartidas = () => {
+    if (recompensasPendientes.length === 0) return
+    const ids = recompensasPendientes.map((r) => r.partidaId)
+    const total = totalPendientePartidas
+    actualizar((prev) => ({
+      ...prev,
+      saldo: prev.saldo + total,
+      partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...ids])),
+    }))
+    avisar(`¡+${total.toLocaleString('es-ES')} MC cobrados de ${ids.length} partidas!`)
+  }
+
+  const cobrarBonusEntreno = () => {
+    if (!puedeBonusEntreno) return
+    actualizar((prev) => ({
+      ...prev,
+      saldo: prev.saldo + 180,
+      bonusEntrenoSemana: semanaActual,
+    }))
+    avisar('+180 MC por actividad de entrenamiento esta semana.')
+  }
+
+  const reclamarBonus = () => {
+    if (!puedeBonus) return
+    actualizar((prev) => ({
+      ...prev,
+      saldo: prev.saldo + BONUS_DIARIO_CASINO,
+      ultimoBonusDia: hoyIso,
+    }))
+    avisar(`+${BONUS_DIARIO_CASINO} MC de bonus diario acreditados.`)
+  }
+
+  const rescatar = () => {
+    if (!enBancarrota) return
+    actualizar((prev) => ({
+      ...prev,
+      saldo: prev.saldo + RESCATE_BANCARROTA_CASINO,
+    }))
+    avisar(`Rescate de bancarrota: +${RESCATE_BANCARROTA_CASINO} MC para volver a la mesa.`)
+  }
+
+  const alAbrirSobre = (sobre: TipoSobre, carta: CartaColeccionable) => {
+    actualizar((prev) => ({
+      ...prev,
+      saldo: Math.max(0, prev.saldo - sobre.precio),
+      sobresAbiertos: prev.sobresAbiertos + 1,
+      cartas: {
+        ...prev.cartas,
+        [carta.id]: (prev.cartas[carta.id] ?? 0) + 1,
+      },
+      cartaDestacadaId: prev.cartaDestacadaId ?? carta.id,
+    }))
+  }
+
+  const alVenderCarta = (carta: CartaColeccionable) => {
+    actualizar((prev) => {
+      const cant = prev.cartas[carta.id] ?? 0
+      if (cant <= 0) return prev
+      const siguientesCartas = { ...prev.cartas }
+      if (cant === 1) delete siguientesCartas[carta.id]
+      else siguientesCartas[carta.id] = cant - 1
+      return {
+        ...prev,
+        saldo: prev.saldo + carta.valorVenta,
+        cartas: siguientesCartas,
+        cartaDestacadaId:
+          prev.cartaDestacadaId === carta.id && cant === 1 ? null : prev.cartaDestacadaId,
+      }
+    })
+    avisar(`Carta vendida por +${carta.valorVenta} MC.`)
+  }
+
+  const alResultadoJuego = (apuesta: number, premio: number) => {
+    actualizar((prev) => ({
+      ...prev,
+      saldo: Math.max(0, prev.saldo - apuesta + premio),
+      gananciaNeta: prev.gananciaNeta - apuesta + premio,
+    }))
+  }
+
+  const alCobrarBlackjack = (monto: number) => {
+    actualizar((prev) => ({
+      ...prev,
+      saldo: Math.max(0, prev.saldo - monto),
+      gananciaNeta: prev.gananciaNeta - monto,
+    }))
+  }
+
+  const alPremioBlackjack = (premio: number) => {
+    actualizar((prev) => ({
+      ...prev,
+      saldo: prev.saldo + premio,
+      gananciaNeta: prev.gananciaNeta + premio,
+    }))
+  }
+
+  const alResolverDuelo = (apostadas: string[], ganadas: string[]) => {
+    actualizar((prev) => {
+      const siguientes = { ...prev.cartas }
+      for (const id of apostadas) {
+        const c = (siguientes[id] ?? 0) - 1
+        if (c <= 0) delete siguientes[id]
+        else siguientes[id] = c
+      }
+      for (const id of ganadas) {
+        siguientes[id] = (siguientes[id] ?? 0) + 1
+      }
+      return { ...prev, cartas: siguientes }
+    })
+  }
+
+  const alContratoMejora = (entregadas: string[], recibida: CartaColeccionable) => {
+    actualizar((prev) => {
+      const siguientes = { ...prev.cartas }
+      for (const id of entregadas) {
+        const c = (siguientes[id] ?? 0) - 1
+        if (c <= 0) delete siguientes[id]
+        else siguientes[id] = c
+      }
+      siguientes[recibida.id] = (siguientes[recibida.id] ?? 0) + 1
+      return { ...prev, cartas: siguientes }
+    })
+    avisar(`Contrato completado: conseguiste ${recibida.nombre}.`)
+  }
+
+  const alIntercambioAceptado = (oferta: OfertaTradeo) => {
+    if (!yo || oferta.paraPerfilId !== yo.id) return
+    // 1. Actualiza el inventario del destinatario (yo)
+    actualizar((prev) => {
+      if ((prev.cartas[oferta.pideCartaId] ?? 0) <= 0) return prev
+      const siguientes = { ...prev.cartas }
+      const cant = (siguientes[oferta.pideCartaId] ?? 0) - 1
+      if (cant <= 0) delete siguientes[oferta.pideCartaId]
+      else siguientes[oferta.pideCartaId] = cant
+      siguientes[oferta.ofreceCartaId] = (siguientes[oferta.ofreceCartaId] ?? 0) + 1
+      return { ...prev, cartas: siguientes }
+    })
+    // 2. Actualiza también el inventario del remitente
+    const estadoRemitente = cargarEstadoCasino(oferta.dePerfilId)
+    const cartasRem = { ...estadoRemitente.cartas }
+    const cantRem = (cartasRem[oferta.ofreceCartaId] ?? 0) - 1
+    if (cantRem <= 0) delete cartasRem[oferta.ofreceCartaId]
+    else cartasRem[oferta.ofreceCartaId] = cantRem
+    cartasRem[oferta.pideCartaId] = (cartasRem[oferta.pideCartaId] ?? 0) + 1
+    guardarEstadoCasino(oferta.dePerfilId, { ...estadoRemitente, cartas: cartasRem })
+    avisar(`Intercambio completado con ${oferta.deNombre}.`)
+  }
+
+  const misCartas = useMemo(() => {
+    return CARTAS_CASINO.filter((c) => (estado.cartas[c.id] ?? 0) > 0).sort(
+      (a, b) => ORDEN_RAREZAS.indexOf(a.rareza) - ORDEN_RAREZAS.indexOf(b.rareza),
+    )
+  }, [estado.cartas])
+
+  const valorColeccion = useMemo(
+    () => misCartas.reduce((acc, c) => acc + c.valorVenta * (estado.cartas[c.id] ?? 0), 0),
+    [misCartas, estado.cartas],
+  )
+
+  return (
+    <div className="grid gap-6">
+      <Cabecera
+        titulo="Casino Er Melo"
+        texto="Borrador local con Melocoins (MC), sobres de cartas exclusivas estilo CS2, Ruleta, Coinflip y Blackjack."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 border border-oro/60 bg-oro/10 px-3.5 py-2">
+            <Coins size={18} className="text-oro-brillo" aria-hidden />
+            <div>
+              <p className="text-[10px] font-semibold tracking-widest text-oro/80 uppercase">Saldo</p>
+              <p className="font-titulo text-2xl leading-none font-bold text-oro-brillo tabular-nums">
+                {estado.saldo.toLocaleString('es-ES')} MC
+              </p>
+            </div>
+          </div>
+          {esLocal && (
+            <button type="button" onClick={recargarLocalInfinito} className="btn-gris" title="Recargar créditos infinitos en modo local">
+              <InfinityIcon size={15} aria-hidden />999.999 MC (Local)
+            </button>
+          )}
+          {puedeBonus && (
+            <button type="button" onClick={reclamarBonus} className="btn-rojo">
+              <Gift size={15} aria-hidden />+{BONUS_DIARIO_CASINO} MC hoy
+            </button>
+          )}
+          {enBancarrota && (
+            <button type="button" onClick={rescatar} className="btn-gris">
+              <RotateCcw size={15} aria-hidden />Rescate (+{RESCATE_BANCARROTA_CASINO} MC)
+            </button>
+          )}
+        </div>
+      </Cabecera>
+
+      {/* Resumen rápido de patrimonio */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="carta p-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Cartas únicas</p>
+          <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">
+            {misCartas.length} <span className="text-base text-gris">/ {CARTAS_CASINO.length}</span>
+          </p>
+        </div>
+        <div className="carta p-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Valor colección</p>
+          <p className="mt-1 font-titulo text-3xl font-bold text-oro tabular-nums">
+            {valorColeccion.toLocaleString('es-ES')} MC
+          </p>
+        </div>
+        <div className="carta p-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Sobres abiertos</p>
+          <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">{estado.sobresAbiertos}</p>
+        </div>
+        <div className="carta p-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Balance juegos</p>
+          <p
+            className={`mt-1 font-titulo text-3xl font-bold tabular-nums ${
+              estado.gananciaNeta > 0 ? 'text-verde' : estado.gananciaNeta < 0 ? 'text-derrota' : 'text-hueso'
+            }`}
+          >
+            {estado.gananciaNeta > 0 ? '+' : ''}
+            {estado.gananciaNeta.toLocaleString('es-ES')} MC
+          </p>
+        </div>
+      </div>
+
+      <Pestanas
+        nombre="Secciones del casino"
+        valor={tab}
+        cambiar={(v) => setTab(v as PestanaCasino)}
+        opciones={[
+          { v: 'sobres', t: 'Sobres' },
+          { v: 'duelo', t: 'Duelo de Cartas' },
+          { v: 'tradeo', t: 'Tradeo' },
+          { v: 'ruleta', t: 'Ruleta' },
+          { v: 'coinflip', t: 'Coinflip' },
+          { v: 'crash', t: 'Crash' },
+          { v: 'slots', t: 'Slots' },
+          { v: 'blackjack', t: 'Blackjack' },
+          { v: 'ganar', t: `Ganar MC${recompensasPendientes.length ? ` (${recompensasPendientes.length})` : ''}` },
+          { v: 'ranking', t: 'Ranking' },
+          { v: 'coleccion', t: `Colección (${misCartas.length})` },
+        ]}
+      />
+
+      {tab === 'sobres' && (
+        <SobreCartas saldo={estado.saldo} onAbrirSobre={alAbrirSobre} onVenderCarta={alVenderCarta} />
+      )}
+
+      {tab === 'duelo' && (
+        <DueloCartas inventario={estado.cartas} onResolverDuelo={alResolverDuelo} />
+      )}
+
+      {tab === 'tradeo' && (
+        <TradeoCartas
+          yo={yo}
+          perfiles={db.perfiles}
+          inventario={estado.cartas}
+          onContratoMejora={alContratoMejora}
+          onIntercambioAceptado={alIntercambioAceptado}
+        />
+      )}
+
+      {tab === 'ruleta' && <JuegoRuleta saldo={estado.saldo} onResultado={alResultadoJuego} />}
+
+      {tab === 'coinflip' && <JuegoCoinflip saldo={estado.saldo} onResultado={alResultadoJuego} />}
+
+      {tab === 'crash' && (
+        <JuegoCrash
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={alPremioBlackjack}
+        />
+      )}
+
+      {tab === 'slots' && <JuegoSlots saldo={estado.saldo} onResultado={alResultadoJuego} />}
+
+      {tab === 'ranking' && (
+        <RankingCasino perfiles={db.perfiles} yoId={yo?.id} version={estado.saldo + estado.sobresAbiertos} />
+      )}
+
+      {tab === 'blackjack' && (
+        <JuegoBlackjack
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={alPremioBlackjack}
+        />
+      )}
+
+      {tab === 'ganar' && (
+        <div className="grid gap-6">
+          {/* Partidas importadas pendientes de cobrar */}
+          <div className="carta grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-titulo text-2xl font-bold text-oro-brillo">
+                  Recompensas por partidas importadas
+                </h3>
+                <p className="text-xs text-gris">
+                  Cada partida que importas en el club genera Melocoins automáticamente según tu rendimiento.
+                </p>
+              </div>
+              {recompensasPendientes.length > 0 && (
+                <button type="button" onClick={cobrarTodasPartidas} className="btn-rojo">
+                  <Trophy size={15} aria-hidden />
+                  Cobrar todas (+{totalPendientePartidas.toLocaleString('es-ES')} MC)
+                </button>
+              )}
+            </div>
+
+            {recompensasPendientes.length === 0 ? (
+              <p className="border border-linea/50 bg-fondo/60 p-4 text-sm text-gris">
+                No tienes partidas pendientes de cobrar. Importa nuevas partidas en <b>Partidas</b> y vuelve aquí para reclamar tus Melocoins.
+              </p>
+            ) : (
+              <div className="grid gap-2.5">
+                {recompensasPendientes.map((item) => (
+                  <div
+                    key={item.partidaId}
+                    className="flex flex-wrap items-center justify-between gap-3 border border-linea/60 bg-fondo/75 p-3.5"
+                  >
+                    <div className="grid gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`text-xs font-bold uppercase ${
+                            item.ganada ? 'text-verde' : 'text-derrota'
+                          }`}
+                        >
+                          {item.marcador}
+                        </span>
+                        <span className="font-semibold text-hueso">vs {item.rival}</span>
+                        <span className="text-xs text-gris">{item.fecha}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.motivos.map((m, i) => (
+                          <span key={i} className="border border-oro/30 bg-oro/8 px-2 py-0.5 text-[11px] text-oro-brillo">
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => cobrarPartida(item)} className="btn-rojo btn-sm">
+                      Cobrar +{item.total} MC
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Bonus de entrenamiento y criterios */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="carta grid content-between gap-4">
+              <div>
+                <h3 className="font-titulo text-2xl font-bold">Bonus semanal de entrenamiento</h3>
+                <p className="mt-1 text-xs text-gris">
+                  Si registras puntuación en la semana de Aim o completas un objetivo personal, desbloqueas +180 MC extra cada semana.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={!puedeBonusEntreno}
+                onClick={cobrarBonusEntreno}
+                className="btn-rojo w-fit"
+              >
+                {puedeBonusEntreno
+                  ? 'Reclamar +180 MC'
+                  : estado.bonusEntrenoSemana === semanaActual
+                    ? 'Ya cobrado esta semana'
+                    : 'Juega Aim o cumple un objetivo'}
+              </button>
+            </div>
+
+            <div className="carta grid gap-2 text-xs text-gris">
+              <h3 className="font-titulo text-2xl font-bold text-hueso">Baremo por partida</h3>
+              <ul className="grid gap-1">
+                <li>• Base por jugar: <b className="text-hueso">+40 MC</b> · Victoria: <b className="text-verde">+80 MC</b></li>
+                <li>• K/D ≥ 1.2: <b className="text-oro">+35 MC</b> · K/D ≥ 1.6: <b className="text-oro-brillo">+65 MC</b></li>
+                <li>• ACS &gt; 150: <b className="text-oro">+1 MC por cada 5 pts</b> (máx. +60 MC)</li>
+                <li>• Headshot ≥ 25%: <b className="text-oro">+25 MC</b> · ≥ 35%: <b className="text-oro-brillo">+45 MC</b></li>
+                <li>• KAST ≥ 75%: <b className="text-oro">+30 MC</b> · ≥ 3 First Kills: <b className="text-oro">+25 MC</b></li>
+                <li>• MVP del equipo en la partida: <b className="text-oro-brillo">+60 MC</b></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'coleccion' && (
+        <ColeccionCartas
+          yo={yo}
+          perfiles={db.perfiles}
+          miInventario={estado.cartas}
+          miDestacadaId={estado.cartaDestacadaId}
+          onIrSobres={() => setTab('sobres')}
+          onDestacar={(cartaId) =>
+            actualizar((prev) => ({
+              ...prev,
+              cartaDestacadaId: prev.cartaDestacadaId === cartaId ? null : cartaId,
+            }))
+          }
+          onVender={alVenderCarta}
+        />
+      )}
+    </div>
+  )
+}

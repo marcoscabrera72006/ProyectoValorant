@@ -13,6 +13,7 @@ export const cargadores = {
   '/vods': () => import('../pages/Vods'),
   '/partidas': () => import('../pages/Partidas'),
   '/mirillas': () => import('../pages/Mirillas'),
+  '/casino': () => import('../pages/Casino'),
   '/sorteo': () => import('../pages/Sorteo'),
 } as const
 

@@ -15,6 +15,9 @@ import type { Perfil, Rol } from '../types'
 const ModalComparador = lazy(() =>
   import('../components/ModalComparador').then((m) => ({ default: m.ModalComparador })),
 )
+const PanelCoberturaEquipo = lazy(() =>
+  import('../components/PanelCoberturaEquipo').then((m) => ({ default: m.PanelCoberturaEquipo })),
+)
 
 function NuevoAgente({ cerrar }: { cerrar: () => void }) {
   const { db, crear, avisar } = useStore()
@@ -41,7 +44,9 @@ function NuevoAgente({ cerrar }: { cerrar: () => void }) {
 export default function Equipo() {
   const { db, editar, avisar } = useStore()
   const [params, setParams] = useSearchParams()
-  const [vista, setVista] = useState<'plantilla' | 'manual'>('plantilla')
+  const [vista, setVista] = useState<'plantilla' | 'cobertura' | 'manual'>(() =>
+    params.get('ver') === 'cobertura' ? 'cobertura' : 'plantilla',
+  )
   const [form, setForm] = useState<Perfil | 'nuevo' | null>(null)
   const [agente, setAgente] = useState(false)
   const [comparar, setComparar] = useState(false)
@@ -50,6 +55,9 @@ export default function Equipo() {
   useEffect(() => {
     if (params.get('comparar') === '1') {
       setComparar(true)
+      setParams({}, { replace: true })
+    } else if (params.get('ver') === 'cobertura') {
+      setVista('cobertura')
       setParams({}, { replace: true })
     }
   }, [params, setParams])
@@ -105,12 +113,17 @@ export default function Equipo() {
           cambiar={setVista}
           opciones={[
             { v: 'plantilla', t: 'Plantilla' },
+            { v: 'cobertura', t: 'Cobertura y quinteto' },
             { v: 'manual', t: 'Manual del equipo' },
           ]}
         />
       </div>
       {vista === 'manual' ? (
         <ManualEquipo />
+      ) : vista === 'cobertura' ? (
+        <Suspense fallback={null}>
+          <PanelCoberturaEquipo />
+        </Suspense>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[...db.perfiles].sort((a, b) => a.creado.localeCompare(b.creado)).map((p) => (

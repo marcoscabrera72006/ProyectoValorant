@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RotateCcw, Trash2 } from 'lucide-react'
+import { Eraser, RotateCcw, Trash2 } from 'lucide-react'
 import {
   calcularPremioRuletaEuropea,
   colorNumeroEuropeo,
@@ -297,6 +297,7 @@ export function JuegoRuleta({
   onResultado: (apuesta: number, premio: number) => void
 }) {
   const [fichaSel, setFichaSel] = useState<number>(25)
+  const [modoBorrar, setModoBorrar] = useState(false)
   const [vecinos, setVecinos] = useState<0 | 1 | 2>(2)
   const [apuestas, setApuestas] = useState<Partial<Record<ClaveApuestaRuleta, number>>>({})
   const [pilaUndo, setPilaUndo] = useState<{ claves: ClaveApuestaRuleta[]; monto: number }[]>([])
@@ -324,8 +325,25 @@ export function JuegoRuleta({
     [apuestas],
   )
 
+  const quitarFichaDe = (clave: ClaveApuestaRuleta) => {
+    if (girando || !apuestas[clave]) return
+    setApuestas((prev) => {
+      const copia = { ...prev }
+      delete copia[clave]
+      return copia
+    })
+  }
+
   const colocarVariasFichas = (claves: ClaveApuestaRuleta[]) => {
     if (girando || claves.length === 0) return
+    if (modoBorrar) {
+      setApuestas((prev) => {
+        const copia = { ...prev }
+        for (const c of claves) delete copia[c]
+        return copia
+      })
+      return
+    }
     const coste = fichaSel * claves.length
     if (totalApostado + coste > saldo) return
     setApuestas((prev) => {
@@ -447,17 +465,20 @@ export function JuegoRuleta({
             )}
           </div>
 
-          {/* Selector de fichas */}
+          {/* Selector de fichas + borrador */}
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-semibold tracking-wider text-gris uppercase">Fichas:</span>
             {FICHAS.map((f) => {
-              const activa = fichaSel === f.valor
+              const activa = !modoBorrar && fichaSel === f.valor
               return (
                 <button
                   key={f.valor}
                   type="button"
                   disabled={girando}
-                  onClick={() => setFichaSel(f.valor)}
+                  onClick={() => {
+                    setModoBorrar(false)
+                    setFichaSel(f.valor)
+                  }}
                   className={`grid size-11 place-items-center rounded-full border-2 border-dashed text-xs font-extrabold transition-transform tabular-nums ${f.color} ${
                     activa ? 'scale-110 ring-2 ring-oro-brillo ring-offset-2 ring-offset-carta' : 'opacity-75 hover:opacity-100'
                   }`}
@@ -466,6 +487,48 @@ export function JuegoRuleta({
                 </button>
               )
             })}
+            <button
+              type="button"
+              disabled={girando}
+              onClick={() => setModoBorrar((v) => !v)}
+              title="Activa el borrador y pulsa en cualquier casilla para quitar sus fichas (o usa clic derecho)"
+              className={`btn-sm inline-flex items-center gap-1.5 border px-3 py-2 text-xs font-semibold ${
+                modoBorrar
+                  ? 'border-derrota bg-derrota/20 text-derrota ring-1 ring-derrota'
+                  : 'border-linea/60 bg-fondo text-gris hover:border-derrota/60 hover:text-hueso'
+              }`}
+            >
+              <Eraser size={14} aria-hidden />
+              {modoBorrar ? 'Borrando fichas' : 'Borrar ficha'}
+            </button>
+          </div>
+
+          {/* Barra de acciones arriba para girar sin hacer scroll */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linea/40 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={girando || totalApostado === 0 || totalApostado > saldo}
+                onClick={girar}
+                className="btn-rojo px-6"
+              >
+                {girando ? 'Girando rueda…' : `Girar ruleta (${totalApostado.toLocaleString('es-ES')} MC)`}
+              </button>
+              <button type="button" disabled={girando || pilaUndo.length === 0} onClick={deshacer} className="btn-gris btn-sm">
+                <RotateCcw size={14} aria-hidden />Deshacer
+              </button>
+              <button type="button" disabled={girando || totalApostado === 0} onClick={limpiar} className="btn-gris btn-sm">
+                <Trash2 size={14} aria-hidden />Limpiar todo
+              </button>
+              <button
+                type="button"
+                disabled={girando || totalApostado === 0 || totalApostado * 2 > saldo}
+                onClick={doblarApuestas}
+                className="btn-gris btn-sm"
+              >
+                x2 Tapete
+              </button>
+            </div>
           </div>
 
           {/* Resultado */}
@@ -499,6 +562,10 @@ export function JuegoRuleta({
             {/* Cero verde */}
             <button
               type="button"
+              onContextMenu={(e) => {
+                e.preventDefault()
+                quitarFichaDe('pleno:0')
+              }}
               onPointerDown={() => {
                 setPintando(true)
                 colocarFicha('pleno:0')
@@ -542,6 +609,10 @@ export function JuegoRuleta({
                   <div key={num} className="relative">
                     <button
                       type="button"
+                      onContextMenu={(e) => {
+                        e.preventDefault()
+                        quitarFichaDe(clave)
+                      }}
                       onMouseEnter={() => setHoverInfo({ nums: [num], texto: `Pleno ${num} (paga x36)` })}
                       onMouseLeave={() => setHoverInfo(null)}
                       onPointerDown={() => {
@@ -725,39 +796,7 @@ export function JuegoRuleta({
         />
       </div>
 
-      {/* Barra de acciones */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={girando || pilaUndo.length === 0} onClick={deshacer} className="btn-gris btn-sm">
-            <RotateCcw size={14} aria-hidden />Deshacer
-          </button>
-          <button type="button" disabled={girando || totalApostado === 0} onClick={limpiar} className="btn-gris btn-sm">
-            <Trash2 size={14} aria-hidden />Limpiar
-          </button>
-          <button
-            type="button"
-            disabled={girando || totalApostado === 0 || totalApostado * 2 > saldo}
-            onClick={doblarApuestas}
-            className="btn-gris btn-sm"
-          >
-            x2 Tapete
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gris">
-            En mesa: <b className="text-oro-brillo tabular-nums">{totalApostado.toLocaleString('es-ES')} MC</b>
-          </span>
-          <button
-            type="button"
-            disabled={girando || totalApostado === 0 || totalApostado > saldo}
-            onClick={girar}
-            className="btn-rojo"
-          >
-            {girando ? 'Girando rueda…' : 'Girar ruleta'}
-          </button>
-        </div>
-      </div>
+      {/* Fin del circuito */}
     </div>
   )
 }

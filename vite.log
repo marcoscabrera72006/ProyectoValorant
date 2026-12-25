@@ -1,0 +1,14 @@
+
+  VITE v8.4.5  ready in 167 ms
+
+  ➜  Local:   http://localhost:5199/
+  ➜  Network: use --host to expose
+3:08:03 PM [vite] (client) hmr update /src/index.css, /src/components/PanelEntreno3D.tsx
+3:08:03 PM [vite] (client) hmr update /src/index.css, /src/components/Layout.tsx, /src/App.tsx, /src/lib/store.tsx, /src/lib/subidas.tsx, /src/pages/Entrada.tsx, /src/pages/Inicio.tsx, /src/pages/Equipo.tsx, /src/components/ManualEquipo.tsx, /src/components/TarjetaJugador.tsx, /src/components/PanelObjetivos.tsx, /src/components/SemanaAim.tsx, /src/components/PanelRutinas.tsx, /src/components/EvolucionAim.tsx, /src/components/ModalSincronizarObjetivos.tsx, /src/components/RankingAim.tsx, /src/components/RankingBots.tsx and 6 more
+3:08:03 PM [vite] (client) hmr update /src/index.css, /src/components/PlanoSite.tsx
+3:08:03 PM [vite] (client) hmr update /src/index.css, /src/components/Entrenador3D.tsx
+3:08:06 PM [vite] (client) hmr update /src/index.css, /src/components/Ajustes3D.tsx
+3:08:20 PM [vite] (client) hmr update /src/index.css, /src/components/Layout.tsx, /src/App.tsx, /src/lib/store.tsx, /src/lib/subidas.tsx, /src/pages/Entrada.tsx, /src/pages/Inicio.tsx, /src/pages/Equipo.tsx, /src/components/ManualEquipo.tsx, /src/components/TarjetaJugador.tsx, /src/components/PanelObjetivos.tsx, /src/components/SemanaAim.tsx, /src/components/PanelRutinas.tsx, /src/components/EvolucionAim.tsx, /src/components/ModalSincronizarObjetivos.tsx, /src/components/RankingAim.tsx, /src/components/RankingBots.tsx and 11 more
+3:08:20 PM [vite] (client) hmr update /src/index.css
+3:08:20 PM [vite] (client) hmr update /src/index.css
+3:08:20 PM [vite] (client) hmr update /src/index.css

@@ -57,6 +57,9 @@
   --color-nivel-8: var(--color-rojo);
   /* Evento Premier en el calendario (independiente de los rangos de entreno). */
   --color-premier: #b68df5;
+  /* Entrenador 3D: gráfica de error de disparo (los colores que usa Valorant) y Spike a medio desactivar. */
+  --color-error-movimiento: #38bdf8;
+  --color-error-recoil: #f59e0b;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-titulo: 'MeloDisplay', 'Arial Narrow', sans-serif;
 }
@@ -268,3 +271,11 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* Entrenador 3D: el golpe que das, el que recibes y el destello de la mitad del defuse. */
+@keyframes golpe-dado { 0% { opacity: 0; transform: translate(-50%, 4px); } 12%, 60% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+@keyframes golpe-recibido { from { opacity: 1; } to { opacity: 0; } }
+@keyframes destello-mitad { from { opacity: .85; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+.golpe-dado { animation: golpe-dado .9s ease-out both; }
+.golpe-recibido { background: radial-gradient(ellipse at center, transparent 45%, color-mix(in srgb, var(--color-rojo) 55%, transparent)); animation: golpe-recibido .45s ease-out both; }
+.destello-mitad { animation: destello-mitad .5s ease-out both; }

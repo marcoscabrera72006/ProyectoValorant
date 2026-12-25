@@ -220,5 +220,68 @@ function crearBackend(sb: SupabaseClient): Backend {
   }
 }
 
-export const backend: Backend =
-  URL_SUPABASE && CLAVE_PUBLICA && !errorConfig ? crearBackend(createClient(URL_SUPABASE, CLAVE_PUBLICA)) : backendLocal
+const clienteGlobal =
+  URL_SUPABASE && CLAVE_PUBLICA && !errorConfig ? createClient(URL_SUPABASE, CLAVE_PUBLICA) : null
+
+export const backend: Backend = clienteGlobal ? crearBackend(clienteGlobal) : backendLocal
+
+export interface FilaCasinoPerfil {
+  perfil_id: string
+  saldo: number
+  ultimo_bonus_dia: string | null
+  ultimo_rescate_dia: string | null
+  cartas: Record<string, number>
+  carta_destacada_id: string | null
+  sobres_abiertos: number
+  ganancia_neta: number
+  partidas_cobradas: string[]
+  bonus_entreno_semana: string | null
+}
+
+export interface FilaCasinoTradeo {
+  id: string
+  de_perfil_id: string
+  de_nombre: string
+  para_perfil_id: string
+  para_nombre: string
+  ofrece_carta_id: string
+  pide_carta_id: string
+  estado: 'pendiente' | 'aceptada' | 'rechazada'
+  creado: string
+}
+
+/** Lee todos los perfiles del Casino desde Supabase (devuelve null si estamos en local o la tabla aún no existe). */
+export async function casinoCargarPerfilesRemoto(): Promise<FilaCasinoPerfil[] | null> {
+  if (!clienteGlobal) return null
+  const { data, error } = await clienteGlobal.from('casino_perfiles').select('*')
+  if (error) return null
+  return (data ?? []) as FilaCasinoPerfil[]
+}
+
+/** Guarda el estado del Casino de un perfil en Supabase (si la tabla existe). */
+export async function casinoGuardarPerfilRemoto(fila: FilaCasinoPerfil): Promise<boolean> {
+  if (!clienteGlobal) return false
+  const { error } = await clienteGlobal
+    .from('casino_perfiles')
+    .upsert({ ...fila, actualizado: new Date().toISOString() }, { onConflict: 'perfil_id' })
+  return !error
+}
+
+/** Lee las ofertas de tradeo del Casino desde Supabase (null si local o tabla no creada). */
+export async function casinoCargarTradeosRemoto(): Promise<FilaCasinoTradeo[] | null> {
+  if (!clienteGlobal) return null
+  const { data, error } = await clienteGlobal
+    .from('casino_tradeos')
+    .select('*')
+    .order('creado', { ascending: false })
+    .limit(40)
+  if (error) return null
+  return (data ?? []) as FilaCasinoTradeo[]
+}
+
+/** Guarda o actualiza una oferta de tradeo del Casino en Supabase. */
+export async function casinoGuardarTradeoRemoto(fila: FilaCasinoTradeo): Promise<boolean> {
+  if (!clienteGlobal) return false
+  const { error } = await clienteGlobal.from('casino_tradeos').upsert(fila, { onConflict: 'id' })
+  return !error
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeftRight, Check, Flame, X } from 'lucide-react'
 import {
   CARTAS_CASINO,
@@ -21,18 +21,26 @@ export function TradeoCartas({
   yo,
   perfiles,
   inventario,
+  ofertasIniciales,
+  onGuardarOferta,
   onContratoMejora,
   onIntercambioAceptado,
 }: {
   yo: Perfil | null
   perfiles: Perfil[]
   inventario: Record<string, number>
+  ofertasIniciales?: OfertaTradeo[] | null
+  onGuardarOferta?: (oferta: OfertaTradeo) => void
   onContratoMejora: (entregadas: string[], recibida: CartaColeccionable) => void
   onIntercambioAceptado: (oferta: OfertaTradeo) => void
 }) {
   const [rarezaContrato, setRarezaContrato] = useState<RarezaCarta>('comun')
   const [ultimaMejora, setUltimaMejora] = useState<CartaColeccionable | null>(null)
   const [ofertas, setOfertas] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
+
+  useEffect(() => {
+    if (ofertasIniciales) setOfertas(ofertasIniciales)
+  }, [ofertasIniciales])
 
   // Formulario de oferta P2P
   const [paraPerfilId, setParaPerfilId] = useState<string>(
@@ -90,6 +98,7 @@ export function TradeoCartas({
     const siguientes = [nueva, ...ofertas]
     setOfertas(siguientes)
     guardarOfertasTradeo(siguientes)
+    onGuardarOferta?.(nueva)
   }
 
   const actualizarOferta = (id: string, estado: 'aceptada' | 'rechazada') => {
@@ -102,10 +111,12 @@ export function TradeoCartas({
     } else if (oferta.paraPerfilId !== yo.id && oferta.dePerfilId !== yo.id) {
       return
     }
-    const siguientes = ofertas.map((o) => (o.id === id ? { ...o, estado } : o))
+    const actualizada: OfertaTradeo = { ...oferta, estado }
+    const siguientes = ofertas.map((o) => (o.id === id ? actualizada : o))
     setOfertas(siguientes)
     guardarOfertasTradeo(siguientes)
-    if (estado === 'aceptada') onIntercambioAceptado(oferta)
+    onGuardarOferta?.(actualizada)
+    if (estado === 'aceptada') onIntercambioAceptado(actualizada)
   }
 
   const nombreCarta = (id: string) => CARTAS_CASINO.find((c) => c.id === id)?.nombre ?? id

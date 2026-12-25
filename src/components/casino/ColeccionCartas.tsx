@@ -8,7 +8,7 @@ import {
   type ColeccionSobreId,
   type RarezaCarta,
 } from '../../data/cartasCasino'
-import { cargarEstadoCasino } from '../../lib/casino'
+import { cargarEstadoCasino, type EstadoCasinoJugador } from '../../lib/casino'
 import type { Perfil } from '../../types'
 import { Vacio } from '../ui'
 import { TarjetaCarta } from './SobreCartas'
@@ -32,6 +32,7 @@ export function ColeccionCartas({
   perfiles,
   miInventario,
   miDestacadaId,
+  estadosEquipo,
   onIrSobres,
   onDestacar,
   onVender,
@@ -40,6 +41,7 @@ export function ColeccionCartas({
   perfiles: Perfil[]
   miInventario: Record<string, number>
   miDestacadaId: string | null
+  estadosEquipo: Record<string, EstadoCasinoJugador>
   onIrSobres: () => void
   onDestacar: (cartaId: string) => void
   onVender: (carta: CartaColeccionable) => void
@@ -55,9 +57,9 @@ export function ColeccionCartas({
 
   const { inventario, destacadaId } = useMemo(() => {
     if (esMio) return { inventario: miInventario, destacadaId: miDestacadaId }
-    const est = cargarEstadoCasino(perfilVistoId)
+    const est = estadosEquipo[perfilVistoId] ?? cargarEstadoCasino(perfilVistoId)
     return { inventario: est.cartas, destacadaId: est.cartaDestacadaId }
-  }, [esMio, miInventario, miDestacadaId, perfilVistoId])
+  }, [esMio, miInventario, miDestacadaId, estadosEquipo, perfilVistoId])
 
   const totalUnicas = useMemo(
     () => CARTAS_CASINO.filter((c) => (inventario[c.id] ?? 0) > 0).length,

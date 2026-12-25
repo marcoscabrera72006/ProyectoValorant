@@ -13,6 +13,7 @@ export const RESCATE_BANCARROTA_CASINO = 100
 export interface EstadoCasinoJugador {
   saldo: number
   ultimoBonusDia: string | null
+  ultimoRescateDia: string | null
   cartas: Record<string, number>
   cartaDestacadaId: string | null
   sobresAbiertos: number
@@ -78,6 +79,7 @@ export function estadoCasinoInicial(): EstadoCasinoJugador {
   return {
     saldo: SALDO_INICIAL_CASINO,
     ultimoBonusDia: null,
+    ultimoRescateDia: null,
     cartas: {},
     cartaDestacadaId: null,
     sobresAbiertos: 0,
@@ -95,6 +97,7 @@ export function cargarEstadoCasino(perfilId: string): EstadoCasinoJugador {
     return {
       saldo: typeof parsed.saldo === 'number' && Number.isFinite(parsed.saldo) ? Math.max(0, Math.floor(parsed.saldo)) : SALDO_INICIAL_CASINO,
       ultimoBonusDia: typeof parsed.ultimoBonusDia === 'string' ? parsed.ultimoBonusDia : null,
+      ultimoRescateDia: typeof parsed.ultimoRescateDia === 'string' ? parsed.ultimoRescateDia : null,
       cartas: parsed.cartas && typeof parsed.cartas === 'object' ? parsed.cartas : {},
       cartaDestacadaId: typeof parsed.cartaDestacadaId === 'string' ? parsed.cartaDestacadaId : null,
       sobresAbiertos: typeof parsed.sobresAbiertos === 'number' ? Math.max(0, Math.floor(parsed.sobresAbiertos)) : 0,

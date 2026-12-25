@@ -1,24 +1,34 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Crown, Sparkles } from 'lucide-react'
 import { CARTAS_CASINO } from '../../data/cartasCasino'
-import { cargarEstadoCasino } from '../../lib/casino'
+import { cargarEstadoCasino, type EstadoCasinoJugador } from '../../lib/casino'
 import type { Perfil } from '../../types'
 import { Avatar } from '../ui'
 
 export function RankingCasino({
   perfiles,
   yoId,
-  version,
+  miEstado,
+  estadosEquipo,
 }: {
   perfiles: Perfil[]
   yoId: string | undefined
-  version: number
+  miEstado: EstadoCasinoJugador
+  estadosEquipo: Record<string, EstadoCasinoJugador>
 }) {
+  const [tickStorage, setTickStorage] = useState(0)
+
+  useEffect(() => {
+    const alStorage = () => setTickStorage((t) => t + 1)
+    window.addEventListener('storage', alStorage)
+    return () => window.removeEventListener('storage', alStorage)
+  }, [])
+
   const filas = useMemo(() => {
-    void version
+    void tickStorage
     return perfiles
       .map((p) => {
-        const est = cargarEstadoCasino(p.id)
+        const est = p.id === yoId ? miEstado : estadosEquipo[p.id] ?? cargarEstadoCasino(p.id)
         let valorCartas = 0
         let cartasUnicas = 0
         let reliquias = 0
@@ -41,7 +51,7 @@ export function RankingCasino({
         }
       })
       .sort((a, b) => b.patrimonio - a.patrimonio || b.reliquias - a.reliquias)
-  }, [perfiles, version])
+  }, [perfiles, yoId, miEstado, estadosEquipo, tickStorage])
 
   return (
     <div className="carta grid gap-4">

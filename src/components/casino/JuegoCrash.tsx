@@ -19,7 +19,7 @@ export function JuegoCrash({
   onPremio: (premio: number) => void
 }) {
   const [apuesta, setApuesta] = useState(50)
-  const [autoRetiro, setAutoRetiro] = useState(2.0)
+  const [autoRetiro, setAutoRetiro] = useState(0)
   const [fase, setFase] = useState<'espera' | 'subiendo' | 'explotado' | 'retirado'>('espera')
   const [mult, setMult] = useState(1.0)
   const [apuestaActiva, setApuestaActiva] = useState(0)
@@ -31,7 +31,7 @@ export function JuegoCrash({
   const crashEnRef = useRef(2.0)
   const retiradoRef = useRef(false)
   const apuestaRef = useRef(0)
-  const autoRef = useRef(2.0)
+  const autoRef = useRef(0)
 
   useEffect(() => {
     autoRef.current = autoRetiro

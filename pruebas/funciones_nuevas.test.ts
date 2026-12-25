@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ejemplo } from '../src/data/ejemplo.ts'
 import { analizarPartidasCoach } from '../src/lib/analiticaEquipo.ts'
+import { calcularPoseLince, deformarRutasLince, POSE_NEUTRA_LINCE } from '../src/lib/animacionLince.ts'
 import { generarMisionSemanal } from '../src/lib/misionSemanal.ts'
 import { compararPorRango } from '../src/lib/rangos.ts'
 import { analizarRivalDesdePartidas } from '../src/lib/scoutingRival.ts'
@@ -248,5 +249,25 @@ describe('compararPorRango', () => {
     ]
     const ordenados = [...lista].sort(compararPorRango).map((p) => p.nombre)
     assert.deepEqual(ordenados, ['Inmo', 'Dia1Alto', 'Dia1Bajo', 'SinRango', 'SinNada'])
+  })
+})
+
+describe('animacionLince (malla continua sin cortes)', () => {
+  it('deforma las 11 rutas sin NaN desde la formación hasta el rugido y reposo vivo', () => {
+    const neutras = deformarRutasLince(POSE_NEUTRA_LINCE)
+    assert.equal(neutras.length, 11)
+    for (const d of neutras) {
+      assert.ok(d.startsWith('M') && d.endsWith('Z'))
+      assert.ok(!d.includes('NaN'))
+    }
+
+    for (const t of [0, 0.35, 0.75, 1.26, 1.8, 3.2, 7.5]) {
+      const pose = calcularPoseLince(t, t === 3.2 ? 0.42 : null, 0.4, -0.3)
+      const rutas = deformarRutasLince(pose)
+      assert.equal(rutas.length, 11)
+      for (const d of rutas) {
+        assert.ok(!d.includes('NaN'))
+      }
+    }
   })
 })

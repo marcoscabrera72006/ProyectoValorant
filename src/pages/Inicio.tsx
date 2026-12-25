@@ -137,9 +137,9 @@ export default function Inicio() {
       {/* ── Hero: Wordmark EL MELO + Próximo partido + Escudo animado ── */}
       <section className="grid items-center gap-8 border-b border-linea/60 pb-9 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-14">
         <div className="grid gap-6">
-          <h1 className="hero-titulo">
-            <span className="sr-only">El Melo</span>
-            <Wordmark className="h-auto w-[min(100%,24rem)] sm:w-[min(100%,29rem)] lg:w-[min(100%,33rem)]" destacarM />
+          <h1>
+            <span className="sr-only">Er Melo</span>
+            <Wordmark className="h-auto w-[min(100%,24rem)] sm:w-[min(100%,29rem)] lg:w-[min(100%,33rem)]" destacarM animado />
           </h1>
           {prox ? (
             <div className="hero-tarjeta grid gap-4 border border-linea/50 border-l-4 border-l-rojo bg-carta p-5">
@@ -168,7 +168,7 @@ export default function Inicio() {
             </div>
           )}
         </div>
-        <EscudoAnimado className="pointer-events-none mx-auto w-44 sm:w-52 lg:mx-0 lg:w-72" />
+        <EscudoAnimado className="mx-auto w-44 sm:w-52 lg:mx-0 lg:w-72" />
       </section>
 
       {/* ── Tira de pulso operativo (4 accesos rápidos con datos reales) ── */}

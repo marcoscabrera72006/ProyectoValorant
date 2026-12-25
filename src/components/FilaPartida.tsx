@@ -50,7 +50,7 @@ export function FilaPartida({
 
   const ganada = p.favor > p.contra
   const empatada = p.favor === p.contra
-  const acentoBorde = ganada ? 'border-l-verde' : empatada ? 'border-l-ambar' : 'border-l-rojo'
+  const acentoBorde = ganada ? 'border-l-verde' : empatada ? 'border-l-ambar' : 'border-l-derrota'
 
   return (
     <li className={`group overflow-hidden border border-linea/50 border-l-2 bg-carta transition-colors hover:border-linea ${acentoBorde}`}>

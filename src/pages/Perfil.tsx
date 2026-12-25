@@ -8,6 +8,7 @@ import { InventarioPremios, PremiosPorReclamar } from '../components/Premios'
 import { DatosSensibilidad } from '../components/Sensibilidad'
 import { Modal, Vacio } from '../components/ui'
 import { VitrinaAgente } from '../components/VitrinaAgente'
+import { agentesPorTier, TIERS_AGENTE } from '../lib/agentPool'
 import { combinarRangoTracker } from '../lib/rangos'
 import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
@@ -20,26 +21,52 @@ function Pool({ perfil }: { perfil: Jugador }) {
   const { db } = useStore()
   const jugados = agentesJugados(db, perfil.id)
   const principal = agentePrincipal(db, perfil)?.nombre
-  // Los que juega sin tenerlos apuntados también cuentan: es su pool de verdad.
-  const agentes = [...new Set([...perfil.agentes, ...jugados.map((j) => j.agente)])]
+  const porTier = agentesPorTier(perfil)
+  const enPool = new Set([...porTier.dominado, ...porTier.solido, ...porTier.aprendiendo])
+  const soloPartidas = jugados.map((j) => j.agente).filter((a) => !enPool.has(a))
+  const hayAlguno = enPool.size > 0 || soloPartidas.length > 0
+
+  const tarjetaAgente = (a: string, bordeClase: string) => {
+    const n = jugados.find((j) => j.agente === a)?.partidas ?? 0
+    return (
+      <li key={a} className={`flex items-center gap-3 border-l-4 bg-fondo p-2 ${a === principal ? 'border-rojo' : bordeClase}`}>
+        <FotoAgente nombre={a} tamano="md" />
+        <span className="min-w-0">
+          <b className="block truncate font-semibold">{a}</b>
+          <span className="text-xs text-gris">{n === 0 ? 'Sin partidas' : n === 1 ? '1 partida' : `${n} partidas`}</span>
+        </span>
+      </li>
+    )
+  }
+
   return (
     <section className="carta grid content-start gap-4">
-      <h2 className="text-3xl">Main Pool</h2>
-      {agentes.length ? (
-        <ul className="grid gap-1.5 sm:grid-cols-2">
-          {agentes.map((a) => {
-            const n = jugados.find((j) => j.agente === a)?.partidas ?? 0
+      <h2 className="text-3xl">Agent Pool</h2>
+      {hayAlguno ? (
+        <div className="grid gap-4">
+          {TIERS_AGENTE.map((t) => {
+            const lista = porTier[t.id]
+            if (!lista.length) return null
             return (
-              <li key={a} className={`flex items-center gap-3 border-l-4 bg-fondo p-2 ${a === principal ? 'border-rojo' : 'border-transparent'}`}>
-                <FotoAgente nombre={a} tamano="md" />
-                <span className="min-w-0">
-                  <b className="block truncate font-semibold">{a}</b>
-                  <span className="text-sm text-gris">{n === 0 ? 'Sin partidas apuntadas' : n === 1 ? '1 partida' : `${n} partidas`}</span>
-                </span>
-              </li>
+              <div key={t.id} className="grid gap-1.5">
+                <p className={`text-xs font-semibold tracking-wider uppercase ${t.texto}`}>
+                  {t.plural} <span className="text-gris">({lista.length})</span>
+                </p>
+                <ul className="grid gap-1.5 sm:grid-cols-2">
+                  {lista.map((a) => tarjetaAgente(a, t.bordeTope))}
+                </ul>
+              </div>
             )
           })}
-        </ul>
+          {soloPartidas.length > 0 && (
+            <div className="grid gap-1.5">
+              <p className="text-xs font-semibold tracking-wider text-gris uppercase">Jugados fuera del pool</p>
+              <ul className="grid gap-1.5 sm:grid-cols-2">
+                {soloPartidas.map((a) => tarjetaAgente(a, 'border-transparent'))}
+              </ul>
+            </div>
+          )}
+        </div>
       ) : <p className="text-gris">Todavía no ha elegido agentes.</p>}
     </section>
   )

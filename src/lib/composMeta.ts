@@ -1,5 +1,6 @@
 import { ROLES } from '../data/juego'
 import type { Agente, Hueco, Perfil } from '../types'
+import { tierDeAgente } from './agentPool'
 
 /** Ordena los 5 agentes de una composición por rol táctico (Duelista -> Iniciador -> Controlador -> Centinela). */
 export function ordenarAgentesPorRol(nombres: string[], catalogo: Agente[]): string[] {
@@ -15,11 +16,14 @@ export function ordenarAgentesPorRol(nombres: string[], catalogo: Agente[]): str
 
 function afinidadJugadorAgente(perfil: Perfil, nombreAgente: string, catalogo: Agente[]): number {
   let puntos = 0
-  if (perfil.agentes.includes(nombreAgente)) puntos += 100
+  const tier = tierDeAgente(perfil, nombreAgente)
+  if (tier === 'dominado') puntos += 120
+  else if (tier === 'solido') puntos += 85
+  else if (tier === 'aprendiendo') puntos += 45
   const rol = catalogo.find((a) => a.nombre === nombreAgente)?.rol
-  if (rol && perfil.rol_principal === rol) puntos += 40
-  else if (rol && perfil.rol_secundario === rol) puntos += 20
-  else if (perfil.rol_principal === 'Flex' || perfil.rol_secundario === 'Flex') puntos += 15
+  if (rol && perfil.rol_principal === rol) puntos += 35
+  else if (rol && perfil.rol_secundario === rol) puntos += 18
+  else if (perfil.rol_principal === 'Flex' || perfil.rol_secundario === 'Flex') puntos += 14
   return puntos
 }
 

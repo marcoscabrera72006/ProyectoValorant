@@ -1,5 +1,6 @@
 export type Rol = 'Duelista' | 'Iniciador' | 'Controlador' | 'Centinela'
 export type RolJugador = Rol | 'Flex'
+export type TierAgente = 'dominado' | 'solido' | 'aprendiendo'
 export type Categoria = 'Mecánica/Aim' | 'Mental/Concentración' | 'Posicionamiento' | 'Utilidad'
 export type Lado = 'Ataque' | 'Defensa'
 export type TipoTactica = 'Default' | 'Execute' | 'Pistol' | 'Retake' | 'Anti-Eco' | 'Micro-combo' | 'Reacción'
@@ -49,6 +50,8 @@ export interface AjustesRaton { dpi?: number | null; sensibilidad?: number | nul
 export interface Perfil extends RangoCompetitivo, AjustesRaton {
   id: string; nombre: string; riot_id: string; rol_principal: RolJugador; rol_secundario: RolJugador | null
   agentes: string[]; creado: string
+  /** Nivel de dominio por agente (`dominado`, `solido`, `aprendiendo`). Los agentes sin entrada heredan `dominado`. */
+  agentes_tiers?: Record<string, TierAgente> | null
   /** El agente que ha fijado para su vitrina. Sin él sale solo: ver `agentePrincipal` en lib/vitrina.ts. */
   agente_main?: string | null
   /** Foto de perfil comprimida (data URL), retrato de agente (`agente:Jett`) o tarjeta de Valorant (`tarjeta:<uuid>`). */

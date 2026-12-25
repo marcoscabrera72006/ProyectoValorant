@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Check, Star, TriangleAlert, Users, X } from 'lucide-react'
-import type { PresetCompoMeta } from '../data/composMeta'
+import { Check, Sparkles, Star, TriangleAlert, Users, X } from 'lucide-react'
+import { COMPOS_META, type PresetCompoMeta } from '../data/composMeta'
 import { ROLES } from '../data/juego'
+import { MAPA_TIERS, tierDeAgente } from '../lib/agentPool'
 import { sugerirJugadoresParaCompo } from '../lib/composMeta'
 import { useStore } from '../lib/store'
 import { uid } from '../lib/util'
@@ -12,17 +13,59 @@ import { Campo, Formulario, IconoRol, Modal, Pestanas } from './ui'
 
 type FiltroRol = 'Todos' | Rol
 
-export function Balance({ huecos }: { huecos: Hueco[] }) {
+export function Balance({ huecos, mapaNombre }: { huecos: Hueco[]; mapaNombre?: string }) {
   const { db } = useStore()
   const roles = huecos.map((h) => db.agentes.find((a) => a.nombre === h.agente)?.rol).filter(Boolean) as Rol[]
   const faltan = ROLES.filter((r) => !roles.includes(r))
+
+  // Comfort del roster por tiers de dominio: Dominado / Sólido / Aprendiendo.
+  const asignados = huecos.filter((h) => h.agente && h.perfil_id)
+  let nDom = 0
+  let nSol = 0
+  let nApr = 0
+  for (const h of asignados) {
+    const p = db.perfiles.find((x) => x.id === h.perfil_id)
+    const t = p ? tierDeAgente(p, h.agente) : null
+    if (t === 'dominado') nDom++
+    else if (t === 'solido') nSol++
+    else if (t === 'aprendiendo') nApr++
+  }
+  const enPool = nDom + nSol + nApr
+  const resumenComfort = [
+    nDom ? `${nDom} dom.` : '',
+    nSol ? `${nSol} sól.` : '',
+    nApr ? `${nApr} apr.` : '',
+  ].filter(Boolean).join(' · ')
+
+  // Coincidencia con el meta Tier 1/2 de VLR.gg para ese mapa.
+  const agentesElegidos = huecos.map((h) => h.agente).filter((a): a is string => Boolean(a))
+  const claveCompo = agentesElegidos.length === 5 ? [...agentesElegidos].map((a) => a.toLowerCase()).sort().join('|') : ''
+  const metaMatch = mapaNombre && claveCompo
+    ? (COMPOS_META[mapaNombre] ?? []).find(
+        (preset) => [...preset.agentes].map((a) => a.toLowerCase()).sort().join('|') === claveCompo,
+      )
+    : undefined
+
   return (
     <div className="grid gap-1.5 text-sm">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {ROLES.map((r) => {
           const n = roles.filter((x) => x === r).length
           return <span key={r} className={`ficha ${n ? '' : 'opacity-50'}`}><IconoRol rol={r} size={13} />{r} {n}</span>
         })}
+        {asignados.length > 0 && (
+          <span className={`ficha text-xs ${nDom + nSol === asignados.length ? 'text-verde' : enPool === asignados.length ? 'text-hueso' : 'text-ambar'}`}>
+            <Star size={12} aria-hidden />
+            {resumenComfort || `${enPool}/${asignados.length} pool`}
+          </span>
+        )}
+        {metaMatch && (
+          <span className="ficha border-verde/40 text-xs text-verde" title="Esta composición coincide exactamente con el meta profesional de VLR.gg">
+            <Sparkles size={12} aria-hidden />
+            Meta VLR{metaMatch.uso !== null ? ` · ${metaMatch.uso}% pick` : ''}
+            {metaMatch.winrate !== null ? ` · ${metaMatch.winrate}% WR` : ''}
+          </span>
+        )}
       </div>
       {roles.length === 5 && (faltan.length
         ? <p className="flex items-center gap-1.5 text-ambar"><TriangleAlert size={15} aria-hidden />Falta {faltan.join(' y ').toLowerCase()}</p>
@@ -145,8 +188,9 @@ export function FormCompo({
               const esActivo = activo === i
               const rol = db.agentes.find((a) => a.nombre === h.agente)?.rol
               const jug = db.perfiles.find((p) => p.id === h.perfil_id)
-              const main = !!jug && !!h.agente && jug.agentes.includes(h.agente)
-              const bordeEstado = !h.agente ? 'border-linea' : !jug ? 'border-hueso/50' : main ? 'border-verde' : 'border-ambar'
+              const tier = jug && h.agente ? tierDeAgente(jug, h.agente) : null
+              const defTier = tier ? MAPA_TIERS[tier] : null
+              const bordeEstado = !h.agente ? 'border-linea' : !jug ? 'border-hueso/50' : defTier ? defTier.bordeTope : 'border-rojo/70'
 
               return (
                 <div
@@ -193,15 +237,18 @@ export function FormCompo({
                       <option value="">Sin asignar</option>
                       {db.perfiles
                         .filter((p) => p.id === h.perfil_id || !huecos.some((x) => x.perfil_id === p.id))
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.nombre}{h.agente && p.agentes.includes(h.agente) ? ' ★' : ''}
-                          </option>
-                        ))}
+                        .map((p) => {
+                          const tOpt = h.agente ? tierDeAgente(p, h.agente) : null
+                          return (
+                            <option key={p.id} value={p.id}>
+                              {p.nombre}{tOpt ? ` · ${MAPA_TIERS[tOpt].corto}` : ''}
+                            </option>
+                          )
+                        })}
                     </select>
                     {jug && h.agente && (
-                      <p className={`mt-1 flex items-center gap-1 text-[11px] ${main ? 'text-verde' : 'text-ambar'}`}>
-                        {main ? <><Star size={11} aria-hidden />Main Pool</> : 'Fuera de pool'}
+                      <p className={`mt-1 flex items-center gap-1 text-[11px] ${defTier ? defTier.texto : 'text-rojo'}`}>
+                        {defTier ? <><Star size={11} aria-hidden />{defTier.nombre}</> : 'Fuera de pool'}
                       </p>
                     )}
                   </div>
@@ -264,7 +311,7 @@ export function FormCompo({
           </div>
         </div>
 
-        <Balance huecos={huecos} />
+        <Balance huecos={huecos} mapaNombre={mapa.nombre} />
 
         <Campo nombre="Notas">
           <textarea className="campo" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Quién ancla, quién entra, combos de utilidad…" />

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { RefreshCw, UserPlus } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { ArrowLeftRight, RefreshCw, UserPlus } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { FormPerfil } from '../components/FormPerfil'
 import { ManualEquipo } from '../components/ManualEquipo'
 import { TarjetaJugador } from '../components/TarjetaJugador'
@@ -10,6 +11,10 @@ import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { normaliza, uid } from '../lib/util'
 import type { Perfil, Rol } from '../types'
+
+const ModalComparador = lazy(() =>
+  import('../components/ModalComparador').then((m) => ({ default: m.ModalComparador })),
+)
 
 function NuevoAgente({ cerrar }: { cerrar: () => void }) {
   const { db, crear, avisar } = useStore()
@@ -35,10 +40,19 @@ function NuevoAgente({ cerrar }: { cerrar: () => void }) {
 
 export default function Equipo() {
   const { db, editar, avisar } = useStore()
+  const [params, setParams] = useSearchParams()
   const [vista, setVista] = useState<'plantilla' | 'manual'>('plantilla')
   const [form, setForm] = useState<Perfil | 'nuevo' | null>(null)
   const [agente, setAgente] = useState(false)
+  const [comparar, setComparar] = useState(false)
   const [syncEstado, setSyncEstado] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (params.get('comparar') === '1') {
+      setComparar(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
 
   const conRiot = db.perfiles.filter((p) => p.riot_id.includes('#'))
 
@@ -76,6 +90,11 @@ export default function Equipo() {
             {syncEstado ? `Actualizando ${syncEstado}…` : 'Actualizar rangos'}
           </button>
         )}
+        {db.perfiles.length >= 2 && (
+          <button className="btn-gris" onClick={() => setComparar(true)}>
+            <ArrowLeftRight size={15} />Comparar
+          </button>
+        )}
         <button className="btn-gris" onClick={() => setAgente(true)}>Añadir agente nuevo</button>
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><UserPlus size={17} />Añadir jugador</button>
       </Cabecera>
@@ -105,6 +124,11 @@ export default function Equipo() {
         </Modal>
       )}
       {agente && <NuevoAgente cerrar={() => setAgente(false)} />}
+      {comparar && (
+        <Suspense fallback={null}>
+          <ModalComparador cerrar={() => setComparar(false)} />
+        </Suspense>
+      )}
     </>
   )
 }

@@ -101,17 +101,26 @@ function crearBackend(sb: SupabaseClient): Backend {
     },
     async insertar(tabla, filas) {
       const r = await sb.from(tabla).insert(filas as never)
-      // Si aún no se ha aplicado la migración opcional `partidas.resumen` en Supabase,
-      // reintenta sin esa columna para que la importación no se bloquee.
+      // Fallback automático si aún no se ha aplicado una columna opcional JSONB reciente en Supabase.
       if (r.error?.code === 'PGRST204' && tabla === 'partidas' && /resumen/i.test(r.error.message)) {
         const sinResumen = (filas as unknown as Record<string, unknown>[]).map(({ resumen: _r, ...resto }) => resto)
         comprueba(await sb.from(tabla).insert(sinResumen as never))
         return
       }
+      if (r.error?.code === 'PGRST204' && tabla === 'perfiles' && /agentes_tiers/i.test(r.error.message)) {
+        const sinTiers = (filas as unknown as Record<string, unknown>[]).map(({ agentes_tiers: _t, ...resto }) => resto)
+        comprueba(await sb.from(tabla).insert(sinTiers as never))
+        return
+      }
       comprueba(r)
     },
     async actualizar(tabla, id, cambios) {
-      const r = comprueba(await sb.from(tabla).update(cambios as never).eq('id', id).select('id')) as unknown[]
+      let res = await sb.from(tabla).update(cambios as never).eq('id', id).select('id')
+      if (res.error?.code === 'PGRST204' && tabla === 'perfiles' && /agentes_tiers/i.test(res.error.message)) {
+        const { agentes_tiers: _t, ...sinTiers } = cambios as Record<string, unknown>
+        res = await sb.from(tabla).update(sinTiers as never).eq('id', id).select('id')
+      }
+      const r = comprueba(res) as unknown[]
       if (!r.length) throw new Error('Alguien lo ha borrado mientras lo editabas.')
     },
     async guardar(tabla, fila, unicas) {

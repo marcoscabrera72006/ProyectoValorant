@@ -111,6 +111,8 @@ alter table public.perfiles add column if not exists titulo text;
 alter table public.perfiles add column if not exists insignia text;
 -- Baño de luz sutil del color del rango competitivo en la tarjeta de Equipo y la vitrina.
 alter table public.perfiles add column if not exists brillo_rango boolean not null default false;
+-- Niveles de dominio del Agent Pool (`{ "Omen": "dominado", "Astra": "solido", "Viper": "aprendiendo" }`).
+alter table public.perfiles add column if not exists agentes_tiers jsonb not null default '{}'::jsonb;
 
 create table if not exists public.diario (
   id        uuid primary key default gen_random_uuid(),

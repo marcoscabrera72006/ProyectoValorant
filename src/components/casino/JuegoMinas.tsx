@@ -6,11 +6,9 @@ import {
   multiplicadorMinas,
 } from '../../lib/casino'
 import { sonidoCrash, sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { claveValorant, useArmasValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
 
 const PRESETS_MINAS = [1, 3, 5, 10, 15] as const
-const AGENTES_RADIANITA = ['Jett', 'Reyna', 'Chamber', 'Omen', 'Killjoy', 'Cypher', 'Sova', 'Raze', 'Clove'] as const
 
 type FaseMinas = 'configurando' | 'jugando' | 'explotado' | 'cobrado'
 
@@ -23,9 +21,6 @@ export function JuegoMinas({
   onCobrarApuesta: (monto: number) => void
   onPremio: (premio: number) => void
 }) {
-  const { agentes, roles } = useValorantMedia()
-  const armas = useArmasValorant()
-
   const [apuesta, setApuesta] = useState(50)
   const [numMinas, setNumMinas] = useState(3)
   const [fase, setFase] = useState<FaseMinas>('configurando')
@@ -125,17 +120,13 @@ export function JuegoMinas({
         {/* Cabecera + escalera de multiplicadores */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-3">
           <div className="flex items-center gap-2.5">
-            {roles.Centinela ? (
-              <img src={roles.Centinela} alt="" className="size-5 opacity-80" />
-            ) : (
-              <ShieldCheck size={18} className="text-oro-brillo" aria-hidden />
-            )}
+            <ShieldCheck size={18} className="text-oro-brillo" aria-hidden />
             <div>
               <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
-                MINAS DE RADIANITA · 5×5
+                MINAS VIP · 5×5
               </h3>
               <p className="text-[11px] text-gris">
-                Descubre cristales y agentes sin pisar las {numMinas} {numMinas === 1 ? 'Spike oculta' : 'Spikes ocultas'}
+                Descubre gemas doradas sin pisar las {numMinas} {numMinas === 1 ? 'mina oculta' : 'minas ocultas'}
               </p>
             </div>
           </div>
@@ -175,8 +166,6 @@ export function JuegoMinas({
             const esMina = tablero[idx]
             const fueLaQueExploto = minaDetonada === idx
             const mostrarRevelada = revelarTodo && !abierta
-            const nombreAgente = AGENTES_RADIANITA[idx % AGENTES_RADIANITA.length]
-            const iconoAgente = agentes[claveValorant(nombreAgente)]?.icono
 
             return (
               <button
@@ -186,16 +175,16 @@ export function JuegoMinas({
                 onClick={() => destaparCasilla(idx)}
                 aria-label={
                   abierta
-                    ? `Fila ${fila} columna ${col}: Radianita segura`
+                    ? `Fila ${fila} columna ${col}: Gema segura`
                     : fueLaQueExploto
-                      ? `Fila ${fila} columna ${col}: Spike detonada`
+                      ? `Fila ${fila} columna ${col}: Mina detonada`
                       : `Destapar casilla fila ${fila} columna ${col}`
                 }
                 className={`group relative grid aspect-square place-items-center overflow-hidden rounded-sm border-2 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
                   fueLaQueExploto
                     ? 'premio-vip-pop border-derrota bg-gradient-to-b from-red-600/45 to-red-950/90 shadow-[0_0_28px_rgba(240,84,96,0.75)]'
                     : abierta
-                      ? 'premio-vip-pop border-oro-brillo bg-gradient-to-b from-emerald-500/25 via-oro/15 to-fondo shadow-[0_0_22px_rgba(61,214,140,0.3)]'
+                      ? 'premio-vip-pop border-oro-brillo bg-gradient-to-b from-emerald-500/28 via-oro/18 to-fondo shadow-[0_0_22px_rgba(79,209,165,0.32)]'
                       : mostrarRevelada
                         ? esMina
                           ? 'border-derrota/40 bg-red-950/30 opacity-65'
@@ -208,22 +197,21 @@ export function JuegoMinas({
                 {fueLaQueExploto || (mostrarRevelada && esMina) ? (
                   <div className="flex flex-col items-center gap-0.5 text-derrota">
                     <Bomb size={fueLaQueExploto ? 28 : 22} className={fueLaQueExploto ? 'animate-bounce' : ''} aria-hidden />
-                    <span className="text-[8px] font-black tracking-widest uppercase">SPIKE</span>
+                    <span className="text-[8px] font-black tracking-widest uppercase">MINA</span>
                   </div>
                 ) : abierta || (mostrarRevelada && !esMina) ? (
-                  <div className="flex flex-col items-center gap-0.5">
-                    {iconoAgente ? (
-                      <img
-                        src={iconoAgente}
-                        alt=""
-                        draggable={false}
-                        className="size-10 rounded-xs border border-oro/50 bg-fondo/80 object-cover sm:size-11"
-                      />
-                    ) : (
-                      <Gem size={24} className="text-emerald-300" aria-hidden />
-                    )}
-                    <span className="text-[8px] font-black tracking-wider text-oro-brillo uppercase">
-                      {abierta ? 'SEGURA' : nombreAgente}
+                  <div className="flex flex-col items-center gap-1">
+                    <Gem
+                      size={abierta ? 28 : 22}
+                      className={
+                        abierta
+                          ? 'text-oro-brillo drop-shadow-[0_0_12px_rgba(246,209,106,0.65)]'
+                          : 'text-verde/75'
+                      }
+                      aria-hidden
+                    />
+                    <span className="text-[8px] font-black tracking-widest text-oro-brillo uppercase">
+                      {abierta ? 'GEMA' : 'SEGURA'}
                     </span>
                   </div>
                 ) : (
@@ -242,16 +230,13 @@ export function JuegoMinas({
             {fase === 'jugando'
               ? aciertos === 0
                 ? `Elige una casilla · Próximo acierto paga ${multSiguiente.toFixed(2)}x`
-                : `${aciertos} ${aciertos === 1 ? 'cristal seguro' : 'cristales seguros'} (${multActual.toFixed(2)}x) → Siguiente: ${multSiguiente.toFixed(2)}x`
+                : `${aciertos} ${aciertos === 1 ? 'gema segura' : 'gemas seguras'} (${multActual.toFixed(2)}x) → Siguiente: ${multSiguiente.toFixed(2)}x`
               : fase === 'cobrado'
-                ? `¡Retirada táctica con éxito! Cobras +${ultimoPremio.toLocaleString('es-ES')} MC (${multActual.toFixed(2)}x)`
+                ? `¡Retirada con éxito! Cobras +${ultimoPremio.toLocaleString('es-ES')} MC (${multActual.toFixed(2)}x)`
                 : fase === 'explotado'
-                  ? `¡SPIKE DETONADA! Perdiste la incursión de ${apuestaActiva.toLocaleString('es-ES')} MC`
-                  : 'Configura tu apuesta y el número de Spikes para iniciar la incursión.'}
+                  ? `¡MINA DETONADA! Perdiste la apuesta de ${apuestaActiva.toLocaleString('es-ES')} MC`
+                  : 'Configura tu apuesta y el número de minas para empezar.'}
           </p>
-          {armas.operator && (
-            <img src={armas.operator} alt="" aria-hidden className="hidden h-5 object-contain opacity-30 sm:block" />
-          )}
         </div>
       </div>
 

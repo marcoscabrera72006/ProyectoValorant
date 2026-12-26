@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft,
+  ArrowRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Coins,
   Flame,
   Gift,
   HelpCircle,
   Infinity as InfinityIcon,
-  LayoutGrid,
   RotateCcw,
+  Star,
   Trophy,
 } from 'lucide-react'
 import { ColeccionCartas } from '../components/casino/ColeccionCartas'
@@ -23,7 +25,15 @@ import { JuegoPlinko } from '../components/casino/JuegoPlinko'
 import { JuegoRuleta } from '../components/casino/JuegoRuleta'
 import { JuegoSlots } from '../components/casino/JuegoSlots'
 import { JuegoTorre } from '../components/casino/JuegoTorre'
-import { CATALOGO_SALAS_CASINO, LobbyCasino, type IdSalaCasino } from '../components/casino/LobbyCasino'
+import { CATALOGO_SALAS_CASINO, type IdSalaCasino } from '../components/casino/LobbyCasino'
+import {
+  cargarFavoritosCasino,
+  cargarPreferenciasA11y,
+  guardarFavoritosCasino,
+  guardarPreferenciasA11y,
+  NavegadorSalasCasino,
+  type PreferenciasA11yCasino,
+} from '../components/casino/NavegadorSalasCasino'
 import { RankingCasino } from '../components/casino/RankingCasino'
 import { SobreCartas } from '../components/casino/SobreCartas'
 import { TradeoCartas } from '../components/casino/TradeoCartas'
@@ -118,9 +128,21 @@ export default function Casino() {
   const { db, yo, avisar } = useStore()
   const { rangos } = useValorantMedia()
   const perfilId = yo?.id ?? 'invitado'
-  const [tab, setTab] = useState<IdSalaCasino>('lobby')
+  const [tab, setTab] = useState<IdSalaCasino>(() => {
+    try {
+      const guardada = sessionStorage.getItem('melo_casino_tab_v1') as IdSalaCasino | null
+      if ((guardada && CATALOGO_SALAS_CASINO.some((s) => s.id === guardada))) {
+        return guardada
+      }
+    } catch {
+      // Sin acceso a sessionStorage
+    }
+    return 'slots'
+  })
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
-  const navTabsRef = useRef<HTMLDivElement | null>(null)
+  const [favoritos, setFavoritos] = useState<Exclude<IdSalaCasino, 'lobby'>[]>(() => cargarFavoritosCasino())
+  const [prefsA11y, setPrefsA11y] = useState<PreferenciasA11yCasino>(() => cargarPreferenciasA11y())
+  const inputBusquedaRef = useRef<HTMLInputElement | null>(null)
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
@@ -577,34 +599,99 @@ export default function Casino() {
     [tab],
   )
 
-  const cambiarSala = (nueva: IdSalaCasino) => {
+  const cambiarSala = useCallback((nueva: IdSalaCasino) => {
     setTab(nueva)
     setAyudaAbierta(false)
+    try {
+      sessionStorage.setItem('melo_casino_tab_v1', nueva)
+    } catch {
+      // Ignorar si sessionStorage no está disponible
+    }
+  }, [])
+
+  const alternarFavorito = (id: Exclude<IdSalaCasino, 'lobby'>) => {
+    setFavoritos((prev) => {
+      const siguientes = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      guardarFavoritosCasino(siguientes)
+      return siguientes
+    })
   }
 
-  const ordenPestanas: IdSalaCasino[] = useMemo(
-    () => ['lobby', ...CATALOGO_SALAS_CASINO.map((s) => s.id)],
-    [],
+  const actualizarA11y = (patch: Partial<PreferenciasA11yCasino>) => {
+    setPrefsA11y((prev) => {
+      const siguiente = { ...prev, ...patch }
+      guardarPreferenciasA11y(siguiente)
+      return siguiente
+    })
+  }
+
+  const moverSalaRelativa = useCallback(
+    (delta: -1 | 1) => {
+      const idxActual = CATALOGO_SALAS_CASINO.findIndex((s) => s.id === tab)
+      const base = idxActual === -1 ? 0 : idxActual
+      const destino = CATALOGO_SALAS_CASINO[(base + delta + CATALOGO_SALAS_CASINO.length) % CATALOGO_SALAS_CASINO.length]
+      cambiarSala(destino.id)
+    },
+    [tab, cambiarSala],
   )
 
-  const alTeclaPestanas = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
-    e.preventDefault()
-    const idx = ordenPestanas.indexOf(tab)
-    let sig = idx
-    if (e.key === 'ArrowRight') sig = (idx + 1) % ordenPestanas.length
-    else if (e.key === 'ArrowLeft') sig = (idx - 1 + ordenPestanas.length) % ordenPestanas.length
-    else if (e.key === 'Home') sig = 0
-    else if (e.key === 'End') sig = ordenPestanas.length - 1
-    const destino = ordenPestanas[sig]
-    cambiarSala(destino)
-    const contenedor = navTabsRef.current
-    const boton = contenedor?.querySelector<HTMLButtonElement>(`[data-sala="${destino}"]`)
-    boton?.focus()
-  }
+  // Atajos de teclado accesibles dentro del Casino (/ buscar, H ayuda, Alt+←/→ cambiar sala)
+  useEffect(() => {
+    const alTeclaGlobal = (e: KeyboardEvent) => {
+      const objetivo = e.target as HTMLElement | null
+      const enCampo =
+        objetivo instanceof HTMLInputElement ||
+        objetivo instanceof HTMLTextAreaElement ||
+        objetivo instanceof HTMLSelectElement ||
+        objetivo?.isContentEditable
+      if (enCampo) return
+
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        inputBusquedaRef.current?.focus()
+        return
+      }
+      if ((e.key === 'h' || e.key === 'H' || e.key === '?') && !e.ctrlKey && !e.metaKey && !e.altKey && tab !== 'lobby') {
+        e.preventDefault()
+        setAyudaAbierta((v) => !v)
+        return
+      }
+      if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault()
+        moverSalaRelativa(1)
+        return
+      }
+      if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        moverSalaRelativa(-1)
+      }
+    }
+    window.addEventListener('keydown', alTeclaGlobal)
+    return () => window.removeEventListener('keydown', alTeclaGlobal)
+  }, [tab, moverSalaRelativa])
+
+  const clasesA11y = [
+    prefsA11y.textoGrande ? 'casino-texto-grande' : '',
+    prefsA11y.altoContraste ? 'casino-alto-contraste' : '',
+    prefsA11y.sinMovimiento ? 'casino-sin-movimiento' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
-    <div className="grid gap-6">
+    <div className={`grid gap-6 ${clasesA11y}`}>
+      {/* Enlace invisible para saltar directamente al juego activo con teclado */}
+      <a
+        href="#zona-juego-casino"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border-2 focus:border-oro-brillo focus:bg-fondo focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-oro-brillo"
+      >
+        Saltar al juego activo
+      </a>
+
+      {/* Anuncio para lectores de pantalla al cambiar de sala */}
+      <span className="sr-only" aria-live="polite">
+        {salaActiva ? `Sala activa: ${salaActiva.titulo}` : 'Vista Galería VIP del Casino'}
+      </span>
       <Cabecera
         titulo="Casino VIP Er Melo"
         texto="Salas sincronizadas del club con Melocoins (MC), cartas coleccionables de Valorant y juegos con retorno equilibrado."
@@ -699,171 +786,183 @@ export default function Casino() {
         </div>
       )}
 
-      {/* Barra rápida accesible de navegación VIP (Lobby + Acceso directo con teclado) */}
-      <nav
-        aria-label="Navegación rápida del Casino Er Melo"
-        className="grid gap-2.5 border border-oro/35 bg-[radial-gradient(ellipse_at_top,#1c1812_0%,#0c0c10_100%)] p-3 shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
-      >
-        <div
-          ref={navTabsRef}
-          role="tablist"
-          aria-label="Salas del Casino"
-          onKeyDown={alTeclaPestanas}
-          className="flex items-center gap-1.5 overflow-x-auto pb-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-sala="lobby"
-            aria-selected={tab === 'lobby'}
-            tabIndex={tab === 'lobby' ? 0 : -1}
-            onClick={() => cambiarSala('lobby')}
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 border px-3.5 py-1.5 text-xs font-extrabold tracking-wide uppercase transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
-              tab === 'lobby'
-                ? 'border-oro-brillo bg-oro text-fondo shadow-[0_0_18px_rgba(246,209,106,0.35)]'
-                : 'border-oro/45 bg-oro/12 text-oro-brillo hover:bg-oro/22'
-            }`}
-          >
-            <LayoutGrid size={14} aria-hidden />
-            <span>Lobby VIP</span>
-          </button>
+      {/* Navegador completo: todas las salas visibles en todo momento + Favoritos + Accesibilidad */}
+      <NavegadorSalasCasino
+        tab={tab}
+        onCambiarSala={cambiarSala}
+        favoritos={favoritos}
+        recompensasPendientes={recompensasPendientes.length}
+        tradeosPendientes={tradeosRecibidosPendientes}
+        misCartasUnicas={misCartas.length}
+        prefsA11y={prefsA11y}
+        onCambiarA11y={actualizarA11y}
+        inputBusquedaRef={inputBusquedaRef}
+      />
 
-          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-oro/25" />
-
-          {CATALOGO_SALAS_CASINO.map((item) => {
-            const activa = tab === item.id
-            const badge =
-              item.id === 'ganar' && recompensasPendientes.length > 0
-                ? `${recompensasPendientes.length}`
-                : item.id === 'tradeo' && tradeosRecibidosPendientes > 0
-                  ? `${tradeosRecibidosPendientes}`
-                  : item.id === 'coleccion'
-                    ? `${misCartas.length}`
-                    : null
-            return (
+      {/* Avisos directos de 1 clic si hay recompensas de partidas o tradeos esperando */}
+      {tab !== 'lobby' &&
+        ((recompensasPendientes.length > 0 && tab !== 'ganar') ||
+          (tradeosRecibidosPendientes > 0 && tab !== 'tradeo')) && (
+          <div role="status" className="grid gap-2.5 sm:grid-cols-2">
+            {recompensasPendientes.length > 0 && tab !== 'ganar' && (
               <button
-                key={item.id}
                 type="button"
-                role="tab"
-                data-sala={item.id}
-                aria-selected={activa}
-                tabIndex={activa ? 0 : -1}
-                onClick={() => cambiarSala(item.id)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
-                  activa
-                    ? 'border-oro-brillo bg-oro/22 text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.22)]'
-                    : 'border-linea/60 bg-fondo/85 text-hueso/80 hover:border-oro/45 hover:text-hueso'
-                }`}
+                onClick={() => cambiarSala('ganar')}
+                className="flex items-center justify-between gap-3 border border-verde/65 bg-verde/12 px-4 py-2.5 text-left transition-colors hover:bg-verde/20 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
               >
-                {item.icono}
-                <span>{item.titulo.split(' · ')[0]}</span>
-                {item.destacado === 'NUEVO' && (
-                  <span className="rounded-xs bg-oro-brillo px-1 py-px text-[9px] font-black text-fondo uppercase">
-                    NUEVO
-                  </span>
-                )}
-                {badge && (
-                  <span
-                    className={`rounded-full px-1.5 py-px text-[10px] font-extrabold tabular-nums ${
-                      item.id === 'ganar' || item.id === 'tradeo'
-                        ? 'bg-verde text-fondo'
-                        : 'bg-alza text-oro-brillo'
-                    }`}
-                  >
-                    {badge}
-                  </span>
-                )}
+                <span className="text-xs font-bold text-hueso">
+                  <span className="text-verde">●</span> Tienes {recompensasPendientes.length}{' '}
+                  {recompensasPendientes.length === 1 ? 'partida' : 'partidas'} por cobrar (+
+                  {totalPendientePartidas.toLocaleString('es-ES')} MC)
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-verde">
+                  Cobrar <ArrowRight size={14} aria-hidden />
+                </span>
               </button>
-            )
-          })}
-        </div>
-      </nav>
+            )}
 
-      {/* Lobby Visual de Tarjetas */}
-      {tab === 'lobby' && (
-        <LobbyCasino
-          onEntrarSala={(id) => cambiarSala(id)}
-          pendientesCobro={recompensasPendientes.length}
-          totalPendienteMc={totalPendientePartidas}
-          tradeosPendientes={tradeosRecibidosPendientes}
-          misCartasUnicas={misCartas.length}
-          totalCartasCatalogo={CARTAS_CASINO.length}
-        />
-      )}
+            {tradeosRecibidosPendientes > 0 && tab !== 'tradeo' && (
+              <button
+                type="button"
+                onClick={() => cambiarSala('tradeo')}
+                className="flex items-center justify-between gap-3 border border-oro-brillo/70 bg-oro/12 px-4 py-2.5 text-left transition-colors hover:bg-oro/22 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+              >
+                <span className="text-xs font-bold text-hueso">
+                  <span className="text-oro-brillo">●</span> Tienes {tradeosRecibidosPendientes}{' '}
+                  {tradeosRecibidosPendientes === 1 ? 'oferta de tradeo' : 'ofertas de tradeo'} pendiente
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-oro-brillo">
+                  Revisar <ArrowRight size={14} aria-hidden />
+                </span>
+              </button>
+            )}
+          </div>
+        )}
 
-      {/* Cabecera contextual + Guía rápida desplegable dentro de cada sala activa */}
+      {/* Cabecera contextual + Favorito + Anterior/Siguiente + Guía rápida dentro de cada sala activa */}
       {salaActiva && (
         <div className="grid gap-2.5 border border-oro/30 bg-carta/90 p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => cambiarSala('lobby')}
-                className="inline-flex min-h-9 items-center gap-1.5 border border-oro/45 bg-fondo/90 px-3 py-1.5 text-xs font-bold text-oro-brillo transition-colors hover:bg-oro/18 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
-              >
-                <ArrowLeft size={14} aria-hidden />
-                Volver al Lobby
-              </button>
-
-              <div className="flex items-center gap-2">
-                <span className="inline-flex size-8 items-center justify-center border border-oro/40 bg-oro/12 text-oro-brillo">
-                  {salaActiva.icono}
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-titulo text-2xl leading-none font-bold text-hueso">
-                      {salaActiva.titulo}
-                    </h2>
-                    <span className="border border-oro/30 bg-oro/10 px-2 py-0.5 font-mono text-[10px] font-bold text-oro-brillo">
-                      {salaActiva.etiqueta}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-gris">{salaActiva.resumen}</p>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center border border-oro/45 bg-oro/12 text-oro-brillo">
+                {salaActiva.icono}
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-titulo text-2xl leading-none font-bold text-hueso">
+                    {salaActiva.titulo}
+                  </h2>
+                  <span className="border border-oro/30 bg-oro/10 px-2 py-0.5 font-mono text-[10px] font-bold text-oro-brillo">
+                    {salaActiva.etiqueta}
+                  </span>
                 </div>
+                <p className="mt-0.5 text-xs text-gris">{salaActiva.resumen}</p>
               </div>
             </div>
 
-            <button
-              type="button"
-              aria-expanded={ayudaAbierta}
-              aria-controls="guia-rapida-sala"
-              onClick={() => setAyudaAbierta((v) => !v)}
-              className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
-                ayudaAbierta
-                  ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
-                  : 'border-linea/70 bg-fondo/80 text-hueso hover:border-oro/50'
-              }`}
-            >
-              <HelpCircle size={14} className="text-oro-brillo" aria-hidden />
-              <span>¿Cómo se juega?</span>
-              <ChevronDown
-                size={14}
-                aria-hidden
-                className={`transition-transform ${ayudaAbierta ? 'rotate-180' : ''}`}
-              />
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={favoritos.includes(salaActiva.id)}
+                onClick={() => alternarFavorito(salaActiva.id)}
+                className={`inline-flex min-h-9 items-center gap-1.5 border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                  favoritos.includes(salaActiva.id)
+                    ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
+                    : 'border-linea/70 bg-fondo/80 text-hueso/85 hover:border-oro/50 hover:text-hueso'
+                }`}
+                title={
+                  favoritos.includes(salaActiva.id)
+                    ? 'Quitar esta sala de tus favoritos'
+                    : 'Fijar esta sala en tu barra de favoritos'
+                }
+              >
+                <Star
+                  size={14}
+                  aria-hidden
+                  className={favoritos.includes(salaActiva.id) ? 'fill-oro-brillo text-oro-brillo' : ''}
+                />
+                <span className="hidden sm:inline">
+                  {favoritos.includes(salaActiva.id) ? 'Favorita' : 'Fijar'}
+                </span>
+              </button>
+
+              <div className="inline-flex items-center border border-linea/70 bg-fondo/80" role="group" aria-label="Cambiar de sala">
+                <button
+                  type="button"
+                  onClick={() => moverSalaRelativa(-1)}
+                  aria-label="Sala anterior (Alt + Flecha izquierda)"
+                  title="Sala anterior (Alt + ←)"
+                  className="inline-flex min-h-9 items-center justify-center px-2 text-hueso/80 hover:bg-alza hover:text-oro-brillo focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+                >
+                  <ChevronLeft size={15} aria-hidden />
+                </button>
+                <span aria-hidden className="h-4 w-px bg-linea/70" />
+                <button
+                  type="button"
+                  onClick={() => moverSalaRelativa(1)}
+                  aria-label="Sala siguiente (Alt + Flecha derecha)"
+                  title="Sala siguiente (Alt + →)"
+                  className="inline-flex min-h-9 items-center justify-center px-2 text-hueso/80 hover:bg-alza hover:text-oro-brillo focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+                >
+                  <ChevronRight size={15} aria-hidden />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                aria-expanded={ayudaAbierta}
+                aria-controls="guia-rapida-sala"
+                onClick={() => setAyudaAbierta((v) => !v)}
+                className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                  ayudaAbierta
+                    ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
+                    : 'border-linea/70 bg-fondo/80 text-hueso hover:border-oro/50'
+                }`}
+              >
+                <HelpCircle size={14} className="text-oro-brillo" aria-hidden />
+                <span>¿Cómo se juega?</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className={`transition-transform ${ayudaAbierta ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </div>
           </div>
 
           {ayudaAbierta && (
-            <ol
-              id="guia-rapida-sala"
-              className="grid gap-2 border-t border-linea/50 pt-3 sm:grid-cols-3"
-            >
-              {salaActiva.pasos.map((paso, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2.5 border border-oro/20 bg-fondo/75 p-3 text-xs leading-relaxed text-hueso/90"
-                >
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-oro font-mono text-[11px] font-black text-fondo">
-                    {idx + 1}
-                  </span>
-                  <span>{paso}</span>
-                </li>
-              ))}
-            </ol>
+            <div id="guia-rapida-sala" className="grid gap-2.5 border-t border-linea/50 pt-3">
+              <ol className="grid gap-2 sm:grid-cols-3">
+                {salaActiva.pasos.map((paso, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 border border-oro/20 bg-fondo/75 p-3 text-xs leading-relaxed text-hueso/90"
+                  >
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-oro font-mono text-[11px] font-black text-fondo">
+                      {idx + 1}
+                    </span>
+                    <span>{paso}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="text-[11px] text-gris">
+                Atajos de teclado: <kbd className="border border-linea px-1 py-0.5 font-mono text-hueso">/</kbd> filtrar salas ·{' '}
+                <kbd className="border border-linea px-1 py-0.5 font-mono text-hueso">H</kbd> abrir/cerrar esta ayuda ·{' '}
+                <kbd className="border border-linea px-1 py-0.5 font-mono text-hueso">Alt + ←/→</kbd> cambiar de sala.
+              </p>
+            </div>
           )}
         </div>
       )}
+
+      {tab !== 'lobby' && (
+        <section
+          id="zona-juego-casino"
+          role="tabpanel"
+          aria-labelledby={`tab-sala-${tab}`}
+          tabIndex={-1}
+          className="focus:outline-none"
+        >
 
       {tab === 'sobres' && (
         <SobreCartas saldo={estado.saldo} onAbrirSobre={alAbrirSobre} onVenderCarta={alVenderCarta} />
@@ -1071,6 +1170,8 @@ export default function Casino() {
           }
           onVender={alVenderCarta}
         />
+      )}
+        </section>
       )}
     </div>
   )

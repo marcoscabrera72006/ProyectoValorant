@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Crown, Flame, Pause, Repeat, Sparkles, Trophy, Zap } from 'lucide-react'
 import { sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { claveValorant, useArmasValorant, useValorantMedia } from '../../lib/valorantApi'
+import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
 
 interface SimboloSlot {
@@ -198,7 +198,6 @@ export function JuegoSlots({
   onResultado: (apuesta: number, premio: number) => void
 }) {
   const { agentes } = useValorantMedia()
-  const armas = useArmasValorant()
   const [apuesta, setApuesta] = useState(50)
   const [turbo, setTurbo] = useState(false)
   const [autoRestantes, setAutoRestantes] = useState<number>(0) // 0 = apagado, -1 = infinito, >0 = tiradas restantes
@@ -434,14 +433,6 @@ export function JuegoSlots({
                 5 líneas de pago · Retorno equilibrado · Multiplicador de bono hasta x10
               </p>
             </div>
-            {armas.vandal && (
-              <img
-                src={armas.vandal}
-                alt=""
-                aria-hidden
-                className="ml-2 hidden h-6 object-contain opacity-35 brightness-125 md:block"
-              />
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">

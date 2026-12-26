@@ -45,7 +45,7 @@ export function JuegoCrash({
   onCobrarApuesta: (monto: number) => void
   onPremio: (premio: number) => void
 }) {
-  const { rangos, mapas } = useValorantMedia()
+  const { rangos } = useValorantMedia()
   const [apuesta, setApuesta] = useState(50)
   const [autoRetiro, setAutoRetiro] = useState(0)
   const [fase, setFase] = useState<'espera' | 'subiendo' | 'explotado' | 'retirado'>('espera')
@@ -146,20 +146,11 @@ export function JuegoCrash({
 
   const rangoActual = rangoDeMultiplicador(mult)
   const iconoRango = rangos[rangoActual.claveApi]
-  const fondoMapa = mapas.abyss?.splash ?? mapas.ascent?.splash
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_320px]">
       {/* Monitor VIP de Ascenso Radiante con curva exponencial y rangos oficiales de Valorant */}
       <div className="relative flex min-h-84 flex-col items-center justify-between overflow-hidden border-2 border-oro/45 bg-[radial-gradient(ellipse_at_top,#211c14_0%,#0f0f13_55%,#070709_100%)] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_0_70px_rgba(0,0,0,0.85)]">
-        {fondoMapa && (
-          <img
-            src={fondoMapa}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 size-full object-cover opacity-[0.06] mix-blend-luminosity select-none"
-          />
-        )}
 
         {/* Curva SVG exponencial con rejilla de telemetría y cabeza luminosa */}
         <svg

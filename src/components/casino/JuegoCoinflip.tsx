@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Flame, Sparkles } from 'lucide-react'
 import { resolverCoinflip, type LadoMoneda } from '../../lib/casino'
 import { sonidoCrash, sonidoMoneda, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { useArmasValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
 
 const FICHAS_RAPIDAS = [
@@ -20,8 +19,6 @@ export function JuegoCoinflip({
   saldo: number
   onResultado: (apuesta: number, premio: number) => void
 }) {
-  const { agentes } = useValorantMedia()
-  const armas = useArmasValorant()
   const [apuesta, setApuesta] = useState(50)
   const [eleccion, setEleccion] = useState<LadoMoneda>('oro')
   const [girando, setGirando] = useState(false)
@@ -58,36 +55,22 @@ export function JuegoCoinflip({
     }, 1250)
   }
 
-  const arteOro = agentes.chamber?.completo ?? agentes.jett?.completo
-  const arteNegro = agentes.omen?.completo ?? agentes.reyna?.completo
   const totalOro = historial.filter((h) => h === 'oro').length
   const pctOro = historial.length > 0 ? Math.round((totalOro / historial.length) * 100) : 50
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_340px]">
-      {/* Arena VIP de Coinflip con agentes Valorant enfrentados */}
+      {/* Arena VIP de Coinflip obsidiana + oro */}
       <div className="relative flex flex-col items-center justify-between gap-6 overflow-hidden border-2 border-oro/40 bg-[radial-gradient(ellipse_at_top,#231e16_0%,#111115_56%,#070709_100%)] p-6 sm:p-8 text-center shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(246,209,106,0.24)]">
-        {/* Retratos oficiales sutiles a izquierda (Oro/Chamber) y derecha (Obsidiana/Omen) */}
-        {arteOro && (
-          <img
-            src={arteOro}
-            alt=""
-            aria-hidden
-            className={`pointer-events-none absolute -bottom-10 -left-10 h-80 object-contain transition-opacity duration-500 select-none ${
-              eleccion === 'oro' ? 'opacity-20' : 'opacity-8'
-            }`}
-          />
-        )}
-        {arteNegro && (
-          <img
-            src={arteNegro}
-            alt=""
-            aria-hidden
-            className={`pointer-events-none absolute -right-10 -bottom-10 h-80 -scale-x-100 object-contain transition-opacity duration-500 select-none ${
-              eleccion === 'negro' ? 'opacity-22' : 'opacity-8'
-            }`}
-          />
-        )}
+        {/* Anillos geométricos sutiles de mesa VIP */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full border border-oro/12"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-oro/8"
+        />
 
         {/* Halo reactivo central */}
         <div
@@ -105,19 +88,9 @@ export function JuegoCoinflip({
 
         {/* Cabecera superior */}
         <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="border border-oro/45 bg-oro/12 px-2.5 py-1 font-bold tracking-widest text-oro-brillo uppercase">
-              DUELO 50/50 · PAGO x2.00
-            </span>
-            {armas.sheriff && (
-              <img
-                src={armas.sheriff}
-                alt=""
-                aria-hidden
-                className="hidden h-5 object-contain opacity-45 sm:block"
-              />
-            )}
-          </div>
+          <span className="border border-oro/45 bg-oro/12 px-2.5 py-1 font-bold tracking-widest text-oro-brillo uppercase">
+            DUELO 50/50 · PAGO x2.00
+          </span>
           {racha >= 2 && (
             <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/20 px-2.5 py-1 font-bold text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.3)]">
               <Flame size={13} aria-hidden />Racha x{racha}
@@ -256,11 +229,12 @@ export function JuegoCoinflip({
                     : 'border-linea/60 bg-carta text-gris hover:border-oro/40'
                 }`}
               >
-                {agentes.chamber?.icono ? (
-                  <img src={agentes.chamber.icono} alt="" className="size-8 rounded-full border border-oro-brillo object-cover" />
-                ) : (
-                  <span className="size-7 rounded-full border-2 border-oro-brillo bg-oro" />
-                )}
+                <span
+                  aria-hidden
+                  className="grid size-8 place-items-center rounded-full border-2 border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-[11px] font-black text-fondo shadow-[0_0_12px_rgba(246,209,106,0.45)]"
+                >
+                  O
+                </span>
                 <span className="text-xs font-bold uppercase">Lince Oro</span>
               </button>
               <button
@@ -278,11 +252,12 @@ export function JuegoCoinflip({
                     : 'border-linea/60 bg-carta text-gris hover:border-linea'
                 }`}
               >
-                {agentes.omen?.icono ? (
-                  <img src={agentes.omen.icono} alt="" className="size-8 rounded-full border border-oro/60 object-cover" />
-                ) : (
-                  <span className="size-7 rounded-full border-2 border-oro/60 bg-zinc-950" />
-                )}
+                <span
+                  aria-hidden
+                  className="grid size-8 place-items-center rounded-full border-2 border-oro/70 bg-gradient-to-br from-zinc-800 via-zinc-950 to-black text-[11px] font-black text-oro-brillo shadow-inner"
+                >
+                  N
+                </span>
                 <span className="text-xs font-bold uppercase">Obsidiana</span>
               </button>
             </div>

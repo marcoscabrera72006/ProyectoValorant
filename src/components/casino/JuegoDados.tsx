@@ -7,7 +7,6 @@ import {
   type ModoDados,
 } from '../../lib/casino'
 import { sonidoCrash, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { useArmasValorant } from '../../lib/valorantApi'
 
 export function JuegoDados({
   saldo,
@@ -16,7 +15,6 @@ export function JuegoDados({
   saldo: number
   onResultado: (apuesta: number, premio: number) => void
 }) {
-  const armas = useArmasValorant()
   const [apuesta, setApuesta] = useState(50)
   const [modo, setModo] = useState<ModoDados>('over')
   const [umbral, setUmbral] = useState(50)
@@ -79,11 +77,8 @@ export function JuegoDados({
           <div className="flex items-center gap-2">
             <Dices size={18} className="text-oro-brillo" aria-hidden />
             <span className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
-              DADOS TÁCTICOS · OVER / UNDER
+              DADOS VIP · OVER / UNDER
             </span>
-            {armas.phantom && (
-              <img src={armas.phantom} alt="" aria-hidden className="ml-2 hidden h-5 object-contain opacity-35 md:block" />
-            )}
           </div>
 
           {historial.length > 0 && (

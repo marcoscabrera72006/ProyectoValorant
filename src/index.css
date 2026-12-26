@@ -332,3 +332,26 @@
 .slot-ganadora { animation: slot-celda-gana 1.15s ease-in-out infinite; }
 .slot-laser { stroke-dasharray: 620; animation: slot-linea-laser .48s cubic-bezier(.22, 1, .36, 1) both; }
 .premio-vip-pop { animation: premio-vip-pop .36s cubic-bezier(.22, 1, .36, 1) both; }
+
+/* Preferencias de accesibilidad exclusivas del Casino VIP */
+.casino-texto-grande { font-size: 16.5px; }
+.casino-texto-grande .text-xs { font-size: 0.875rem; line-height: 1.35rem; }
+.casino-texto-grande .text-\[11px\],
+.casino-texto-grande .text-\[10px\] { font-size: 0.8rem; line-height: 1.2rem; }
+.casino-alto-contraste {
+  --color-linea: #575260;
+  --color-gris: #cbc4b8;
+  --color-carta: #16161c;
+}
+.casino-alto-contraste :focus-visible {
+  outline: 3px solid var(--color-oro-brillo) !important;
+  outline-offset: 2px;
+}
+.casino-sin-movimiento *,
+.casino-sin-movimiento *::before,
+.casino-sin-movimiento *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

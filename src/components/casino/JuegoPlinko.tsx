@@ -7,7 +7,6 @@ import {
   type RiesgoPlinko,
 } from '../../lib/casino'
 import { sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { useValorantMedia } from '../../lib/valorantApi'
 
 interface OrbeActivo {
   id: number
@@ -38,7 +37,6 @@ export function JuegoPlinko({
   onCobrarApuesta: (monto: number) => void
   onPremio: (premio: number) => void
 }) {
-  const { mapas } = useValorantMedia()
   const [apuesta, setApuesta] = useState(50)
   const [filas, setFilas] = useState<FilasPlinko>(12)
   const [riesgo, setRiesgo] = useState<RiesgoPlinko>('medio')
@@ -190,26 +188,21 @@ export function JuegoPlinko({
   }, [autoOn, saldo, apuesta, filas, riesgo, orbesVista.length])
 
   const hayOrbesEnVuelo = orbesVista.length > 0
-  const fondoMapa = mapas.lotus?.splash ?? mapas.sunset?.splash
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_320px]">
       {/* Pirámide VIP de Plinko con animación multi-orbe */}
       <div className="relative grid gap-3 overflow-hidden border-2 border-oro/45 bg-[radial-gradient(ellipse_at_top,#221d14_0%,#101015_58%,#070709_100%)] p-4 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(246,209,106,0.25)]">
-        {fondoMapa && (
-          <img
-            src={fondoMapa}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 size-full object-cover opacity-[0.05] mix-blend-luminosity select-none"
-          />
-        )}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-oro-brillo to-transparent"
+        />
 
         {/* Cabecera + últimos premios */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-2.5 text-xs">
           <div>
             <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
-              PLINKO DE RADIANITA · {filas} FILAS
+              PLINKO VIP · {filas} FILAS
             </h3>
             <p className="text-[11px] text-gris">
               Lanza varios orbes a la vez · Riesgo {riesgo.toUpperCase()} · Extremos hasta x{tabla[0]}

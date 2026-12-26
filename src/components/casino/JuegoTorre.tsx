@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bomb, Crown, Dices, Flame, ShieldCheck, Sparkles } from 'lucide-react'
+import { Bomb, Crown, Dices, Flame, Sparkles } from 'lucide-react'
 import {
   CONFIG_TORRE,
   PISOS_TORRE,
@@ -8,11 +8,8 @@ import {
   type DificultadTorre,
 } from '../../lib/casino'
 import { sonidoCrash, sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
 
 type FaseTorre = 'configurando' | 'subiendo' | 'explotado' | 'cobrado'
-
-const AGENTES_PISO = ['Sova', 'Cypher', 'Omen', 'Killjoy', 'Fade', 'Chamber', 'Reyna', 'Raze', 'Jett'] as const
 
 export function JuegoTorre({
   saldo,
@@ -23,7 +20,6 @@ export function JuegoTorre({
   onCobrarApuesta: (monto: number) => void
   onPremio: (premio: number) => void
 }) {
-  const { agentes, mapas } = useValorantMedia()
   const [apuesta, setApuesta] = useState(50)
   const [dificultad, setDificultad] = useState<DificultadTorre>('media')
   const [fase, setFase] = useState<FaseTorre>('configurando')
@@ -102,27 +98,22 @@ export function JuegoTorre({
   }
 
   const revelarTodo = fase === 'explotado' || fase === 'cobrado'
-  const fondoMapa = mapas.abyss?.splash ?? mapas.bind?.splash
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_320px]">
       {/* Torre vertical de 9 pisos (renderizada de cima 9 arriba a planta 1 abajo) */}
       <div className="relative grid gap-3 overflow-hidden border-2 border-oro/45 bg-[radial-gradient(ellipse_at_top,#231d14_0%,#101116_58%,#070709_100%)] p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(246,209,106,0.25)]">
-        {fondoMapa && (
-          <img
-            src={fondoMapa}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 size-full object-cover opacity-[0.05] mix-blend-luminosity select-none"
-          />
-        )}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-oro-brillo to-transparent"
+        />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-3">
           <div className="flex items-center gap-2">
             <Crown size={18} className="text-oro-brillo" aria-hidden />
             <div>
               <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
-                TORRE DE RADIANITA · 9 PISOS
+                TORRE VIP · 9 PISOS
               </h3>
               <p className="text-[11px] text-gris">
                 Dificultad {cfg.nombre}: {cfg.columnas - cfg.trampas} seguras y {cfg.trampas}{' '}
@@ -143,8 +134,6 @@ export function JuegoTorre({
             const esPisoActivo = fase === 'subiendo' && piso === pisoActual
             const pisoSuperado = piso < pisoActual
             const elegidaCol = elecciones[piso]
-            const agenteNombre = AGENTES_PISO[piso % AGENTES_PISO.length]
-            const iconoAg = agentes[claveValorant(agenteNombre)]?.icono
 
             return (
               <div
@@ -205,11 +194,10 @@ export function JuegoTorre({
                         ) : mostrarOculta && esTrampa ? (
                           <Bomb size={14} aria-hidden />
                         ) : (fueElegida && !esTrampa) || (mostrarOculta && !esTrampa) ? (
-                          iconoAg ? (
-                            <img src={iconoAg} alt="" className="size-7 rounded-xs object-cover" />
-                          ) : (
-                            <ShieldCheck size={16} aria-hidden />
-                          )
+                          <span className="inline-flex items-center gap-1 text-oro-brillo">
+                            <Crown size={16} aria-hidden />
+                            {fueElegida && <span className="text-[10px] font-black uppercase">OK</span>}
+                          </span>
                         ) : esPisoActivo ? (
                           <span className="text-[10px] tracking-widest uppercase">SUBIR</span>
                         ) : (

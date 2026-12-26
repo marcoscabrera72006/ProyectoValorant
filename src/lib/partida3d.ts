@@ -4,10 +4,10 @@ import { ARMAS, ARMAS_IDS, DISPARO_BOT, DISPAROS_GRAFICA, REACCION_BOT, VIDA_JUG
 import type { BlockGeometry, SiteScenario, Site3DConfig, TrainingMode, Vec3 } from '../data/maps3d/types'
 import { useValorantPointerLock } from '../hooks/useValorantPointerLock'
 import type { Ajustes3D } from './ajustes3d'
-import { armaNueva, avanzarArma, cambiarArma, danoDe, disparar, recargar, type DisparoHecho, type Zona } from './armas3d'
+import { armaNueva, avanzarArma, cambiarArma, danoDe, desvioRecoil, disparar, recargar, type DisparoHecho, type Zona } from './armas3d'
 import { avanzarBots, crearBots, ojosDe, rayoBots, vivos, type Bot } from './bots3d'
 import { Escena3D } from './escena3d'
-import { buildCollidersFromGeometry, updatePlayerMovement, type Box2D, type InputState } from './fpsMovement'
+import { buildCollidersFromGeometry, createPlayerPhysicsState, updatePlayerMovement, type Box2D, type InputState } from './fpsMovement'
 import { direccionDe, esSolido, rayoMundo, sobre } from './mundo3d'
 import type { PantallaMira } from './partidaAim'
 import { escalaMovimiento } from './raton'
@@ -21,9 +21,11 @@ import { DEFUSE_DISTANCIA, resetSpike, SPIKE_SEGUNDOS, spikeState, updateSpike }
  */
 export type Fase3D = 'esperando' | 'jugando' | 'pausa' | 'fin'
 export interface Barra { id: number; movimiento: number; recoil: number }
+export type PosturaJugador = 'normal' | 'sigilo' | 'agachado' | 'aire'
 export interface Hud3D {
   arma: ArmaId; balas: number; recargando: boolean
   vida: number; bots: number; total: number; segundos: number
+  postura: PosturaJugador
   spike: { segundos: number; progreso: number; mitad: boolean; desactivando: boolean; cerca: boolean } | null
   /** Pasos de la guía ya limpios. */
   pasos: string
@@ -33,18 +35,27 @@ export interface Hud3D {
 }
 export interface Resultado3D { motivo: Motivo; ganada: boolean; ms: number; disparos: number; cabeza: number; cuerpo: number; limpios: number }
 
-const HUD_INICIAL: Hud3D = { arma: 'Vandal', balas: 25, recargando: false, vida: VIDA_JUGADOR, bots: 0, total: 0, segundos: 0, spike: null, pasos: '', golpe: null, herida: 0 }
+const HUD_INICIAL: Hud3D = {
+  arma: 'Vandal', balas: 25, recargando: false, vida: VIDA_JUGADOR, bots: 0, total: 0, segundos: 0,
+  postura: 'normal', spike: null, pasos: '', golpe: null, herida: 0,
+}
 // Al soltar el ratón con Esc, Chrome no deja volver a capturarlo hasta pasados 1,25 segundos.
 const MS_TRAS_ESC = 1300
-/** Lo que se sigue viendo la zona después de acabar la ronda, antes de soltar el ratón. */
 const S_DESPUES = 0.75
-/** Los saltos largos (cambiar de pestaña, un tirón) se reparten en pasos cortos: si no, se atravesarían las paredes. */
 const PASO = 1 / 60
 const SALTO_MAXIMO = 0.25
-const TECLAS: Record<string, keyof InputState> = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' }
+const TECLAS: Record<string, keyof InputState> = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+  ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd',
+  ShiftLeft: 'walk', ShiftRight: 'walk',
+  ControlLeft: 'crouch', ControlRight: 'crouch', KeyC: 'crouch',
+  Space: 'jump',
+}
 const TECLA_DEFUSE = 'Digit4'
-/** Las que el navegador usa con Ctrl. A pantalla completa, Chrome, Edge y Opera las dejan para el juego. */
-const TECLAS_RESERVADAS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyG', 'KeyT', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Tab']
+const TECLAS_RESERVADAS = [
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyG', 'KeyT', 'KeyN', 'KeyC',
+  'ShiftLeft', 'ControlLeft', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Tab',
+]
 
 interface Opciones {
   site: Site3DConfig
@@ -52,7 +63,6 @@ interface Opciones {
   ajustes: Ajustes3D
   sensibilidad: number
   cambiar: (a: Partial<Ajustes3D>) => void
-  /** Al cambiar de zona, al salir o al esconder la página: lo que se lleva jugado. */
   alGuardar: (c: Cuenta3D, cuando: 'cierre' | 'copia') => void
 }
 
@@ -67,20 +77,22 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
   const [error, setError] = useState('')
   const [roto, setRoto] = useState('')
   const [pantalla, setPantalla] = useState<PantallaMira>({ x: 0, y: 0, escala: 1, aumento: 1 })
-  // Sin lectura directa, el movimiento llega en píxeles de la web y no en pasos del ratón: ver raton.ts.
   const [escalaRaton, setEscalaRaton] = useState(1)
   const [fps, setFps] = useState(0)
 
-  const { rawInputActive, lock, unlock, setViewAngles, yawRef, pitchRef } = useValorantPointerLock({
+  const {
+    rawInputActive, lock, unlock, setViewAngles, applyRecoilTarget, decayRecoil,
+    yawRef, pitchRef, recoilYawRef, recoilPitchRef,
+  } = useValorantPointerLock({
     cameraRef, canvasRef, sensitivity: sensibilidad, calibrationFactor: ajustes.calibracion * escalaRaton,
   })
 
   const vivo = useRef({
     escena: null as Escena3D | null, fase: 'esperando' as Fase3D,
     escenario: site.entry as SiteScenario, solidos: [] as BlockGeometry[], choques: [] as Box2D[], bots: [] as Bot[],
-    arma: armaNueva(ajustes.arma), velocidad: new THREE.Vector3(), ritmo: 0,
-    teclas: { w: false, a: false, s: false, d: false } as InputState, gatillo: false, defuse: false,
-    /** Segundos de juego de esta ronda: los relojes de las armas van con él, así que la pausa los para. */
+    arma: armaNueva(ajustes.arma), velocidad: new THREE.Vector3(), fisica: createPlayerPhysicsState(0), ritmo: 0,
+    teclas: { w: false, a: false, s: false, d: false, walk: false, crouch: false, jump: false } as InputState,
+    gatillo: false, defuse: false, postura: 'normal' as PosturaJugador,
     reloj: 0, vida: VIDA_JUGADOR, fin: null as { motivo: Motivo; a: number } | null,
     ronda: { cabeza: 0, cuerpo: 0, fallos: 0, limpios: 0 },
     cuenta: cuentaNueva(zona), hechos: new Set<number>(), golpe: null as Hud3D['golpe'], heridas: 0,
@@ -93,7 +105,10 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     const v = vivo.current
     v.fase = f
     v.sucio = true
-    if (f !== 'jugando') { v.gatillo = v.defuse = false; Object.assign(v.teclas, { w: false, a: false, s: false, d: false }) }
+    if (f !== 'jugando') {
+      v.gatillo = v.defuse = false
+      Object.assign(v.teclas, QUIETO)
+    }
     setFase(f)
   }, [])
 
@@ -105,6 +120,7 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     const nuevo: Hud3D = {
       arma: v.arma.arma, balas: v.arma.balas[v.arma.arma], recargando: v.arma.recargaHasta !== null,
       vida: v.vida, bots: vivos(v.bots).length, total: v.bots.length, segundos: Math.floor(v.reloj),
+      postura: v.postura,
       spike: conSpike ? {
         segundos: Math.ceil(spikeState.timeLeft), progreso: Math.round(spikeState.defuseProgress * 20) / 20, mitad: spikeState.halfDefused,
         desactivando: spikeState.isDefusing, cerca: Math.hypot(camara.x - s[0], camara.z - s[2]) < DEFUSE_DISTANCIA,
@@ -114,7 +130,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     setHud((h) => (JSON.stringify(h) === JSON.stringify(nuevo) ? h : nuevo))
   })
 
-  /** Coloca al jugador y a los bots para otra ronda. No toca la geometría ni lo que se lleva contado. */
   const colocar = useEffectEvent(() => {
     const v = vivo.current
     const { escena } = v
@@ -123,15 +138,19 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     v.bots = crearBots(e.bots, Math.random)
     v.arma = armaNueva(ajustes.arma)
     v.velocidad.set(0, 0, 0)
-    Object.assign(v, { ritmo: 0, reloj: 0, vida: VIDA_JUGADOR, fin: null, hechos: new Set(), golpe: null, sucio: true, ronda: { cabeza: 0, cuerpo: 0, fallos: 0, limpios: 0 } })
-    escena.camara.position.set(e.playerSpawn[0], 1.62, e.playerSpawn[2])
+    v.fisica = createPlayerPhysicsState(e.playerSpawn[1] ?? 0)
+    Object.assign(v, {
+      ritmo: 0, postura: 'normal', reloj: 0, vida: VIDA_JUGADOR, fin: null,
+      hechos: new Set(), golpe: null, sucio: true,
+      ronda: { cabeza: 0, cuerpo: 0, fallos: 0, limpios: 0 },
+    })
+    escena.camara.position.set(e.playerSpawn[0], (e.playerSpawn[1] ?? 0) + 1.62, e.playerSpawn[2])
     setViewAngles(e.playerInitialYaw)
     escena.ponerBots(v.bots)
     escena.marcarPasos(v.hechos)
     escena.limpiarMarcas()
     escena.ponerArma(v.arma.arma)
     resetSpike(zona.modo === 'retake' && ajustes.spike && !!e.spikePosition, escena.spike ?? undefined)
-    // Un paso de cero segundos deja a cada bot en su sitio también con el movimiento apagado.
     avanzarBots(v.bots, 0, { reaccion: null, movimiento: ajustes.movimiento, jugador: [0, 0, 0], solidos: [], azar: Math.random })
     setBarras([])
     setResultado(null)
@@ -141,26 +160,24 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
 
   const cerrarCuenta = useEffectEvent((cuando: 'cierre' | 'copia') => alGuardar(vivo.current.cuenta, cuando))
 
-  // Cambiar de zona solo cambia las piezas: el renderizador, la cámara y el bucle siguen siendo los mismos.
-  const cargar = useEffectEvent((anterior: { site: Site3DConfig; modo: TrainingMode } | null) => {
+  const cargar = useEffectEvent((anterior: { site: Site3DConfig; modo: TrainingMode; mapa: string } | null) => {
     const v = vivo.current
     const { escena } = v
     if (!escena) return
     if (anterior) { cerrarCuenta('cierre'); v.cuenta = cuentaNueva(zona) }
     v.escenario = site[zona.modo]
-    if (anterior?.site !== site) {
+    if (anterior?.site !== site || anterior?.mapa !== zona.mapa) {
       v.solidos = site.geometry.filter(esSolido)
       v.choques = buildCollidersFromGeometry(site.geometry)
-      escena.ponerSite(site.geometry)
+      escena.ponerSite(site.geometry, zona.mapa, zona.site)
     }
     escena.ponerSpike(zona.modo === 'retake' ? v.escenario.spikePosition ?? null : null)
     escena.ponerGuia(v.escenario.clearingRoute)
     escena.verGuia(ajustes.guia)
     colocar()
   })
-  const cargada = useRef<{ site: Site3DConfig; modo: TrainingMode } | null>(null)
+  const cargada = useRef<{ site: Site3DConfig; modo: TrainingMode; mapa: string } | null>(null)
 
-  // ---------------------------------------------------------------- disparos
   const acabar = useEffectEvent((motivo: Motivo) => {
     const v = vivo.current
     if (v.fin) return
@@ -186,8 +203,20 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     if (!d) { if (!seguido && v.arma.recargaHasta !== null) sound.playEmptyClick(); return }
     if (d.arma === 'Vandal') sound.playVandal(); else sound.playPhantom()
 
+    // Agachado reduce el retroceso y la dispersión un 18 %, como en Valorant.
+    const escalaPostura = 1 - v.fisica.crouchT * 0.18
+    const patron = desvioRecoil(d.bala)
+    const kickX = patron.x * 0.72 * escalaPostura
+    const kickY = patron.y * 0.72 * escalaPostura
+    applyRecoilTarget(kickX, kickY)
+
+    const desvioRestante = {
+      x: d.desvio.x * escalaPostura - kickX,
+      y: d.desvio.y * escalaPostura - kickY,
+    }
+
     const origen = camara.position.toArray() as Vec3
-    const hacia = direccionDe(yawRef.current, pitchRef.current, d.desvio)
+    const hacia = direccionDe(yawRef.current + recoilYawRef.current, pitchRef.current + recoilPitchRef.current, desvioRestante)
     const pared = rayoMundo(origen, hacia, v.solidos)
     const dado = rayoBots(origen, hacia, v.bots, pared?.distancia ?? 120)
     v.escena.trazar(null, dado ? sobre(origen, hacia, dado.distancia) : pared?.punto ?? sobre(origen, hacia, 90))
@@ -208,7 +237,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
         v.escena.tumbar(dado.bot.id)
         for (const s of v.escenario.clearingRoute?.steps ?? []) if (s.linkedBotId === dado.bot.id) v.hechos.add(s.order)
         v.escena.marcarPasos(v.hechos)
-        // Con la Spike en marcha, limpiar no basta: hay que desactivarla.
         if (!vivos(v.bots).length && !spikeState.active) acabar('limpia')
       }
     } else if (pared) v.escena.dejarMarca(pared.punto, pared.normal)
@@ -219,7 +247,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     if (recargar(v.arma, v.reloj)) { sound.playReload(); v.escena?.bajarArma() }
   }
 
-  // ---------------------------------------------------------------- un paso de juego
   const avanzar = useEffectEvent((dt: number) => {
     const v = vivo.current
     const escena = v.escena!
@@ -229,16 +256,25 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     v.cuenta.ms += dt * 1000
     avanzarArma(v.arma, v.reloj)
 
+    const disparandoActivo = v.gatillo && v.arma.recargaHasta === null && v.arma.balas[v.arma.arma] > 0
+    decayRecoil(dt, disparandoActivo && v.reloj - v.arma.ultimo < 0.16)
+
     const spike = v.escenario.spikePosition
     const lejos = spike ? Math.hypot(camara.position.x - spike[0], camara.position.z - spike[2]) : Infinity
     updateSpike(dt, v.defuse, lejos, escena.spike ?? undefined)
     if (spikeState.status === 'exploded') { acabar('explota'); return }
     if (spikeState.status === 'defused') { acabar('desactivada'); return }
 
-    // Desactivando no se anda ni se dispara, como en Valorant.
     const quieto = spikeState.isDefusing
     if (quieto) escena.bajarArma()
-    v.ritmo = updatePlayerMovement(camara, v.velocidad, yawRef.current, quieto ? QUIETO : v.teclas, v.choques, dt).speedRatio
+    const mov = updatePlayerMovement(camara, v.velocidad, yawRef.current, quieto ? QUIETO : v.teclas, v.choques, dt, undefined, v.fisica)
+    v.ritmo = mov.accuracyRatio
+    v.postura = !mov.grounded ? 'aire' : mov.crouchT > 0.4 ? 'agachado' : v.teclas.walk ? 'sigilo' : 'normal'
+    escena.informarMovimiento(mov.speedRatio, mov.crouchT, mov.grounded)
+
+    if (mov.jumped) sound.playJump()
+    if (mov.landed) sound.playLand()
+    if (mov.footstep) sound.playFootstep(v.fisica.feetY > 0.4)
 
     const sucesos = avanzarBots(v.bots, dt, {
       reaccion: ajustes.combate ? REACCION_BOT[ajustes.dificultad] : null, movimiento: ajustes.movimiento,
@@ -267,7 +303,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     const dt = Math.min(SALTO_MAXIMO, real)
     if (v.fase === 'jugando') {
       for (let queda = dt; queda > 1e-6 && v.fase === 'jugando'; queda -= PASO) avanzar(Math.min(PASO, queda))
-      // Explotada se queda como está; desactivada, el anillo termina su último pulso.
       if (spikeState.status === 'defused') v.escena.spike?.update(dt, true)
       publicar()
       v.muestras.n++
@@ -280,7 +315,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     v.sucio = false
   })
 
-  // ---------------------------------------------------------------- entrar, pausar y salir
   const empezar = useCallback(async () => {
     if (pidiendo.current) return
     pidiendo.current = true
@@ -290,7 +324,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
       const falta = vivo.current.soltado + MS_TRAS_ESC - performance.now()
       if (falta > 0) await new Promise((ok) => setTimeout(ok, falta))
       const directo = await lock()
-      // Después de capturar: la pantalla completa gasta el permiso que da el clic.
       if (montado.current && !document.fullscreenElement && caja.current?.requestFullscreen) {
         try {
           await caja.current.requestFullscreen()
@@ -318,7 +351,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
 
   const alPulsarTecla = useEffectEvent((e: KeyboardEvent) => {
     const v = vivo.current
-    // En los campos de la pausa se escribe: ahí las teclas no son del juego.
     if (v.fase !== 'jugando' && e.target instanceof HTMLElement && e.target.matches('input:not([type=range]), select, textarea')) return
     if (e.code === 'KeyG' && !e.repeat) { cambiar({ guia: !ajustes.guia }); return }
     if (v.fase === 'pausa' || v.fase === 'fin') { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); reiniciar() } return }
@@ -352,7 +384,6 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     }, { signal })
     document.addEventListener('mouseup', (e) => {
       if (e.button === 0) vivo.current.gatillo = false
-      // Los botones laterales no deben cambiar de página a media ronda.
       if (e.button > 2) e.preventDefault()
     }, { signal })
     document.addEventListener('pointerlockchange', () => {
@@ -363,13 +394,11 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
     document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); cerrarCuenta('copia') } }, { signal })
     window.addEventListener('pagehide', () => cerrarCuenta('copia'), { signal })
     window.addEventListener('blur', pausar, { signal })
-    // Con Ctrl apretado, la W cierra la pestaña: al menos, que pregunte antes.
     window.addEventListener('beforeunload', (e) => { if (vivo.current.fase === 'jugando') e.preventDefault() }, { signal })
     caja.current!.addEventListener('contextmenu', (e) => e.preventDefault(), { signal })
     return () => control.abort()
   }, [pausar])
 
-  /** Ajusta el dibujo al tamaño de la ventana y deja la mirilla en el píxel exacto del centro. */
   const medir = useEffectEvent(() => {
     const [v, canvas] = [vivo.current, canvasRef.current]
     if (!canvas || !v.escena) return
@@ -394,7 +423,7 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
       return
     }
     cargar(null)
-    cargada.current = { site, modo: zona.modo }
+    cargada.current = { site, modo: zona.modo, mapa: zona.mapa }
     medir()
     void empezar()
   })
@@ -424,13 +453,12 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
 
   useEffect(() => {
     const antes = cargada.current
-    if (!antes || (antes.site === site && antes.modo === zona.modo)) return
+    if (!antes || (antes.site === site && antes.modo === zona.modo && antes.mapa === zona.mapa)) return
     cargar(antes)
-    cargada.current = { site, modo: zona.modo }
-  }, [site, zona.modo])
+    cargada.current = { site, modo: zona.modo, mapa: zona.mapa }
+  }, [site, zona.modo, zona.mapa])
   useEffect(() => { vivo.current.escena?.verGuia(ajustes.guia); vivo.current.sucio = true }, [ajustes.guia, zona.modo, site])
   useEffect(() => { sound.muted = !ajustes.sonido }, [ajustes.sonido])
-  // La Spike, los disparos de los bots y su movimiento cambian la ronda entera: se empieza otra.
   const reglas = `${ajustes.spike}|${ajustes.combate}|${ajustes.movimiento}|${ajustes.dificultad}`
   const reglasAntes = useRef(reglas)
   useEffect(() => {
@@ -442,8 +470,7 @@ export function usePartida3D({ site, zona, ajustes, sensibilidad, cambiar, alGua
   return {
     caja, canvasRef, fase, hud, barras, resultado, error, roto, pantalla, rawInputActive, fps, empezar, pausar, reiniciar,
     segundosSpike: SPIKE_SEGUNDOS,
-    /** Lo jugado hasta ahora en esta zona, para enseñarlo en la pausa. */
     cuenta: () => vivo.current.cuenta,
   }
 }
-const QUIETO: InputState = { w: false, a: false, s: false, d: false }
+const QUIETO: InputState = { w: false, a: false, s: false, d: false, walk: false, crouch: false, jump: false }

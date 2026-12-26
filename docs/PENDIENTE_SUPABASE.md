@@ -40,9 +40,7 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ## 2. Qué tiene que ejecutar Marcos (o su Claude) en Supabase y Vercel
 
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
-> **PENDIENTE (Permisos en Supabase):** Marcos, invita a Burgui al proyecto/organización de Supabase (**Organization Settings → Team → Invite member**) con permisos de edición/admin para que pueda aplicar cambios SQL y Edge Functions directamente.
->
-> **PENDIENTE (Casino sincronizado entre todo el equipo):** ejecutar el bloque de `casino_perfiles` y `casino_tradeos` del final de `supabase/schema.sql` (justo antes de `notify pgrst, 'reload schema';`) para que los saldos, las colecciones de cartas, el ranking y los tradeos se compartan entre todos los ordenadores. Mientras no se ejecute, el Casino funciona sin errores usando `localStorage`.
+> **Permisos en Supabase y Casino sincronizado: hecho el 26/12/2026.** Burgui ya tiene acceso al proyecto `er-melo-de-cadiz` y se ejecutó el bloque de `casino_perfiles` y `casino_tradeos` del final de `supabase/schema.sql` (con RLS `privado.es_miembro()` y `notify pgrst, 'reload schema'`). Saldos, colecciones de cartas, ranking y tradeos P2P ya se sincronizan entre todo el equipo en tiempo real.
 >
 > **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #37, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >

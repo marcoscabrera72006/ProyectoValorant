@@ -76,6 +76,14 @@ export const sunsetSiteA: Site3DConfig = {
     { id: 'caja-16', position: [-8.69, 1.1, 6.71], size: [1.93, 2.2, 2.05], kind: 'box' },
     { id: 'caja-20', position: [-12.73, 1.1, 11.75], size: [1.98, 2.2, 2.07], rotationY: -0.785, kind: 'box' },
     { id: 'caja-27', position: [-8.69, 1.1, 28.62], size: [1.93, 2.2, 2.05], kind: 'box' },
+    // Escalón subible en cajas de Site/Default y arquitectura californiana de Sunset A (Elbow, Link, Main)
+    { id: 'caja-escalon-site', position: [0.45, 0.55, 4.15], size: [1.15, 1.1, 1.15], rotationY: -0.785, kind: 'box' },
+    { id: 'rampa-elbow-a', position: [-17.4, 0.45, 18.2], size: [2.2, 0.9, 3.2], kind: 'ramp', rampDir: '+z' },
+    { id: 'arco-elbow-a', position: [-14.8, 4.35, 7.93], size: [7.8, 0.75, 0.8], kind: 'accent', color: '#e07a48' },
+    { id: 'arco-main-sunset-a', position: [-4.2, 4.35, 19.95], size: [8.4, 0.75, 0.8], kind: 'accent', color: '#c85a3b' },
+    { id: 'arco-link-sunset-a', position: [-14.2, 4.35, -4.6], size: [6.2, 0.7, 0.7], kind: 'accent', color: '#e07a48' },
+    { id: 'toldo-alley-a', position: [-0.5, 3.65, -28.4], size: [7.5, 0.25, 1.4], kind: 'accent', color: '#d96b43' },
+    { id: 'neon-sunset-a', position: [19.42, 3.1, 6.5], size: [0.16, 0.45, 4.8], kind: 'accent', color: '#fb923c' },
   ],
   entry: {
     playerSpawn: [-16.59, 0, 32.52],

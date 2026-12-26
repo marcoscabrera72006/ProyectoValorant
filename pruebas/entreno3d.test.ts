@@ -4,7 +4,7 @@ import { ARMAS, DEADZONE_VALORANT, DISPARO_BOT, REACCION_BOT } from '../src/data
 import type { BlockGeometry, BotSpawn, Vec3 } from '../src/data/maps3d/types'
 import { armaNueva, avanzarArma, cambiarArma, danoDe, desvioRecoil, disparar, errorMovimiento, recargar } from '../src/lib/armas3d'
 import { avanzarBots, crearBots, ojosDe, OJOS_BOT, PARTES, rayoBots, sitioQuieto, type Mundo } from '../src/lib/bots3d'
-import { buildCollidersFromGeometry, collidesXZ, updatePlayerMovement, type InputState } from '../src/lib/fpsMovement'
+import { buildCollidersFromGeometry, collidesXZ, createPlayerPhysicsState, updatePlayerMovement, type InputState } from '../src/lib/fpsMovement'
 import { bordeZona, direccionDe, lineaLimpia, rayoCaja, rayoMundo } from '../src/lib/mundo3d'
 import { cm360 } from '../src/lib/sensibilidad'
 import type { Ajustes3D } from '../src/lib/ajustes3d'
@@ -131,6 +131,41 @@ test('se resbala por las paredes sin atravesarlas, también por las giradas', ()
 test('por debajo de lo que está en alto se pasa; el suelo del site no estorba', () => {
   assert.equal(buildCollidersFromGeometry([bloque([0, 3, 0], [4, 0.4, 4]), bloque([0, 0.01, 0], [4, 0.02, 4], { kind: 'site-floor' })]).length, 0)
   assert.equal(buildCollidersFromGeometry([bloque([0, 0.5, 0], [4, 1, 4], { kind: 'box' })]).length, 1)
+})
+test('counter-strafe frena en seco mucho antes que soltar, walk y crouch reducen ritmo y saltar permite subir a cajas y rampas', () => {
+  const sinContra = cuerpo()
+  andar(sinContra, { d: true }, 0.5)
+  const suelto = andar(sinContra, {}, 0.05)
+
+  const conContra = cuerpo()
+  andar(conContra, { d: true }, 0.5)
+  const frenado = andar(conContra, { a: true }, 0.05)
+  assert.ok(frenado.speedRatio < DEADZONE_VALORANT && frenado.speed < suelto.speed * 0.55)
+
+  const sigilo = cuerpo()
+  cerca(andar(sigilo, { w: true, walk: true }, 0.6).speed, 5.4 * 0.55, 0.02)
+
+  // Salto encima de una caja de 1,1 m y subida por rampa
+  const cajaBaja = buildCollidersFromGeometry([
+    bloque([0, 0.55, -1.6], [2, 1.1, 2], { kind: 'box' }),
+    bloque([4, 1.1, -2], [2, 2.2, 4], { kind: 'ramp', rampDir: '-z' }),
+  ])
+  const j = cuerpo(0, 0)
+  const st = createPlayerPhysicsState(0)
+  const enAire = updatePlayerMovement(j.camara as never, j.velocidad as never, 0, { ...QUIETO, jump: true, w: true }, cajaBaja, 1 / 60, undefined, st)
+  assert.equal(enAire.grounded, false)
+  assert.equal(enAire.accuracyRatio, 1)
+  for (let i = 0; i < 60; i++) {
+    updatePlayerMovement(j.camara as never, j.velocidad as never, 0, { ...QUIETO, w: i < 24 }, cajaBaja, 1 / 60, undefined, st)
+  }
+  assert.equal(st.grounded, true)
+  cerca(st.feetY, 1.1, 0.02)
+
+  // Agacharse baja la vista a ~1,15 m sobre la superficie actual
+  for (let i = 0; i < 30; i++) {
+    updatePlayerMovement(j.camara as never, j.velocidad as never, 0, { ...QUIETO, crouch: true }, cajaBaja, 1 / 60, undefined, st)
+  }
+  cerca(j.camara.position.y, 1.1 + 1.15, 0.03)
 })
 
 // ---------------------------------------------------------------- rayos

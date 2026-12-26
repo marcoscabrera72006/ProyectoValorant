@@ -60,6 +60,14 @@ export const abyssSiteB: Site3DConfig = {
     { id: 'torre', position: [4.79, 1.1, -7.86], size: [23.64, 2.2, 3.96], kind: 'wall' },
     { id: 'torre-2', position: [12.72, 1.1, -12.78], size: [7.8, 2.2, 5.88], kind: 'wall' },
     { id: 'puente', position: [-3.1, 2.05, -3.8], size: [1.6, 0.3, 4.15], kind: 'wall' },
+    // Rampas subibles a Torre B y Plataforma B + arquitectura Hourglass en bordes del abismo
+    { id: 'rampa-torre-b', position: [18.25, 1.1, -12.6], size: [3.2, 2.2, 2.4], kind: 'ramp', rampDir: '-x' },
+    { id: 'rampa-plat-b', position: [-2.85, 1.1, 11.9], size: [2.6, 2.2, 3.5], kind: 'ramp', rampDir: '-z' },
+    { id: 'arco-main-b', position: [12.5, 4.35, 25.75], size: [6.5, 0.7, 0.75], kind: 'accent', color: '#c89d46' },
+    { id: 'arco-link-b', position: [25.5, 4.35, 2.83], size: [5.4, 0.7, 0.7], kind: 'accent', color: '#c89d46' },
+    { id: 'baliza-danger-1', position: [-9.34, 0.65, 14.65], size: [0.45, 0.95, 0.45], kind: 'accent', color: '#d4a853' },
+    { id: 'baliza-danger-2', position: [-9.34, 0.65, 25.5], size: [0.45, 0.95, 0.45], kind: 'accent', color: '#d4a853' },
+    { id: 'cornisa-torre-b', position: [4.79, 2.26, -5.88], size: [23.6, 0.14, 0.18], kind: 'accent', color: '#d4a853' },
   ],
   entry: {
     playerSpawn: [24.92, 0, 28.12],

@@ -118,7 +118,14 @@ export function Hud3D({ titulo, ajustes, hud, barras, ruta }: {
           <p className="font-titulo text-4xl leading-none font-bold tabular-nums">
             {hud.recargando ? <span className="text-2xl text-ambar">Recargando…</span> : <><span className={hud.balas <= 5 ? 'text-rojo' : ''}>{hud.balas}</span><span className="text-xl text-gris"> / {arma.cargador}</span></>}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gris"><Tecla>{arma.tecla}</Tecla>{arma.id}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gris">
+            <Tecla>{arma.tecla}</Tecla>{arma.id}
+            {hud.postura !== 'normal' && (
+              <span className="ml-1 border border-linea/70 bg-alza/70 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-oro-brillo uppercase">
+                {hud.postura === 'agachado' ? 'Agachado' : hud.postura === 'sigilo' ? 'Sigilo' : 'En el aire'}
+              </span>
+            )}
+          </p>
         </div>
       </div>
     </div>

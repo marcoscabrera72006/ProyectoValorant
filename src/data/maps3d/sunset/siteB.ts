@@ -64,6 +64,14 @@ export const sunsetSiteB: Site3DConfig = {
     { id: 'caja-22', position: [22.47, 1.1, 7.02], size: [1.93, 2.2, 4.93], kind: 'box' },
     { id: 'caja-26', position: [1.44, 1.1, 21.98], size: [1.93, 2.2, 2.05], kind: 'box' },
     { id: 'caja-31', position: [-2.57, 1.1, 30.12], size: [1.93, 2.2, 2.05], kind: 'box' },
+    // Monumento central icónico de Sunset B, escalón subible en Market y arcos de Boba / Market / Main
+    { id: 'caja-escalon-market', position: [22.47, 0.55, 3.95], size: [1.3, 1.1, 1.1], kind: 'box' },
+    { id: 'rampa-boba-b', position: [17.8, 0.45, -15.5], size: [2.4, 0.9, 3.4], kind: 'ramp', rampDir: '-z' },
+    { id: 'obelisco-central-base', position: [1.42, 4.5, 0.99], size: [5.8, 1.1, 6.4], kind: 'accent', color: '#c85a3b' },
+    { id: 'obelisco-central-cima', position: [1.42, 5.65, 0.99], size: [3.6, 1.3, 4.1], kind: 'accent', color: '#fb923c' },
+    { id: 'arco-market-b', position: [14.5, 4.35, 10.3], size: [2.2, 0.75, 5.6], kind: 'accent', color: '#e07a48' },
+    { id: 'arco-main-sunset-b', position: [-2.5, 4.35, 17.33], size: [7.2, 0.75, 0.8], kind: 'accent', color: '#c85a3b' },
+    { id: 'toldo-boba-b', position: [9.8, 3.6, -22.7], size: [8.5, 0.25, 1.3], kind: 'accent', color: '#d96b43' },
   ],
   entry: {
     playerSpawn: [6.3, 0, 26.21],

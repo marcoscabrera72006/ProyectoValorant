@@ -121,8 +121,11 @@ function Menu({ ajustes, cambiar, directo, fps }: { ajustes: Ajustes3D; cambiar:
 
 export function Controles({ una }: { una?: boolean }) {
   const filas: [string[], string][] = [
-    [['W', 'A', 'S', 'D'], 'Moverte. Para antes de disparar: corriendo, la bala se va.'],
-    [['Clic izquierdo'], 'Disparar. Mantenlo para la ráfaga.'],
+    [['W', 'A', 'S', 'D'], 'Moverte y hacer counter-strafe. Para antes de disparar.'],
+    [['Shift'], 'Caminar en silencio (55 % de velocidad, sin pasos).'],
+    [['Ctrl', 'C'], 'Agacharte (−18 % de retroceso y perfil más bajo).'],
+    [['Espacio'], 'Saltar para hacer jump-peek o subir a cajas bajas y plataformas.'],
+    [['Clic izquierdo'], 'Disparar. Tira del ratón hacia abajo para controlar el spray.'],
     [['1', '2'], 'Vandal y Phantom.'],
     [['R'], 'Recargar mientras juegas. En la pausa y al acabar la ronda, reinicia la zona.'],
     [['4'], 'Desactivar la Spike, a menos de 2,5 metros. A los 3,5 s se guarda la mitad.'],

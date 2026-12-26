@@ -16,7 +16,7 @@ export function PlanoSite({ site, modo, className = '' }: { site: Site3DConfig; 
       {bloques.map((b) => (
         <rect key={b.id} x={-b.size[0] / 2} y={-b.size[2] / 2} width={b.size[0]} height={b.size[2]}
           transform={`translate(${b.position[0]} ${b.position[2]}) rotate(${(-(b.rotationY ?? 0) * 180) / Math.PI})`}
-          className={b.kind === 'site-floor' ? 'fill-rojo/20' : b.kind === 'accent' ? 'fill-rojo' : b.kind === 'box' ? 'fill-gris/70' : 'fill-linea'}
+          className={b.kind === 'site-floor' ? 'fill-rojo/20' : b.kind === 'accent' ? 'fill-rojo' : b.kind === 'ramp' ? 'fill-ambar/45' : b.kind === 'box' ? 'fill-gris/70' : 'fill-linea'}
           opacity={b.position[1] - b.size[1] / 2 > 1.8 ? 0.45 : 1} />
       ))}
       {bordeZona(site.geometry.filter((b) => b.kind === 'site-floor')).map(([x1, y1, x2, y2]) => <line key={`${x1} ${y1} ${x2} ${y2}`} {...{ x1, y1, x2, y2 }} className="stroke-rojo" strokeWidth="0.15" strokeLinecap="square" />)}

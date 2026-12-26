@@ -2,13 +2,18 @@ export type Vec2 = [x: number, z: number];
 export type Vec3 = [x: number, y: number, z: number];
 export type SiteKey = 'A' | 'B' | 'C';
 export type TrainingMode = 'entry' | 'retake';
+export type RampDirection = '+x' | '-x' | '+z' | '-z';
+export type BlockMaterial = 'wall' | 'radianite' | 'crate' | 'metal' | 'stone' | 'wood' | 'curb';
 
 export interface BlockGeometry {
   id: string;
   position: Vec3;
   size: Vec3;
   rotationY?: number;
-  kind?: 'wall' | 'box' | 'site-floor' | 'accent';
+  kind?: 'wall' | 'box' | 'site-floor' | 'accent' | 'ramp';
+  /** Dirección en ejes locales hacia donde sube la rampa (de base Y-size/2 a cima Y+size/2). */
+  rampDir?: RampDirection;
+  material?: BlockMaterial;
   color?: string;
 }
 

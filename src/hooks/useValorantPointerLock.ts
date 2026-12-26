@@ -28,6 +28,9 @@ export function useValorantPointerLock({
 
   const yawRef = useRef(initialYaw);
   const pitchRef = useRef(0);
+  /** Retroceso acumulado sobre la cámara (en radianes) que se recupera suavemente al soltar el gatillo. */
+  const recoilPitchRef = useRef(0);
+  const recoilYawRef = useRef(0);
   const sensRef = useRef(sensitivity);
   const calRef = useRef(calibrationFactor);
   const lockedAtRef = useRef(0);
@@ -35,6 +38,15 @@ export function useValorantPointerLock({
 
   useEffect(() => { sensRef.current = sensitivity; }, [sensitivity]);
   useEffect(() => { calRef.current = calibrationFactor; }, [calibrationFactor]);
+
+  const syncCameraRotation = useCallback(() => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    camera.rotation.order = 'YXZ';
+    const pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitchRef.current + recoilPitchRef.current));
+    const yaw = yawRef.current + recoilYawRef.current;
+    camera.rotation.set(pitch, yaw, 0);
+  }, [cameraRef]);
 
   /** Pide `unadjustedMovement` y, si el navegador no lo tiene, captura sin él. Si no deja capturar, lanza el error. */
   const lock = useCallback(async () => {
@@ -52,12 +64,31 @@ export function useValorantPointerLock({
   const setViewAngles = useCallback((yaw: number, pitch = 0) => {
     yawRef.current = yaw;
     pitchRef.current = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch));
-    const camera = cameraRef.current;
-    if (camera) {
-      camera.rotation.order = 'YXZ';
-      camera.rotation.set(pitchRef.current, yawRef.current, 0);
+    recoilPitchRef.current = 0;
+    recoilYawRef.current = 0;
+    syncCameraRotation();
+  }, [syncCameraRotation]);
+
+  /** Aplica el tirón visual de recoil a la cámara (en grados), estilo Valorant. */
+  const applyRecoilTarget = useCallback((targetYawDeg: number, targetPitchDeg: number) => {
+    recoilYawRef.current = -targetYawDeg * DEG_TO_RAD;
+    recoilPitchRef.current = targetPitchDeg * DEG_TO_RAD;
+    syncCameraRotation();
+  }, [syncCameraRotation]);
+
+  /** Recupera suavemente el retroceso visual cuando se deja de disparar. */
+  const decayRecoil = useCallback((dt: number, shooting: boolean) => {
+    if (shooting) return;
+    if (Math.abs(recoilPitchRef.current) < 1e-4 && Math.abs(recoilYawRef.current) < 1e-4) {
+      recoilPitchRef.current = 0;
+      recoilYawRef.current = 0;
+      return;
     }
-  }, [cameraRef]);
+    const factor = Math.exp(-dt * 11);
+    recoilPitchRef.current *= factor;
+    recoilYawRef.current *= factor;
+    syncCameraRotation();
+  }, [syncCameraRotation]);
 
   useEffect(() => {
     const handlePointerLockChange = () => {
@@ -65,23 +96,30 @@ export function useValorantPointerLock({
       if (locked) ignoreJump();
       setIsLocked(locked);
     };
-    // Sin lectura directa, el primer aviso trae lo que hay del cursor al centro, aunque llegue mucho después.
     const ignoreJump = () => { lockedAtRef.current = performance.now(); skipNextRef.current = true; };
 
     const handleMouseMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== canvasRef.current) return;
       if (performance.now() - lockedAtRef.current < MS_SIN_MOVER) return;
       if (skipNextRef.current) { skipNextRef.current = false; return; }
-      const camera = cameraRef.current;
-      if (!camera) return;
+      if (!cameraRef.current) return;
 
       const radPerCount = sensRef.current * VALORANT_YAW * DEG_TO_RAD * calRef.current;
-      yawRef.current -= e.movementX * radPerCount;
-      pitchRef.current -= e.movementY * radPerCount;
+      const dYaw = -e.movementX * radPerCount;
+      const dPitch = -e.movementY * radPerCount;
+
+      // Si el jugador tira del ratón hacia abajo durante la ráfaga, consume primero el recoil acumulado (como en Valorant).
+      if (dPitch < 0 && recoilPitchRef.current > 0) {
+        const absorb = Math.min(recoilPitchRef.current, -dPitch);
+        recoilPitchRef.current -= absorb;
+        pitchRef.current += dPitch + absorb;
+      } else {
+        pitchRef.current += dPitch;
+      }
+      yawRef.current += dYaw;
       pitchRef.current = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitchRef.current));
 
-      camera.rotation.order = 'YXZ';
-      camera.rotation.set(pitchRef.current, yawRef.current, 0);
+      syncCameraRotation();
     };
 
     document.addEventListener('pointerlockchange', handlePointerLockChange);
@@ -92,7 +130,19 @@ export function useValorantPointerLock({
       document.removeEventListener('fullscreenchange', ignoreJump);
       document.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [cameraRef, canvasRef]);
+  }, [cameraRef, canvasRef, syncCameraRotation]);
 
-  return { isLocked, rawInputActive, lock, unlock, setViewAngles, yawRef, pitchRef };
+  return {
+    isLocked,
+    rawInputActive,
+    lock,
+    unlock,
+    setViewAngles,
+    applyRecoilTarget,
+    decayRecoil,
+    yawRef,
+    pitchRef,
+    recoilYawRef,
+    recoilPitchRef,
+  };
 }

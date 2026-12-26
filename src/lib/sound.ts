@@ -2,6 +2,7 @@ import { contextoAudio } from './audio';
 
 class TacticalAudio {
   public muted = false;
+  private stepToggle = false;
 
   /** El AudioContext es el de toda la web (audio.ts): cada navegador solo deja abrir unos pocos. */
   private getContext(): AudioContext | null {
@@ -75,13 +76,31 @@ class TacticalAudio {
   }
 
   public playVandal(): void {
-    this.playNoise(0.11, 1200, 0.35, 'lowpass');
-    this.playTone(180, 48, 0.09, 0.3, 'triangle');
+    this.playNoise(0.11, 1300, 0.36, 'lowpass');
+    this.playTone(195, 46, 0.095, 0.32, 'triangle');
   }
 
   public playPhantom(): void {
-    this.playNoise(0.075, 2200, 0.18, 'bandpass');
-    this.playTone(260, 90, 0.055, 0.14, 'sine');
+    this.playNoise(0.072, 2300, 0.19, 'bandpass');
+    this.playTone(270, 92, 0.055, 0.15, 'sine');
+  }
+
+  public playFootstep(elevated = false): void {
+    this.stepToggle = !this.stepToggle;
+    const base = elevated ? 210 : 135;
+    const f = this.stepToggle ? base : base * 1.12;
+    this.playNoise(0.045, elevated ? 950 : 520, 0.08, 'bandpass');
+    this.playTone(f, f * 0.52, 0.05, 0.09, 'triangle');
+  }
+
+  public playJump(): void {
+    this.playNoise(0.055, 420, 0.07, 'lowpass');
+    this.playTone(120, 175, 0.06, 0.07, 'sine');
+  }
+
+  public playLand(): void {
+    this.playNoise(0.08, 380, 0.14, 'lowpass');
+    this.playTone(145, 52, 0.085, 0.15, 'triangle');
   }
 
   public playEmptyClick(): void {

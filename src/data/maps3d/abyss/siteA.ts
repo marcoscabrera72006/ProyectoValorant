@@ -68,6 +68,15 @@ export const abyssSiteA: Site3DConfig = {
     { id: 'caja-11', position: [-6.21, 1.1, 22.29], size: [1.74, 2.2, 1.98], kind: 'box' },
     { id: 'torre', position: [-18.98, 1.4, 7.54], size: [8.31, 2.8, 11.76], kind: 'wall' },
     { id: 'torre-borde', position: [-14.15, 1.4, 9.39], size: [1.34, 2.8, 6.26], kind: 'wall' },
+    // Rampa táctica para subir a Torre (Heaven A) y detalles Hourglass sobre el abismo
+    { id: 'rampa-torre-a', position: [-12.58, 1.4, 10.6], size: [1.8, 2.8, 2.6], kind: 'ramp', rampDir: '-x' },
+    { id: 'arco-main-a', position: [-1.2, 4.35, 20.95], size: [6.8, 0.7, 0.75], kind: 'accent', color: '#c89d46' },
+    { id: 'arco-ct-a', position: [-6.2, 4.35, -16.25], size: [5.6, 0.7, 0.7], kind: 'accent', color: '#c89d46' },
+    { id: 'viga-abismo-1', position: [2.79, -0.25, 5.34], size: [7.2, 0.25, 0.35], kind: 'accent', color: '#2b3948' },
+    { id: 'viga-abismo-2', position: [2.79, -0.25, 5.34], size: [0.35, 0.25, 7.2], kind: 'accent', color: '#2b3948' },
+    { id: 'baliza-puente-1', position: [9.35, 0.65, 1.91], size: [0.45, 0.95, 0.45], kind: 'accent', color: '#d4a853' },
+    { id: 'baliza-puente-2', position: [9.35, 0.65, 8.76], size: [0.45, 0.95, 0.45], kind: 'accent', color: '#d4a853' },
+    { id: 'cornisa-torre-a', position: [-13.45, 2.88, 9.39], size: [0.18, 0.16, 6.26], kind: 'accent', color: '#d4a853' },
   ],
   entry: {
     playerSpawn: [-15.98, 0, 25.56],

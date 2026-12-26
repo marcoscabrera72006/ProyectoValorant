@@ -49,8 +49,8 @@ export function rayoEsfera(origen: Vec3, direccion: Vec3, centro: Vec3, radio: n
   return t >= 0 ? t : null
 }
 
-/** Lo que para balas y miradas. El suelo del site y los acentos son dibujos. */
-export const esSolido = (b: BlockGeometry) => b.kind !== 'site-floor' && b.kind !== 'accent'
+/** Lo que para balas y miradas. El suelo del site, las rampas en cuña y los acentos no bloquean rayos como cubo lleno. */
+export const esSolido = (b: BlockGeometry) => b.kind !== 'site-floor' && b.kind !== 'accent' && b.kind !== 'ramp'
 
 /**
  * El borde de la zona de plantar, en tramos `[x1, z1, x2, z2]`. Cuando son varios rectángulos pegados, sin las rayas

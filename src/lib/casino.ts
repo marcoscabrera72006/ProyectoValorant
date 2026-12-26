@@ -24,6 +24,7 @@ export interface EstadoCasinoJugador {
 
 export interface DesgloseRecompensaPartida {
   partidaId: string
+  clavesCobro: string[]
   fecha: string
   rival: string
   marcador: string
@@ -111,15 +112,69 @@ export function cargarEstadoCasino(perfilId: string): EstadoCasinoJugador {
 }
 
 /**
+ * Solo las partidas oficiales importadas desde Riot (con `riot_match_id`) y competitivas/scrim/torneo
+ * pueden otorgar Melocoins: bloquea inventar partidas manuales o farmear Deathmatches (`Amistoso`).
+ */
+export function partidaElegibleRecompensa(partida: {
+  riot_match_id?: string | null
+  tipo?: string
+}): boolean {
+  if (!partida.riot_match_id || !partida.riot_match_id.trim()) return false
+  return partida.tipo !== 'Amistoso'
+}
+
+/**
+ * Devuelve las claves inmutables de una partida para evitar cobrarla dos veces al borrarla y re-importarla:
+ * - `partida.id` (retrocompatibilidad con cobros anteriores)
+ * - `riot:<riot_match_id>` (identificador inmutable de Riot, no cambia aunque se borre y re-importe)
+ * - `huella:<fecha>|<mapa>|<marcador>|<k/d/a>|<agente>` (bloquea duplicados por contenido)
+ */
+export function clavesCobroPartida(
+  partida: {
+    id: string
+    riot_match_id?: string | null
+    fecha: string
+    mapa_id?: string | null
+    favor: number
+    contra: number
+  },
+  stat: { k: number; d: number; a: number; agente?: string | null },
+): string[] {
+  const claves = [partida.id]
+  const riotId = partida.riot_match_id?.trim().toLowerCase()
+  if (riotId) claves.push(`riot:${riotId}`)
+  const agente = (stat.agente ?? '').trim().toLowerCase()
+  claves.push(
+    `huella:${partida.fecha}|${partida.mapa_id ?? ''}|${partida.favor}-${partida.contra}|${stat.k}/${stat.d}/${stat.a}|${agente}`,
+  )
+  return claves
+}
+
+/** Comprueba si cualquiera de las claves de la partida ya figura como cobrada. */
+export function partidaYaCobrada(claves: readonly string[], cobradas: ReadonlySet<string>): boolean {
+  return claves.some((c) => cobradas.has(c))
+}
+
+/**
  * Calcula los Melocoins ganados en una partida importada según el rendimiento individual y del equipo.
  * Se evalúa exclusivamente dentro del Casino para mantener el resto de la app libre de referencias.
  */
 export function calcularRecompensaPartida(
-  partida: { id: string; fecha: string; rival: string; favor: number; contra: number; ot?: boolean },
+  partida: {
+    id: string
+    riot_match_id?: string | null
+    fecha: string
+    mapa_id?: string | null
+    rival: string
+    favor: number
+    contra: number
+    ot?: boolean
+  },
   stat: {
     kills: number
     deaths: number
     assists: number
+    agente?: string | null
     acs: number | null
     adr?: number | null
     hs_pct: number | null
@@ -211,6 +266,12 @@ export function calcularRecompensaPartida(
 
   return {
     partidaId: partida.id,
+    clavesCobro: clavesCobroPartida(partida, {
+      k: stat.kills,
+      d: stat.deaths,
+      a: stat.assists,
+      agente: stat.agente,
+    }),
     fecha: partida.fecha,
     rival: partida.rival,
     marcador: `${partida.favor}-${partida.contra}`,

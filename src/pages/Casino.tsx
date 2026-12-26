@@ -17,8 +17,11 @@ import {
   calcularRecompensaPartida,
   cargarEstadoCasino,
   cargarOfertasTradeo,
+  clavesCobroPartida,
   guardarEstadoCasino,
   guardarOfertasTradeo,
+  partidaElegibleRecompensa,
+  partidaYaCobrada,
   RESCATE_BANCARROTA_CASINO,
   type DesgloseRecompensaPartida,
   type EstadoCasinoJugador,
@@ -191,16 +194,43 @@ export default function Casino() {
     avisar('Banca local recargada a 999.999 MC.')
   }
 
-  // Partidas importadas pendientes de cobrar según rendimiento del jugador
+  // Auto-blindaje retroactivo: añade claves inmutables (`riot:` y `huella:`) a las partidas ya cobradas
+  // para que tampoco se puedan volver a cobrar si alguien las borra y las re-importa después.
+  useEffect(() => {
+    if (!yo || estado.partidasCobradas.length === 0) return
+    const existentes = new Set(estado.partidasCobradas)
+    const faltantes: string[] = []
+    for (const p of db.partidas) {
+      const miStat = db.partida_stats.find((s) => s.partida_id === p.id && s.perfil_id === yo.id)
+      if (!miStat) continue
+      const claves = clavesCobroPartida(p, miStat)
+      if (!partidaYaCobrada(claves, existentes)) continue
+      for (const c of claves) {
+        if (!existentes.has(c)) {
+          existentes.add(c)
+          faltantes.push(c)
+        }
+      }
+    }
+    if (faltantes.length === 0) return
+    actualizar((prev) => ({
+      ...prev,
+      partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...faltantes])),
+    }))
+  }, [db.partidas, db.partida_stats, estado.partidasCobradas, yo])
+
+  // Partidas importadas verificadas de Riot pendientes de cobrar según rendimiento del jugador
   const recompensasPendientes = useMemo<DesgloseRecompensaPartida[]>(() => {
     if (!yo) return []
     const cobradas = new Set(estado.partidasCobradas)
     const lista: DesgloseRecompensaPartida[] = []
     for (const p of db.partidas) {
-      if (cobradas.has(p.id)) continue
+      if (!partidaElegibleRecompensa(p)) continue
       const statsPartida = db.partida_stats.filter((s) => s.partida_id === p.id)
       const miStat = statsPartida.find((s) => s.perfil_id === yo.id)
       if (!miStat) continue
+      const claves = clavesCobroPartida(p, miStat)
+      if (partidaYaCobrada(claves, cobradas)) continue
 
       const jugadoresResumen = p.resumen?.jugadores ?? []
       const miResumen = jugadoresResumen.find(
@@ -223,6 +253,7 @@ export default function Casino() {
             kills: miStat.k,
             deaths: miStat.d,
             assists: miStat.a,
+            agente: miStat.agente,
             acs: miResumen?.acs ?? null,
             adr: miResumen?.adr ?? null,
             hs_pct: miResumen?.hs_pct ?? null,
@@ -252,11 +283,12 @@ export default function Casino() {
 
   const cobrarPartida = (item: DesgloseRecompensaPartida) => {
     actualizar((prev) => {
-      if (prev.partidasCobradas.includes(item.partidaId)) return prev
+      const ya = new Set(prev.partidasCobradas)
+      if (partidaYaCobrada(item.clavesCobro, ya)) return prev
       return {
         ...prev,
         saldo: prev.saldo + item.total,
-        partidasCobradas: [...prev.partidasCobradas, item.partidaId],
+        partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...item.clavesCobro])),
       }
     })
     avisar(`+${item.total} MC cobrados por tu rendimiento contra ${item.rival}.`)
@@ -264,14 +296,27 @@ export default function Casino() {
 
   const cobrarTodasPartidas = () => {
     if (recompensasPendientes.length === 0) return
-    const ids = recompensasPendientes.map((r) => r.partidaId)
-    const total = totalPendientePartidas
-    actualizar((prev) => ({
-      ...prev,
-      saldo: prev.saldo + total,
-      partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...ids])),
-    }))
-    avisar(`¡+${total.toLocaleString('es-ES')} MC cobrados de ${ids.length} partidas!`)
+    const items = [...recompensasPendientes]
+    actualizar((prev) => {
+      const ya = new Set(prev.partidasCobradas)
+      let suma = 0
+      const nuevasClaves: string[] = []
+      for (const r of items) {
+        if (partidaYaCobrada(r.clavesCobro, ya)) continue
+        suma += r.total
+        for (const c of r.clavesCobro) {
+          ya.add(c)
+          nuevasClaves.push(c)
+        }
+      }
+      if (suma === 0) return prev
+      return {
+        ...prev,
+        saldo: prev.saldo + suma,
+        partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...nuevasClaves])),
+      }
+    })
+    avisar(`¡+${totalPendientePartidas.toLocaleString('es-ES')} MC cobrados de ${items.length} partidas!`)
   }
 
   const cobrarBonusEntreno = () => {

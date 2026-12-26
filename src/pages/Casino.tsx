@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowLeftRight,
+  ArrowUpDown,
   Bomb,
+  Building2,
   CircleDot,
   Coins,
   Crown,
   Dices,
+  Flame,
   FolderKanban,
   Gift,
   Infinity as InfinityIcon,
   Layers,
   PackageOpen,
+  Percent,
   RotateCcw,
   Sparkles,
   Swords,
@@ -22,10 +26,13 @@ import { DueloCartas } from '../components/casino/DueloCartas'
 import { JuegoBlackjack } from '../components/casino/JuegoBlackjack'
 import { JuegoCoinflip } from '../components/casino/JuegoCoinflip'
 import { JuegoCrash } from '../components/casino/JuegoCrash'
+import { JuegoDados } from '../components/casino/JuegoDados'
+import { JuegoHiLo } from '../components/casino/JuegoHiLo'
 import { JuegoMinas } from '../components/casino/JuegoMinas'
 import { JuegoPlinko } from '../components/casino/JuegoPlinko'
 import { JuegoRuleta } from '../components/casino/JuegoRuleta'
 import { JuegoSlots } from '../components/casino/JuegoSlots'
+import { JuegoTorre } from '../components/casino/JuegoTorre'
 import { RankingCasino } from '../components/casino/RankingCasino'
 import { SobreCartas } from '../components/casino/SobreCartas'
 import { TradeoCartas } from '../components/casino/TradeoCartas'
@@ -70,6 +77,9 @@ type PestanaCasino =
   | 'blackjack'
   | 'minas'
   | 'plinko'
+  | 'torre'
+  | 'dados'
+  | 'hilo'
   | 'ganar'
   | 'ranking'
   | 'coleccion'
@@ -140,6 +150,12 @@ export default function Casino() {
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
   const [remotoListo, setRemotoListo] = useState(() => backend.modo === 'local')
+  const [hitsSesion, setHitsSesion] = useState<{ id: number; juego: string; premio: number }[]>([])
+
+  const registrarHit = (juego: string, premio: number) => {
+    if (premio <= 0) return
+    setHitsSesion((prev) => [{ id: Date.now() + Math.random(), juego, premio }, ...prev].slice(0, 8))
+  }
 
   useEffect(() => {
     setEstado(cargarEstadoCasino(perfilId))
@@ -430,7 +446,8 @@ export default function Casino() {
     avisar(`Carta vendida por +${carta.valorVenta} MC.`)
   }
 
-  const alResultadoJuego = (apuesta: number, premio: number) => {
+  const alResultadoJuego = (apuesta: number, premio: number, nombreJuego = 'Mesa VIP') => {
+    if (premio > apuesta) registrarHit(nombreJuego, premio)
     actualizar((prev) => ({
       ...prev,
       saldo: Math.max(0, prev.saldo - apuesta + premio),
@@ -446,7 +463,8 @@ export default function Casino() {
     }))
   }
 
-  const alPremioBlackjack = (premio: number) => {
+  const alPremioBlackjack = (premio: number, nombreJuego = 'Mesa VIP') => {
+    if (premio > 0) registrarHit(nombreJuego, premio)
     actualizar((prev) => ({
       ...prev,
       saldo: prev.saldo + premio,
@@ -589,8 +607,11 @@ export default function Casino() {
         { id: 'slots', etiqueta: 'Slots 5×3', icono: <Sparkles size={14} aria-hidden /> },
         { id: 'blackjack', etiqueta: 'Blackjack', icono: <Layers size={14} aria-hidden /> },
         { id: 'ruleta', etiqueta: 'Ruleta', icono: <CircleDot size={14} aria-hidden /> },
-        { id: 'minas', etiqueta: 'Minas 5×5', icono: <Bomb size={14} aria-hidden />, nuevo: true },
-        { id: 'plinko', etiqueta: 'Plinko', icono: <Dices size={14} aria-hidden />, nuevo: true },
+        { id: 'minas', etiqueta: 'Minas 5×5', icono: <Bomb size={14} aria-hidden /> },
+        { id: 'plinko', etiqueta: 'Plinko', icono: <Dices size={14} aria-hidden /> },
+        { id: 'torre', etiqueta: 'Torre', icono: <Building2 size={14} aria-hidden />, nuevo: true },
+        { id: 'dados', etiqueta: 'Dados', icono: <Percent size={14} aria-hidden />, nuevo: true },
+        { id: 'hilo', etiqueta: 'Hi-Lo', icono: <ArrowUpDown size={14} aria-hidden />, nuevo: true },
         { id: 'crash', etiqueta: 'Crash', icono: <TrendingUp size={14} aria-hidden /> },
         { id: 'coinflip', etiqueta: 'Coinflip', icono: <Coins size={14} aria-hidden /> },
       ],
@@ -700,6 +721,25 @@ export default function Casino() {
         </div>
       </div>
 
+      {/* Cinta en vivo de últimos premios conseguidos en la sesión */}
+      {hitsSesion.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border border-oro/25 bg-fondo/80 px-3.5 py-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-bold tracking-wider text-oro-brillo uppercase">
+            <Flame size={13} aria-hidden />
+            Últimos cobros:
+          </span>
+          {hitsSesion.map((h) => (
+            <span
+              key={h.id}
+              className="inline-flex items-center gap-1.5 border border-verde/45 bg-verde/10 px-2 py-0.5 font-mono text-[11px] font-bold text-verde tabular-nums"
+            >
+              <span className="text-hueso/85">{h.juego}</span>
+              +{h.premio.toLocaleString('es-ES')} MC
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Navegador VIP accesible agrupado por salas */}
       <nav
         aria-label="Salas del Casino Er Melo"
@@ -776,25 +816,31 @@ export default function Casino() {
         />
       )}
 
-      {tab === 'ruleta' && <JuegoRuleta saldo={estado.saldo} onResultado={alResultadoJuego} />}
+      {tab === 'ruleta' && (
+        <JuegoRuleta saldo={estado.saldo} onResultado={(a, p) => alResultadoJuego(a, p, 'Ruleta')} />
+      )}
 
-      {tab === 'coinflip' && <JuegoCoinflip saldo={estado.saldo} onResultado={alResultadoJuego} />}
+      {tab === 'coinflip' && (
+        <JuegoCoinflip saldo={estado.saldo} onResultado={(a, p) => alResultadoJuego(a, p, 'Coinflip')} />
+      )}
 
       {tab === 'crash' && (
         <JuegoCrash
           saldo={estado.saldo}
           onCobrarApuesta={alCobrarBlackjack}
-          onPremio={alPremioBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Crash')}
         />
       )}
 
-      {tab === 'slots' && <JuegoSlots saldo={estado.saldo} onResultado={alResultadoJuego} />}
+      {tab === 'slots' && (
+        <JuegoSlots saldo={estado.saldo} onResultado={(a, p) => alResultadoJuego(a, p, 'Slots')} />
+      )}
 
       {tab === 'minas' && (
         <JuegoMinas
           saldo={estado.saldo}
           onCobrarApuesta={alCobrarBlackjack}
-          onPremio={alPremioBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Minas')}
         />
       )}
 
@@ -802,7 +848,27 @@ export default function Casino() {
         <JuegoPlinko
           saldo={estado.saldo}
           onCobrarApuesta={alCobrarBlackjack}
-          onPremio={alPremioBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Plinko')}
+        />
+      )}
+
+      {tab === 'torre' && (
+        <JuegoTorre
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Torre')}
+        />
+      )}
+
+      {tab === 'dados' && (
+        <JuegoDados saldo={estado.saldo} onResultado={(a, p) => alResultadoJuego(a, p, 'Dados')} />
+      )}
+
+      {tab === 'hilo' && (
+        <JuegoHiLo
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Hi-Lo')}
         />
       )}
 
@@ -814,7 +880,7 @@ export default function Casino() {
         <JuegoBlackjack
           saldo={estado.saldo}
           onCobrarApuesta={alCobrarBlackjack}
-          onPremio={alPremioBlackjack}
+          onPremio={(p) => alPremioBlackjack(p, 'Blackjack')}
         />
       )}
 

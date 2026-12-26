@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  CONFIG_TORRE,
   calcularRecompensaPartida,
   clavesCobroPartida,
+  generarMapaTorre,
   generarTableroMinas,
+  multiplicadorDados,
   multiplicadorMinas,
+  multiplicadorTorre,
+  opcionesHiLo,
   partidaElegibleRecompensa,
   partidaYaCobrada,
+  probabilidadDados,
   rtpTeoricoPlinko,
+  type DificultadTorre,
   type FilasPlinko,
   type RiesgoPlinko,
 } from '../src/lib/casino'
@@ -68,4 +75,30 @@ test('Plinko: las 9 combinaciones de filas y riesgo tienen RTP equilibrado entre
       assert.ok(rtp >= 0.95 && rtp <= 0.976, `Plinko ${f} ${r} fuera de rango RTP: ${rtp}`)
     }
   }
+})
+
+test('Torre, Dados y Hi-Lo mantienen RTP equilibrado (~97 %) sin huecos de economía', () => {
+  // Torre: todas las dificultades respetan RTP <= 97 %
+  for (const dif of ['facil', 'media', 'dificil', 'extrema'] as DificultadTorre[]) {
+    const mapa = generarMapaTorre(dif)
+    assert.equal(mapa.length, 9)
+    const { columnas, trampas } = CONFIG_TORRE[dif]
+    assert.ok(mapa.every((fila) => fila.length === columnas && fila.filter(Boolean).length === trampas))
+    const prob1 = (columnas - trampas) / columnas
+    const m1 = multiplicadorTorre(dif, 1)
+    assert.ok(m1 * prob1 <= 0.971 && m1 * prob1 >= 0.95)
+  }
+
+  // Dados Over/Under: RTP <= 97 % en todo el espectro 2%..96%
+  for (const u of [5, 25, 50, 75, 95]) {
+    const pOver = probabilidadDados(u, 'over')
+    const mOver = multiplicadorDados(pOver)
+    assert.ok((pOver / 100) * mOver <= 0.971 && (pOver / 100) * mOver >= 0.95)
+  }
+
+  // Hi-Lo: ni el As ni el Rey dan opción gratuita al 100 %
+  const asOps = opcionesHiLo({ palo: '♠', valor: 'A' })
+  const reyOps = opcionesHiLo({ palo: '♥', valor: 'K' })
+  assert.ok(asOps.alta.prob < 0.95 && asOps.alta.prob * asOps.alta.mult <= 0.971)
+  assert.ok(reyOps.baja.prob < 0.95 && reyOps.baja.prob * reyOps.baja.mult <= 0.971)
 })

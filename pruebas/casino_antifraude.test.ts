@@ -3,8 +3,13 @@ import { test } from 'node:test'
 import {
   calcularRecompensaPartida,
   clavesCobroPartida,
+  generarTableroMinas,
+  multiplicadorMinas,
   partidaElegibleRecompensa,
   partidaYaCobrada,
+  rtpTeoricoPlinko,
+  type FilasPlinko,
+  type RiesgoPlinko,
 } from '../src/lib/casino'
 
 test('borrar y re-importar la misma partida con un UUID nuevo no permite volver a cobrarla', () => {
@@ -39,4 +44,28 @@ test('solo las partidas oficiales importadas de Riot (y no Deathmatch/Amistoso) 
   assert.equal(partidaElegibleRecompensa({ riot_match_id: 'abc-123', tipo: 'Amistoso' }), false)
   assert.equal(partidaElegibleRecompensa({ riot_match_id: null, tipo: 'Ranked' }), false)
   assert.equal(partidaElegibleRecompensa({ riot_match_id: '   ', tipo: 'Ranked' }), false)
+})
+
+test('Minas 5x5: coloca exactamente N minas y sus multiplicadores mantienen RTP equilibrado (~97 %)', () => {
+  for (const n of [1, 3, 5, 10, 24]) {
+    const t = generarTableroMinas(n)
+    assert.equal(t.length, 25)
+    assert.equal(t.filter(Boolean).length, n)
+  }
+  // Con 5 minas (20 seguras de 25 -> prob = 0.8), 1 acierto paga floor(0.97 / 0.8 * 100) / 100 = 1.21x (RTP <= 97 %)
+  const m1 = multiplicadorMinas(5, 1)
+  assert.equal(m1, 1.21)
+  assert.ok(m1 * (20 / 25) <= 0.971)
+  assert.ok(multiplicadorMinas(5, 4) > multiplicadorMinas(5, 3))
+})
+
+test('Plinko: las 9 combinaciones de filas y riesgo tienen RTP equilibrado entre 95 % y 97.5 %', () => {
+  const filas: FilasPlinko[] = [8, 12, 16]
+  const riesgos: RiesgoPlinko[] = ['bajo', 'medio', 'alto']
+  for (const f of filas) {
+    for (const r of riesgos) {
+      const rtp = rtpTeoricoPlinko(f, r)
+      assert.ok(rtp >= 0.95 && rtp <= 0.976, `Plinko ${f} ${r} fuera de rango RTP: ${rtp}`)
+    }
+  }
 })

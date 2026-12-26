@@ -234,6 +234,57 @@ export function obtenerTarjetasValorant(): Promise<TarjetaValorant[]> {
   return peticionTarjetas
 }
 
+export interface ArmaValorantMedia {
+  nombre: string
+  icono: string
+}
+
+interface ArmaApi {
+  displayName?: string
+  displayIcon?: string | null
+}
+
+let cacheArmas: Record<string, string> | null = null
+let peticionArmas: Promise<Record<string, string>> | null = null
+
+/** Descarga y cachea los iconos oficiales de las armas de Valorant (Vandal, Phantom, Operator, Sheriff…). */
+export function obtenerArmasValorant(): Promise<Record<string, string>> {
+  if (cacheArmas) return Promise.resolve(cacheArmas)
+  if (!peticionArmas) {
+    peticionArmas = fetch('https://valorant-api.com/v1/weapons?language=es-ES')
+      .then((r) => (r.ok ? (r.json() as Promise<RespuestaApi<ArmaApi>>) : null))
+      .then((res) => {
+        const mapa: Record<string, string> = {}
+        for (const w of res?.data ?? []) {
+          if (!w.displayName || !w.displayIcon) continue
+          mapa[claveValorant(w.displayName)] = w.displayIcon
+        }
+        if (Object.keys(mapa).length > 0) cacheArmas = mapa
+        return mapa
+      })
+      .catch(() => ({}))
+      .finally(() => {
+        peticionArmas = null
+      })
+  }
+  return peticionArmas
+}
+
+export function useArmasValorant(): Record<string, string> {
+  const [armas, setArmas] = useState<Record<string, string>>(() => cacheArmas ?? {})
+  useEffect(() => {
+    if (cacheArmas) return
+    let vivo = true
+    void obtenerArmasValorant().then((m) => {
+      if (vivo && Object.keys(m).length > 0) setArmas(m)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [])
+  return armas
+}
+
 export function useValorantMedia(): CatalogoValorant {
   const [catalogo, setCatalogo] = useState<CatalogoValorant>(() => {
     if (memoria) return memoria

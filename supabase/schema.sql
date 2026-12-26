@@ -1039,6 +1039,129 @@ drop policy if exists "miembros casino_tradeos" on public.casino_tradeos;
 create policy "miembros casino_tradeos" on public.casino_tradeos
   for all using (privado.es_miembro()) with check (privado.es_miembro());
 
+-- Registro inmutable en servidor de cada partida importada (persiste aunque borren la fila de public.partidas)
+-- y trigger antifraude en public.casino_perfiles que impide cobrar dos veces el mismo riot_match_id
+-- incluso desde pestañas antiguas sin recargar o borrando localStorage.
+create table if not exists privado.partidas_riot_log (
+  partida_id uuid primary key,
+  riot_match_id text not null,
+  es_elegible boolean not null default true,
+  registrado timestamptz not null default now()
+);
+
+insert into privado.partidas_riot_log (partida_id, riot_match_id, es_elegible)
+select id, lower(btrim(riot_match_id)), (tipo <> 'Amistoso')
+from public.partidas
+where riot_match_id is not null and btrim(riot_match_id) <> ''
+on conflict (partida_id) do update
+  set riot_match_id = excluded.riot_match_id,
+      es_elegible = excluded.es_elegible;
+
+create or replace function privado.registrar_partida_riot() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.riot_match_id is not null and btrim(new.riot_match_id) <> '' then
+    insert into privado.partidas_riot_log (partida_id, riot_match_id, es_elegible)
+    values (new.id, lower(btrim(new.riot_match_id)), coalesce(new.tipo, '') <> 'Amistoso')
+    on conflict (partida_id) do update
+      set riot_match_id = excluded.riot_match_id,
+          es_elegible = excluded.es_elegible;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists registrar_partida_riot on public.partidas;
+create trigger registrar_partida_riot
+  after insert or update on public.partidas
+  for each row execute function privado.registrar_partida_riot();
+
+create or replace function privado.blindar_casino_perfil() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_old text[] := case when tg_op = 'UPDATE' then coalesce(old.partidas_cobradas, '{}') else '{}' end;
+  v_new text[] := coalesce(new.partidas_cobradas, '{}');
+  v_union text[];
+  v_elem text;
+  v_riot text;
+  v_elegible boolean;
+  v_existe_partida boolean;
+  v_fraude boolean := false;
+begin
+  -- Permite ediciones administrativas directas desde el SQL Editor de Supabase.
+  if auth.uid() is null then
+    return new;
+  end if;
+
+  -- 1. Convierte cualquier UUID antiguo de v_old que tenga riot_match_id conocido a su clave 'riot:<id>'
+  select coalesce(array_agg(distinct x), '{}') into v_old
+  from (
+    select unnest(v_old) as x
+    union
+    select 'riot:' || l.riot_match_id
+    from unnest(v_old) u(k)
+    join privado.partidas_riot_log l on l.partida_id::text = u.k
+  ) s;
+
+  -- 2. Revisa cada clave nueva que el cliente intenta añadir como partida cobrada
+  foreach v_elem in array v_new loop
+    if not (v_elem = any(v_old)) then
+      if v_elem ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        select l.riot_match_id, l.es_elegible
+          into v_riot, v_elegible
+          from privado.partidas_riot_log l
+         where l.partida_id = v_elem::uuid;
+
+        if v_riot is not null then
+          -- Si ese riot_match_id ya estaba cobrado antes (re-import tras borrar) o era Deathmatch, es fraude
+          if ('riot:' || v_riot) = any(v_old) or not coalesce(v_elegible, false) then
+            v_fraude := true;
+          else
+            v_old := array_append(v_old, 'riot:' || v_riot);
+          end if;
+        else
+          -- Si el UUID existe en public.partidas pero NO tiene riot_match_id (partida inventada a mano), bloquea cobro
+          select exists(select 1 from public.partidas p where p.id = v_elem::uuid) into v_existe_partida;
+          if v_existe_partida then
+            v_fraude := true;
+          end if;
+        end if;
+      elsif v_elem like 'riot:%' then
+        if v_elem = any(v_old) then
+          v_fraude := true;
+        end if;
+      end if;
+    end if;
+  end loop;
+
+  -- 3. Unión estrictamente creciente: nunca se pueden borrar partidas ya cobradas
+  select coalesce(array_agg(distinct x), '{}') into v_union
+  from (
+    select unnest(v_old) as x
+    union
+    select unnest(v_new) as x
+    union
+    select 'riot:' || l.riot_match_id
+    from unnest(v_new) u(k)
+    join privado.partidas_riot_log l on l.partida_id::text = u.k
+  ) t;
+
+  new.partidas_cobradas := v_union;
+
+  -- 4. Si intentó cobrar una partida re-importada, manual o Deathmatch, anula la subida de saldo en servidor
+  if v_fraude and tg_op = 'UPDATE' and new.saldo > old.saldo then
+    new.saldo := old.saldo;
+  elsif v_fraude and tg_op = 'INSERT' and new.saldo > 1000 then
+    new.saldo := 1000;
+  end if;
+
+  return new;
+end $$;
+
+drop trigger if exists blindar_casino_perfil on public.casino_perfiles;
+create trigger blindar_casino_perfil
+  before insert or update on public.casino_perfiles
+  for each row execute function privado.blindar_casino_perfil();
+
 -- La API se entera de las tablas nuevas al momento.
 notify pgrst, 'reload schema';
 

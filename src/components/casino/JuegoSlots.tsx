@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Crown, Flame, Sparkles, Trophy, Zap } from 'lucide-react'
+import { Crown, Flame, Pause, Repeat, Sparkles, Trophy, Zap } from 'lucide-react'
 import { sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
-import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
+import { claveValorant, useArmasValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
 
 interface SimboloSlot {
@@ -198,8 +198,10 @@ export function JuegoSlots({
   onResultado: (apuesta: number, premio: number) => void
 }) {
   const { agentes } = useValorantMedia()
+  const armas = useArmasValorant()
   const [apuesta, setApuesta] = useState(50)
   const [turbo, setTurbo] = useState(false)
+  const [autoRestantes, setAutoRestantes] = useState<number>(0) // 0 = apagado, -1 = infinito, >0 = tiradas restantes
   const [matriz, setMatriz] = useState<SimboloSlot[][]>(() =>
     Array.from({ length: 5 }, () => [sortearSimbolo(), sortearSimbolo(), sortearSimbolo()]),
   )
@@ -347,7 +349,9 @@ export function JuegoSlots({
             if (ev.scatters >= 3) {
               const extra = ev.scatters >= 4 ? 12 : 8
               setBonoRestantes((n) => n + extra)
+              // Pausa el auto-giro al entrar en el Bono del Lince para disfrutarlo o reanudarlo a voluntad
               if (!esTiradaBono) {
+                setAutoRestantes(0)
                 setBonoMult(2)
                 setBonoAcumulado(ev.premio)
               } else {
@@ -382,6 +386,25 @@ export function JuegoSlots({
 
   const hayGanancia = !girando && celdasGan.size > 0
   const esGranPremio = !girando && ultimoPremio >= Math.max(10, apuesta) * 6
+  const autoActivo = autoRestantes !== 0
+
+  // Ciclo automático seguro entre tiradas cuando el modo AUTO está encendido
+  useEffect(() => {
+    if (!autoActivo || girando) return
+    const monto = Math.max(10, Math.floor(apuesta))
+    if (!enBono && (saldo < 10 || monto > saldo)) {
+      setAutoRestantes(0)
+      return
+    }
+    const pausaMs = turbo ? 360 : hayGanancia ? 950 : 540
+    const id = window.setTimeout(() => {
+      if (!enBono && autoRestantes > 0) {
+        setAutoRestantes((n) => Math.max(0, n - 1))
+      }
+      girar()
+    }, pausaMs)
+    return () => window.clearTimeout(id)
+  }, [autoActivo, autoRestantes, girando, saldo, apuesta, enBono, turbo, hayGanancia])
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -411,6 +434,14 @@ export function JuegoSlots({
                 5 líneas de pago · Retorno equilibrado · Multiplicador de bono hasta x10
               </p>
             </div>
+            {armas.vandal && (
+              <img
+                src={armas.vandal}
+                alt=""
+                aria-hidden
+                className="ml-2 hidden h-6 object-contain opacity-35 brightness-125 md:block"
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -637,12 +668,12 @@ export function JuegoSlots({
             className="campo font-titulo text-2xl font-bold tabular-nums"
           />
 
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-6 gap-1.5">
             {[25, 50, 100, 250].map((v) => (
               <button
                 key={v}
                 type="button"
-                disabled={girando || enBono || saldo < v}
+                disabled={girando || enBono || autoActivo || saldo < v}
                 onClick={() => setApuesta(v)}
                 className={`btn-sm border font-bold tabular-nums ${
                   apuesta === v
@@ -653,6 +684,65 @@ export function JuegoSlots({
                 {v}
               </button>
             ))}
+            <button
+              type="button"
+              disabled={girando || enBono || autoActivo}
+              onClick={() => setApuesta((a) => Math.max(10, Math.floor(a / 2)))}
+              className="btn-sm border border-linea/60 bg-fondo text-[11px] font-bold text-gris hover:text-hueso"
+            >
+              ½
+            </button>
+            <button
+              type="button"
+              disabled={girando || enBono || autoActivo || saldo < 20}
+              onClick={() => setApuesta((a) => Math.min(saldo, Math.max(10, a * 2)))}
+              className="btn-sm border border-linea/60 bg-fondo text-[11px] font-bold text-gris hover:text-hueso"
+            >
+              2×
+            </button>
+          </div>
+
+          {/* Selector de Tiradas Automáticas (AUTO) */}
+          <div className="grid gap-1.5 rounded-xs border border-oro/25 bg-alza/40 p-2.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-1 font-bold tracking-wider text-oro-brillo uppercase">
+                <Repeat size={12} aria-hidden />
+                Auto-Giro
+              </span>
+              <span className="text-gris tabular-nums">
+                {autoRestantes === -1
+                  ? 'Continuo (∞)'
+                  : autoRestantes > 0
+                    ? `${autoRestantes} restantes`
+                    : 'Desactivado'}
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { n: 10, t: '10' },
+                { n: 25, t: '25' },
+                { n: 50, t: '50' },
+                { n: -1, t: '∞' },
+              ].map((op) => {
+                const seleccionado = autoRestantes === op.n
+                return (
+                  <button
+                    key={op.t}
+                    type="button"
+                    disabled={!enBono && (apuesta < 10 || apuesta > saldo)}
+                    onClick={() => setAutoRestantes((actual) => (actual === op.n ? 0 : op.n))}
+                    aria-pressed={seleccionado}
+                    className={`btn-sm border text-xs font-bold tabular-nums transition-colors ${
+                      seleccionado
+                        ? 'border-oro-brillo bg-oro/25 text-oro-brillo'
+                        : 'border-linea/60 bg-fondo/80 text-gris hover:border-oro/40 hover:text-hueso'
+                    }`}
+                  >
+                    {op.t}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           {/* Tabla de pagos con iconos */}
@@ -692,19 +782,32 @@ export function JuegoSlots({
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={girando || (!enBono && (apuesta < 10 || apuesta > saldo))}
-          onClick={girar}
-          className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
-        >
-          <Sparkles size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
-          {girando
-            ? 'Girando…'
-            : enBono
-              ? `TIRADA GRATIS (${bonoRestantes})`
-              : `GIRAR (${Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)`}
-        </button>
+        <div className="grid gap-2">
+          {autoActivo ? (
+            <button
+              type="button"
+              onClick={() => setAutoRestantes(0)}
+              className="btn border-2 border-oro-brillo bg-oro/20 py-3.5 text-base font-bold text-oro-brillo shadow-[0_0_24px_rgba(246,209,106,0.3)] hover:bg-oro/30"
+            >
+              <Pause size={16} aria-hidden />
+              PARAR AUTO {autoRestantes > 0 ? `(${autoRestantes})` : '(∞)'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={girando || (!enBono && (apuesta < 10 || apuesta > saldo))}
+              onClick={girar}
+              className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            >
+              <Sparkles size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
+              {girando
+                ? 'Girando…'
+                : enBono
+                  ? `TIRADA GRATIS (${bonoRestantes})`
+                  : `GIRAR (${Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)`}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

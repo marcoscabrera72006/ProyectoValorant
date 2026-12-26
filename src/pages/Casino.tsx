@@ -1,24 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeftRight,
-  ArrowUpDown,
-  Bomb,
-  Building2,
-  CircleDot,
+  ArrowLeft,
+  ChevronDown,
   Coins,
-  Crown,
-  Dices,
   Flame,
-  FolderKanban,
   Gift,
+  HelpCircle,
   Infinity as InfinityIcon,
-  Layers,
-  PackageOpen,
-  Percent,
+  LayoutGrid,
   RotateCcw,
-  Sparkles,
-  Swords,
-  TrendingUp,
   Trophy,
 } from 'lucide-react'
 import { ColeccionCartas } from '../components/casino/ColeccionCartas'
@@ -33,6 +23,7 @@ import { JuegoPlinko } from '../components/casino/JuegoPlinko'
 import { JuegoRuleta } from '../components/casino/JuegoRuleta'
 import { JuegoSlots } from '../components/casino/JuegoSlots'
 import { JuegoTorre } from '../components/casino/JuegoTorre'
+import { CATALOGO_SALAS_CASINO, LobbyCasino, type IdSalaCasino } from '../components/casino/LobbyCasino'
 import { RankingCasino } from '../components/casino/RankingCasino'
 import { SobreCartas } from '../components/casino/SobreCartas'
 import { TradeoCartas } from '../components/casino/TradeoCartas'
@@ -65,24 +56,6 @@ import {
 } from '../lib/supabase'
 import { hoy, lunesDe } from '../lib/util'
 import { claveValorant, useValorantMedia } from '../lib/valorantApi'
-
-type PestanaCasino =
-  | 'sobres'
-  | 'duelo'
-  | 'tradeo'
-  | 'ruleta'
-  | 'coinflip'
-  | 'crash'
-  | 'slots'
-  | 'blackjack'
-  | 'minas'
-  | 'plinko'
-  | 'torre'
-  | 'dados'
-  | 'hilo'
-  | 'ganar'
-  | 'ranking'
-  | 'coleccion'
 
 function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): FilaCasinoPerfil {
   return {
@@ -145,7 +118,9 @@ export default function Casino() {
   const { db, yo, avisar } = useStore()
   const { rangos } = useValorantMedia()
   const perfilId = yo?.id ?? 'invitado'
-  const [tab, setTab] = useState<PestanaCasino>('slots')
+  const [tab, setTab] = useState<IdSalaCasino>('lobby')
+  const [ayudaAbierta, setAyudaAbierta] = useState(false)
+  const navTabsRef = useRef<HTMLDivElement | null>(null)
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
@@ -597,52 +572,36 @@ export default function Casino() {
 
   const iconoMiRango = yo?.rango ? rangos[claveValorant(yo.rango)] : undefined
 
-  const gruposSalas: {
-    grupo: string
-    items: { id: PestanaCasino; etiqueta: string; icono: ReactNode; badge?: string; nuevo?: boolean }[]
-  }[] = [
-    {
-      grupo: 'Salas de Juego',
-      items: [
-        { id: 'slots', etiqueta: 'Slots 5×3', icono: <Sparkles size={14} aria-hidden /> },
-        { id: 'blackjack', etiqueta: 'Blackjack', icono: <Layers size={14} aria-hidden /> },
-        { id: 'ruleta', etiqueta: 'Ruleta', icono: <CircleDot size={14} aria-hidden /> },
-        { id: 'minas', etiqueta: 'Minas 5×5', icono: <Bomb size={14} aria-hidden /> },
-        { id: 'plinko', etiqueta: 'Plinko', icono: <Dices size={14} aria-hidden /> },
-        { id: 'torre', etiqueta: 'Torre', icono: <Building2 size={14} aria-hidden />, nuevo: true },
-        { id: 'dados', etiqueta: 'Dados', icono: <Percent size={14} aria-hidden />, nuevo: true },
-        { id: 'hilo', etiqueta: 'Hi-Lo', icono: <ArrowUpDown size={14} aria-hidden />, nuevo: true },
-        { id: 'crash', etiqueta: 'Crash', icono: <TrendingUp size={14} aria-hidden /> },
-        { id: 'coinflip', etiqueta: 'Coinflip', icono: <Coins size={14} aria-hidden /> },
-      ],
-    },
-    {
-      grupo: 'Cartas y Mercado',
-      items: [
-        { id: 'sobres', etiqueta: 'Sobres', icono: <PackageOpen size={14} aria-hidden /> },
-        { id: 'coleccion', etiqueta: 'Colección', icono: <FolderKanban size={14} aria-hidden />, badge: `${misCartas.length}` },
-        { id: 'duelo', etiqueta: 'Duelo Cartas', icono: <Swords size={14} aria-hidden /> },
-        {
-          id: 'tradeo',
-          etiqueta: 'Forja y Tradeo',
-          icono: <ArrowLeftRight size={14} aria-hidden />,
-          ...(tradeosRecibidosPendientes > 0 ? { badge: `${tradeosRecibidosPendientes}` } : {}),
-        },
-      ],
-    },
-    {
-      grupo: 'Banca y Club',
-      items: [
-        {
-          id: 'ganar',
-          etiqueta: 'Ganar MC',
-          icono: <Gift size={14} aria-hidden />,
-          ...(recompensasPendientes.length > 0 ? { badge: `${recompensasPendientes.length}` } : {}),
-        },
-        { id: 'ranking', etiqueta: 'Ranking VIP', icono: <Crown size={14} aria-hidden /> },
-      ],
-    },
-  ]
+  const salaActiva = useMemo(
+    () => (tab === 'lobby' ? null : CATALOGO_SALAS_CASINO.find((s) => s.id === tab) ?? null),
+    [tab],
+  )
+
+  const cambiarSala = (nueva: IdSalaCasino) => {
+    setTab(nueva)
+    setAyudaAbierta(false)
+  }
+
+  const ordenPestanas: IdSalaCasino[] = useMemo(
+    () => ['lobby', ...CATALOGO_SALAS_CASINO.map((s) => s.id)],
+    [],
+  )
+
+  const alTeclaPestanas = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const idx = ordenPestanas.indexOf(tab)
+    let sig = idx
+    if (e.key === 'ArrowRight') sig = (idx + 1) % ordenPestanas.length
+    else if (e.key === 'ArrowLeft') sig = (idx - 1 + ordenPestanas.length) % ordenPestanas.length
+    else if (e.key === 'Home') sig = 0
+    else if (e.key === 'End') sig = ordenPestanas.length - 1
+    const destino = ordenPestanas[sig]
+    cambiarSala(destino)
+    const contenedor = navTabsRef.current
+    const boton = contenedor?.querySelector<HTMLButtonElement>(`[data-sala="${destino}"]`)
+    boton?.focus()
+  }
 
   return (
     <div className="grid gap-6">
@@ -677,7 +636,7 @@ export default function Casino() {
             </button>
           )}
           {recompensasPendientes.length > 0 && tab !== 'ganar' && (
-            <button type="button" onClick={() => setTab('ganar')} className="btn border border-verde/70 bg-verde/15 text-verde hover:bg-verde/25">
+            <button type="button" onClick={() => cambiarSala('ganar')} className="btn border border-verde/70 bg-verde/15 text-verde hover:bg-verde/25">
               <Trophy size={15} aria-hidden />
               +{totalPendientePartidas.toLocaleString('es-ES')} MC por cobrar
             </button>
@@ -740,59 +699,171 @@ export default function Casino() {
         </div>
       )}
 
-      {/* Navegador VIP accesible agrupado por salas */}
+      {/* Barra rápida accesible de navegación VIP (Lobby + Acceso directo con teclado) */}
       <nav
-        aria-label="Salas del Casino Er Melo"
-        className="grid gap-3 border border-oro/30 bg-[radial-gradient(ellipse_at_top,#1c1812_0%,#0f0f13_100%)] p-3.5 sm:p-4"
+        aria-label="Navegación rápida del Casino Er Melo"
+        className="grid gap-2.5 border border-oro/35 bg-[radial-gradient(ellipse_at_top,#1c1812_0%,#0c0c10_100%)] p-3 shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
       >
-        <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr_auto]">
-          {gruposSalas.map((g) => (
-            <div key={g.grupo} className="grid content-start gap-1.5">
-              <span className="text-[10px] font-bold tracking-[0.2em] text-oro/75 uppercase">
-                {g.grupo}
-              </span>
-              <div role="tablist" aria-label={g.grupo} className="flex flex-wrap gap-1.5">
-                {g.items.map((item) => {
-                  const activa = tab === item.id
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={activa}
-                      onClick={() => setTab(item.id)}
-                      className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
-                        activa
-                          ? 'border-oro-brillo bg-oro/22 text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.22)]'
-                          : 'border-linea/60 bg-fondo/80 text-hueso/80 hover:border-oro/45 hover:text-hueso'
-                      }`}
-                    >
-                      {item.icono}
-                      <span>{item.etiqueta}</span>
-                      {item.nuevo && (
-                        <span className="rounded-xs bg-oro-brillo px-1 py-px text-[9px] font-black text-fondo uppercase">
-                          NUEVO
-                        </span>
-                      )}
-                      {item.badge && (
-                        <span
-                          className={`rounded-full px-1.5 py-px text-[10px] font-extrabold tabular-nums ${
-                            item.id === 'ganar' || item.id === 'tradeo'
-                              ? 'bg-verde text-fondo'
-                              : 'bg-alza text-oro-brillo'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
+        <div
+          ref={navTabsRef}
+          role="tablist"
+          aria-label="Salas del Casino"
+          onKeyDown={alTeclaPestanas}
+          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-sala="lobby"
+            aria-selected={tab === 'lobby'}
+            tabIndex={tab === 'lobby' ? 0 : -1}
+            onClick={() => cambiarSala('lobby')}
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 border px-3.5 py-1.5 text-xs font-extrabold tracking-wide uppercase transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+              tab === 'lobby'
+                ? 'border-oro-brillo bg-oro text-fondo shadow-[0_0_18px_rgba(246,209,106,0.35)]'
+                : 'border-oro/45 bg-oro/12 text-oro-brillo hover:bg-oro/22'
+            }`}
+          >
+            <LayoutGrid size={14} aria-hidden />
+            <span>Lobby VIP</span>
+          </button>
+
+          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-oro/25" />
+
+          {CATALOGO_SALAS_CASINO.map((item) => {
+            const activa = tab === item.id
+            const badge =
+              item.id === 'ganar' && recompensasPendientes.length > 0
+                ? `${recompensasPendientes.length}`
+                : item.id === 'tradeo' && tradeosRecibidosPendientes > 0
+                  ? `${tradeosRecibidosPendientes}`
+                  : item.id === 'coleccion'
+                    ? `${misCartas.length}`
+                    : null
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                data-sala={item.id}
+                aria-selected={activa}
+                tabIndex={activa ? 0 : -1}
+                onClick={() => cambiarSala(item.id)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                  activa
+                    ? 'border-oro-brillo bg-oro/22 text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.22)]'
+                    : 'border-linea/60 bg-fondo/85 text-hueso/80 hover:border-oro/45 hover:text-hueso'
+                }`}
+              >
+                {item.icono}
+                <span>{item.titulo.split(' · ')[0]}</span>
+                {item.destacado === 'NUEVO' && (
+                  <span className="rounded-xs bg-oro-brillo px-1 py-px text-[9px] font-black text-fondo uppercase">
+                    NUEVO
+                  </span>
+                )}
+                {badge && (
+                  <span
+                    className={`rounded-full px-1.5 py-px text-[10px] font-extrabold tabular-nums ${
+                      item.id === 'ganar' || item.id === 'tradeo'
+                        ? 'bg-verde text-fondo'
+                        : 'bg-alza text-oro-brillo'
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
       </nav>
+
+      {/* Lobby Visual de Tarjetas */}
+      {tab === 'lobby' && (
+        <LobbyCasino
+          onEntrarSala={(id) => cambiarSala(id)}
+          pendientesCobro={recompensasPendientes.length}
+          totalPendienteMc={totalPendientePartidas}
+          tradeosPendientes={tradeosRecibidosPendientes}
+          misCartasUnicas={misCartas.length}
+          totalCartasCatalogo={CARTAS_CASINO.length}
+        />
+      )}
+
+      {/* Cabecera contextual + Guía rápida desplegable dentro de cada sala activa */}
+      {salaActiva && (
+        <div className="grid gap-2.5 border border-oro/30 bg-carta/90 p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => cambiarSala('lobby')}
+                className="inline-flex min-h-9 items-center gap-1.5 border border-oro/45 bg-fondo/90 px-3 py-1.5 text-xs font-bold text-oro-brillo transition-colors hover:bg-oro/18 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+              >
+                <ArrowLeft size={14} aria-hidden />
+                Volver al Lobby
+              </button>
+
+              <div className="flex items-center gap-2">
+                <span className="inline-flex size-8 items-center justify-center border border-oro/40 bg-oro/12 text-oro-brillo">
+                  {salaActiva.icono}
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-titulo text-2xl leading-none font-bold text-hueso">
+                      {salaActiva.titulo}
+                    </h2>
+                    <span className="border border-oro/30 bg-oro/10 px-2 py-0.5 font-mono text-[10px] font-bold text-oro-brillo">
+                      {salaActiva.etiqueta}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-gris">{salaActiva.resumen}</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={ayudaAbierta}
+              aria-controls="guia-rapida-sala"
+              onClick={() => setAyudaAbierta((v) => !v)}
+              className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                ayudaAbierta
+                  ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
+                  : 'border-linea/70 bg-fondo/80 text-hueso hover:border-oro/50'
+              }`}
+            >
+              <HelpCircle size={14} className="text-oro-brillo" aria-hidden />
+              <span>¿Cómo se juega?</span>
+              <ChevronDown
+                size={14}
+                aria-hidden
+                className={`transition-transform ${ayudaAbierta ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+
+          {ayudaAbierta && (
+            <ol
+              id="guia-rapida-sala"
+              className="grid gap-2 border-t border-linea/50 pt-3 sm:grid-cols-3"
+            >
+              {salaActiva.pasos.map((paso, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 border border-oro/20 bg-fondo/75 p-3 text-xs leading-relaxed text-hueso/90"
+                >
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-oro font-mono text-[11px] font-black text-fondo">
+                    {idx + 1}
+                  </span>
+                  <span>{paso}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
 
       {tab === 'sobres' && (
         <SobreCartas saldo={estado.saldo} onAbrirSobre={alAbrirSobre} onVenderCarta={alVenderCarta} />
@@ -991,7 +1062,7 @@ export default function Casino() {
           miInventario={estado.cartas}
           miDestacadaId={estado.cartaDestacadaId}
           estadosEquipo={estadosEquipo}
-          onIrSobres={() => setTab('sobres')}
+          onIrSobres={() => cambiarSala('sobres')}
           onDestacar={(cartaId) =>
             actualizar((prev) => ({
               ...prev,

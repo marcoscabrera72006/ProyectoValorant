@@ -1,16 +1,35 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Coins, Gift, Infinity as InfinityIcon, RotateCcw, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  ArrowLeftRight,
+  Bomb,
+  CircleDot,
+  Coins,
+  Crown,
+  Dices,
+  FolderKanban,
+  Gift,
+  Infinity as InfinityIcon,
+  Layers,
+  PackageOpen,
+  RotateCcw,
+  Sparkles,
+  Swords,
+  TrendingUp,
+  Trophy,
+} from 'lucide-react'
 import { ColeccionCartas } from '../components/casino/ColeccionCartas'
 import { DueloCartas } from '../components/casino/DueloCartas'
 import { JuegoBlackjack } from '../components/casino/JuegoBlackjack'
 import { JuegoCoinflip } from '../components/casino/JuegoCoinflip'
 import { JuegoCrash } from '../components/casino/JuegoCrash'
+import { JuegoMinas } from '../components/casino/JuegoMinas'
+import { JuegoPlinko } from '../components/casino/JuegoPlinko'
 import { JuegoRuleta } from '../components/casino/JuegoRuleta'
 import { JuegoSlots } from '../components/casino/JuegoSlots'
 import { RankingCasino } from '../components/casino/RankingCasino'
 import { SobreCartas } from '../components/casino/SobreCartas'
 import { TradeoCartas } from '../components/casino/TradeoCartas'
-import { Cabecera, Pestanas } from '../components/ui'
+import { Cabecera } from '../components/ui'
 import { CARTAS_CASINO, ORDEN_RAREZAS, type CartaColeccionable, type TipoSobre } from '../data/cartasCasino'
 import {
   BONUS_DIARIO_CASINO,
@@ -38,8 +57,22 @@ import {
   type FilaCasinoTradeo,
 } from '../lib/supabase'
 import { hoy, lunesDe } from '../lib/util'
+import { claveValorant, useValorantMedia } from '../lib/valorantApi'
 
-type PestanaCasino = 'sobres' | 'duelo' | 'tradeo' | 'ruleta' | 'coinflip' | 'crash' | 'slots' | 'blackjack' | 'ganar' | 'ranking' | 'coleccion'
+type PestanaCasino =
+  | 'sobres'
+  | 'duelo'
+  | 'tradeo'
+  | 'ruleta'
+  | 'coinflip'
+  | 'crash'
+  | 'slots'
+  | 'blackjack'
+  | 'minas'
+  | 'plinko'
+  | 'ganar'
+  | 'ranking'
+  | 'coleccion'
 
 function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): FilaCasinoPerfil {
   return {
@@ -100,11 +133,13 @@ function filaATradeo(f: FilaCasinoTradeo): OfertaTradeo {
 
 export default function Casino() {
   const { db, yo, avisar } = useStore()
+  const { rangos } = useValorantMedia()
   const perfilId = yo?.id ?? 'invitado'
-  const [tab, setTab] = useState<PestanaCasino>('sobres')
+  const [tab, setTab] = useState<PestanaCasino>('slots')
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
+  const [remotoListo, setRemotoListo] = useState(() => backend.modo === 'local')
 
   useEffect(() => {
     setEstado(cargarEstadoCasino(perfilId))
@@ -125,17 +160,26 @@ export default function Casino() {
         setEstadosEquipo(mapa)
         if (mapa[perfilId]) {
           const localActual = cargarEstadoCasino(perfilId)
+          // Unión inmutable de partidas cobradas (remoto ∪ local) para que borrar caché o cambiar de PC nunca reabra cobros
+          const cobradasUnidas = Array.from(
+            new Set([...mapa[perfilId].partidasCobradas, ...localActual.partidasCobradas]),
+          )
           const combinado: EstadoCasinoJugador = {
             ...mapa[perfilId],
+            partidasCobradas: cobradasUnidas,
             ultimoRescateDia: mapa[perfilId].ultimoRescateDia ?? localActual.ultimoRescateDia,
             ultimoBonusDia: mapa[perfilId].ultimoBonusDia ?? localActual.ultimoBonusDia,
           }
           setEstado(combinado)
           guardarEstadoCasino(perfilId, combinado)
+          if (cobradasUnidas.length > mapa[perfilId].partidasCobradas.length && yo) {
+            void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, combinado))
+          }
         } else if (yo) {
           void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, cargarEstadoCasino(yo.id)))
         }
       }
+      setRemotoListo(true)
       if (tradeos) {
         const remotas = tradeos.map(filaATradeo)
         setOfertasTradeo((prev) => {
@@ -282,6 +326,7 @@ export default function Casino() {
   const puedeBonusEntreno = tieneActividadEntreno && estado.bonusEntrenoSemana !== semanaActual
 
   const cobrarPartida = (item: DesgloseRecompensaPartida) => {
+    if (!remotoListo) return
     actualizar((prev) => {
       const ya = new Set(prev.partidasCobradas)
       if (partidaYaCobrada(item.clavesCobro, ya)) return prev
@@ -295,7 +340,7 @@ export default function Casino() {
   }
 
   const cobrarTodasPartidas = () => {
-    if (recompensasPendientes.length === 0) return
+    if (!remotoListo || recompensasPendientes.length === 0) return
     const items = [...recompensasPendientes]
     actualizar((prev) => {
       const ya = new Set(prev.partidasCobradas)
@@ -527,18 +572,75 @@ export default function Casino() {
     avisar('Ofertas de tradeo actualizadas.')
   }
 
+  const tradeosRecibidosPendientes = useMemo(
+    () => (yo ? ofertasTradeo.filter((o) => o.estado === 'pendiente' && o.paraPerfilId === yo.id).length : 0),
+    [ofertasTradeo, yo],
+  )
+
+  const iconoMiRango = yo?.rango ? rangos[claveValorant(yo.rango)] : undefined
+
+  const gruposSalas: {
+    grupo: string
+    items: { id: PestanaCasino; etiqueta: string; icono: ReactNode; badge?: string; nuevo?: boolean }[]
+  }[] = [
+    {
+      grupo: 'Salas de Juego',
+      items: [
+        { id: 'slots', etiqueta: 'Slots 5×3', icono: <Sparkles size={14} aria-hidden /> },
+        { id: 'blackjack', etiqueta: 'Blackjack', icono: <Layers size={14} aria-hidden /> },
+        { id: 'ruleta', etiqueta: 'Ruleta', icono: <CircleDot size={14} aria-hidden /> },
+        { id: 'minas', etiqueta: 'Minas 5×5', icono: <Bomb size={14} aria-hidden />, nuevo: true },
+        { id: 'plinko', etiqueta: 'Plinko', icono: <Dices size={14} aria-hidden />, nuevo: true },
+        { id: 'crash', etiqueta: 'Crash', icono: <TrendingUp size={14} aria-hidden /> },
+        { id: 'coinflip', etiqueta: 'Coinflip', icono: <Coins size={14} aria-hidden /> },
+      ],
+    },
+    {
+      grupo: 'Cartas y Mercado',
+      items: [
+        { id: 'sobres', etiqueta: 'Sobres', icono: <PackageOpen size={14} aria-hidden /> },
+        { id: 'coleccion', etiqueta: 'Colección', icono: <FolderKanban size={14} aria-hidden />, badge: `${misCartas.length}` },
+        { id: 'duelo', etiqueta: 'Duelo Cartas', icono: <Swords size={14} aria-hidden /> },
+        {
+          id: 'tradeo',
+          etiqueta: 'Forja y Tradeo',
+          icono: <ArrowLeftRight size={14} aria-hidden />,
+          ...(tradeosRecibidosPendientes > 0 ? { badge: `${tradeosRecibidosPendientes}` } : {}),
+        },
+      ],
+    },
+    {
+      grupo: 'Banca y Club',
+      items: [
+        {
+          id: 'ganar',
+          etiqueta: 'Ganar MC',
+          icono: <Gift size={14} aria-hidden />,
+          ...(recompensasPendientes.length > 0 ? { badge: `${recompensasPendientes.length}` } : {}),
+        },
+        { id: 'ranking', etiqueta: 'Ranking VIP', icono: <Crown size={14} aria-hidden /> },
+      ],
+    },
+  ]
+
   return (
     <div className="grid gap-6">
       <Cabecera
-        titulo="Casino Er Melo"
-        texto="Borrador local con Melocoins (MC), sobres de cartas exclusivas estilo CS2, Ruleta, Coinflip y Blackjack."
+        titulo="Casino VIP Er Melo"
+        texto="Salas sincronizadas del club con Melocoins (MC), cartas coleccionables de Valorant y juegos con retorno equilibrado."
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 border border-oro/60 bg-oro/10 px-3.5 py-2">
-            <Coins size={18} className="text-oro-brillo" aria-hidden />
+          <div className="flex items-center gap-2.5 border-2 border-oro/65 bg-oro/12 px-4 py-2 shadow-[0_0_24px_rgba(242,193,78,0.15)]">
+            {iconoMiRango ? (
+              <img src={iconoMiRango} alt="" className="size-7 object-contain" />
+            ) : (
+              <Coins size={20} className="text-oro-brillo" aria-hidden />
+            )}
             <div>
-              <p className="text-[10px] font-semibold tracking-widest text-oro/80 uppercase">Saldo</p>
-              <p className="font-titulo text-2xl leading-none font-bold text-oro-brillo tabular-nums">
+              <p className="text-[10px] font-semibold tracking-widest text-oro/85 uppercase">
+                Banca {yo ? `· ${yo.nombre}` : ''}
+              </p>
+              <p className="font-titulo text-2xl leading-none font-bold text-oro-brillo tabular-nums" aria-live="polite">
                 {estado.saldo.toLocaleString('es-ES')} MC
               </p>
             </div>
@@ -550,12 +652,18 @@ export default function Casino() {
           )}
           {puedeBonus && (
             <button type="button" onClick={reclamarBonus} className="btn-rojo">
-              <Gift size={15} aria-hidden />+{BONUS_DIARIO_CASINO} MC hoy
+              <Gift size={15} aria-hidden />+{BONUS_DIARIO_CASINO} MC diario
+            </button>
+          )}
+          {recompensasPendientes.length > 0 && tab !== 'ganar' && (
+            <button type="button" onClick={() => setTab('ganar')} className="btn border border-verde/70 bg-verde/15 text-verde hover:bg-verde/25">
+              <Trophy size={15} aria-hidden />
+              +{totalPendientePartidas.toLocaleString('es-ES')} MC por cobrar
             </button>
           )}
           {puedeRescate && (
             <button type="button" onClick={rescatar} className="btn-gris">
-              <RotateCcw size={15} aria-hidden />Rescate hoy (+{RESCATE_BANCARROTA_CASINO} MC)
+              <RotateCcw size={15} aria-hidden />Rescate (+{RESCATE_BANCARROTA_CASINO} MC)
             </button>
           )}
         </div>
@@ -563,23 +671,23 @@ export default function Casino() {
 
       {/* Resumen rápido de patrimonio */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="carta p-3.5">
+        <div className="carta border-oro/25 p-3.5">
           <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Cartas únicas</p>
           <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">
             {misCartas.length} <span className="text-base text-gris">/ {CARTAS_CASINO.length}</span>
           </p>
         </div>
-        <div className="carta p-3.5">
+        <div className="carta border-oro/25 p-3.5">
           <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Valor colección</p>
-          <p className="mt-1 font-titulo text-3xl font-bold text-oro tabular-nums">
+          <p className="mt-1 font-titulo text-3xl font-bold text-oro-brillo tabular-nums">
             {valorColeccion.toLocaleString('es-ES')} MC
           </p>
         </div>
-        <div className="carta p-3.5">
+        <div className="carta border-oro/25 p-3.5">
           <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Sobres abiertos</p>
           <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">{estado.sobresAbiertos}</p>
         </div>
-        <div className="carta p-3.5">
+        <div className="carta border-oro/25 p-3.5">
           <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Balance juegos</p>
           <p
             className={`mt-1 font-titulo text-3xl font-bold tabular-nums ${
@@ -592,24 +700,59 @@ export default function Casino() {
         </div>
       </div>
 
-      <Pestanas
-        nombre="Secciones del casino"
-        valor={tab}
-        cambiar={(v) => setTab(v as PestanaCasino)}
-        opciones={[
-          { v: 'sobres', t: 'Sobres' },
-          { v: 'duelo', t: 'Duelo de Cartas' },
-          { v: 'tradeo', t: 'Tradeo' },
-          { v: 'ruleta', t: 'Ruleta' },
-          { v: 'coinflip', t: 'Coinflip' },
-          { v: 'crash', t: 'Crash' },
-          { v: 'slots', t: 'Slots' },
-          { v: 'blackjack', t: 'Blackjack' },
-          { v: 'ganar', t: `Ganar MC${recompensasPendientes.length ? ` (${recompensasPendientes.length})` : ''}` },
-          { v: 'ranking', t: 'Ranking' },
-          { v: 'coleccion', t: `Colección (${misCartas.length})` },
-        ]}
-      />
+      {/* Navegador VIP accesible agrupado por salas */}
+      <nav
+        aria-label="Salas del Casino Er Melo"
+        className="grid gap-3 border border-oro/30 bg-[radial-gradient(ellipse_at_top,#1c1812_0%,#0f0f13_100%)] p-3.5 sm:p-4"
+      >
+        <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr_auto]">
+          {gruposSalas.map((g) => (
+            <div key={g.grupo} className="grid content-start gap-1.5">
+              <span className="text-[10px] font-bold tracking-[0.2em] text-oro/75 uppercase">
+                {g.grupo}
+              </span>
+              <div role="tablist" aria-label={g.grupo} className="flex flex-wrap gap-1.5">
+                {g.items.map((item) => {
+                  const activa = tab === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activa}
+                      onClick={() => setTab(item.id)}
+                      className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                        activa
+                          ? 'border-oro-brillo bg-oro/22 text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.22)]'
+                          : 'border-linea/60 bg-fondo/80 text-hueso/80 hover:border-oro/45 hover:text-hueso'
+                      }`}
+                    >
+                      {item.icono}
+                      <span>{item.etiqueta}</span>
+                      {item.nuevo && (
+                        <span className="rounded-xs bg-oro-brillo px-1 py-px text-[9px] font-black text-fondo uppercase">
+                          NUEVO
+                        </span>
+                      )}
+                      {item.badge && (
+                        <span
+                          className={`rounded-full px-1.5 py-px text-[10px] font-extrabold tabular-nums ${
+                            item.id === 'ganar' || item.id === 'tradeo'
+                              ? 'bg-verde text-fondo'
+                              : 'bg-alza text-oro-brillo'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </nav>
 
       {tab === 'sobres' && (
         <SobreCartas saldo={estado.saldo} onAbrirSobre={alAbrirSobre} onVenderCarta={alVenderCarta} />
@@ -647,6 +790,22 @@ export default function Casino() {
 
       {tab === 'slots' && <JuegoSlots saldo={estado.saldo} onResultado={alResultadoJuego} />}
 
+      {tab === 'minas' && (
+        <JuegoMinas
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={alPremioBlackjack}
+        />
+      )}
+
+      {tab === 'plinko' && (
+        <JuegoPlinko
+          saldo={estado.saldo}
+          onCobrarApuesta={alCobrarBlackjack}
+          onPremio={alPremioBlackjack}
+        />
+      )}
+
       {tab === 'ranking' && (
         <RankingCasino perfiles={db.perfiles} yoId={yo?.id} miEstado={estado} estadosEquipo={estadosEquipo} />
       )}
@@ -673,7 +832,7 @@ export default function Casino() {
                 </p>
               </div>
               {recompensasPendientes.length > 0 && (
-                <button type="button" onClick={cobrarTodasPartidas} className="btn-rojo">
+                <button type="button" disabled={!remotoListo} onClick={cobrarTodasPartidas} className="btn-rojo">
                   <Trophy size={15} aria-hidden />
                   Cobrar todas (+{totalPendientePartidas.toLocaleString('es-ES')} MC)
                 </button>
@@ -711,7 +870,7 @@ export default function Casino() {
                         ))}
                       </div>
                     </div>
-                    <button type="button" onClick={() => cobrarPartida(item)} className="btn-rojo btn-sm">
+                    <button type="button" disabled={!remotoListo} onClick={() => cobrarPartida(item)} className="btn-rojo btn-sm">
                       Cobrar +{item.total} MC
                     </button>
                   </div>

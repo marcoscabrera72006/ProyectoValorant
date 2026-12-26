@@ -591,3 +591,94 @@ export function guardarOfertasTradeo(ofertas: OfertaTradeo[]): void {
     // Ignora cuota llena
   }
 }
+
+// ── Minas de Radianita 5×5 (RTP equilibrado 97.0 %) ───────────────────────────
+
+export const TOTAL_CASILLAS_MINAS = 25
+
+/**
+ * Calcula el multiplicador justo con ventaja de la casa del 3 % (RTP 97 %) tras abrir `aciertos`
+ * casillas seguras en un tablero de 25 casillas con `minas` Spikes ocultas.
+ */
+export function multiplicadorMinas(minas: number, aciertos: number, total = TOTAL_CASILLAS_MINAS): number {
+  const m = Math.max(1, Math.min(total - 1, Math.floor(minas)))
+  const k = Math.max(0, Math.min(total - m, Math.floor(aciertos)))
+  if (k === 0) return 1
+  let probSupervivencia = 1
+  for (let i = 0; i < k; i++) {
+    probSupervivencia *= (total - m - i) / (total - i)
+  }
+  const crudo = 0.97 / probSupervivencia
+  return Math.max(1.01, Math.floor(crudo * 100) / 100)
+}
+
+/** Genera un tablero aleatorio de 25 posiciones con `minas` Spikes (`true` = Spike, `false` = Radianita). */
+export function generarTableroMinas(
+  minas: number,
+  total = TOTAL_CASILLAS_MINAS,
+  rng: () => number = Math.random,
+): boolean[] {
+  const m = Math.max(1, Math.min(total - 1, Math.floor(minas)))
+  const tablero = Array.from({ length: total }, (_, i) => i < m)
+  for (let i = total - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    const tmp = tablero[i]
+    tablero[i] = tablero[j]
+    tablero[j] = tmp
+  }
+  return tablero
+}
+
+// ── Plinko Táctico (RTP equilibrado 95.8 % – 97.2 % en las 9 configuraciones) ─
+
+export type FilasPlinko = 8 | 12 | 16
+export type RiesgoPlinko = 'bajo' | 'medio' | 'alto'
+
+export const MULTIPLICADORES_PLINKO: Record<FilasPlinko, Record<RiesgoPlinko, readonly number[]>> = {
+  8: {
+    bajo: [5.6, 2.1, 1.1, 1.0, 0.4, 1.0, 1.1, 2.1, 5.6],
+    medio: [13, 3, 1.3, 0.65, 0.4, 0.65, 1.3, 3, 13],
+    alto: [28, 3.8, 1.45, 0.3, 0.2, 0.3, 1.45, 3.8, 28],
+  },
+  12: {
+    bajo: [10, 3, 1.6, 1.4, 1.1, 0.95, 0.5, 0.95, 1.1, 1.4, 1.6, 3, 10],
+    medio: [33, 11, 4, 2, 1.05, 0.58, 0.3, 0.58, 1.05, 2, 4, 11, 33],
+    alto: [110, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 110],
+  },
+  16: {
+    bajo: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 0.95, 0.5, 0.95, 1.1, 1.2, 1.4, 1.4, 2, 9, 16],
+    medio: [110, 41, 10, 5, 3, 1.45, 0.95, 0.5, 0.3, 0.5, 0.95, 1.45, 3, 5, 10, 41, 110],
+    alto: [420, 110, 25, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 25, 110, 420],
+  },
+}
+
+/** Simula la caída binomial 50/50 de un orbe por `filas` niveles de clavijas. */
+export function sortearCaidaPlinko(
+  filas: FilasPlinko,
+  riesgo: RiesgoPlinko,
+  rng: () => number = Math.random,
+): { pasos: (-1 | 1)[]; indiceCubeta: number; multiplicador: number } {
+  const pasos: (-1 | 1)[] = []
+  let derechas = 0
+  for (let i = 0; i < filas; i++) {
+    const dir: -1 | 1 = rng() < 0.5 ? -1 : 1
+    if (dir === 1) derechas += 1
+    pasos.push(dir)
+  }
+  const tabla = MULTIPLICADORES_PLINKO[filas][riesgo]
+  const mult = tabla[derechas] ?? 1
+  return { pasos, indiceCubeta: derechas, multiplicador: mult }
+}
+
+/** Calcula el RTP teórico exacto de una configuración de Plinko para auditorías y tests. */
+export function rtpTeoricoPlinko(filas: FilasPlinko, riesgo: RiesgoPlinko): number {
+  const tabla = MULTIPLICADORES_PLINKO[filas][riesgo]
+  const totalCaminos = Math.pow(2, filas)
+  let coef = 1
+  let esperanza = 0
+  for (let k = 0; k <= filas; k++) {
+    if (k > 0) coef = (coef * (filas - k + 1)) / k
+    esperanza += (coef / totalCaminos) * tabla[k]
+  }
+  return esperanza
+}

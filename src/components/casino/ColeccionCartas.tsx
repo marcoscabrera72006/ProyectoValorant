@@ -108,26 +108,66 @@ export function ColeccionCartas({
   return (
     <div className="grid gap-5">
       {/* Barra de jugador + buscador + filtros */}
-      <div className="carta grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Users size={16} className="text-oro" aria-hidden />
-            <span className="text-xs font-semibold tracking-wider text-gris uppercase">Inventario de:</span>
-            <select
-              value={esMio ? yo?.id ?? '' : perfilVistoId}
-              onChange={(e) => setPerfilVistoId(e.target.value)}
-              className="campo w-auto min-w-44 py-1.5 text-sm"
-              aria-label="Seleccionar inventario de jugador"
+      <div className="carta grid gap-4 border-oro/30">
+        {/* Selector rápido en 1 clic de inventarios de todo el equipo */}
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-oro/15 pb-3">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-oro-brillo uppercase">
+            <Users size={14} aria-hidden />
+            Ver colección:
+          </span>
+          {yo && (
+            <button
+              type="button"
+              onClick={() => setPerfilVistoId(yo.id)}
+              aria-pressed={esMio}
+              className={`btn-sm border px-3 py-1 text-xs font-bold transition-colors ${
+                esMio
+                  ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
+                  : 'border-linea/60 bg-fondo text-gris hover:text-hueso'
+              }`}
             >
-              {yo && <option value={yo.id}>{yo.nombre} (Mi colección)</option>}
-              {perfiles
-                .filter((p) => p.id !== yo?.id)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
-                  </option>
-                ))}
-            </select>
+              {yo.nombre} (Tú)
+            </button>
+          )}
+          {perfiles
+            .filter((p) => p.id !== yo?.id)
+            .map((p) => {
+              const activo = !esMio && perfilVistoId === p.id
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPerfilVistoId(p.id)}
+                  aria-pressed={activo}
+                  className={`btn-sm border px-3 py-1 text-xs font-bold transition-colors ${
+                    activo
+                      ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
+                      : 'border-linea/60 bg-fondo text-gris hover:text-hueso'
+                  }`}
+                >
+                  {p.nombre}
+                </button>
+              )
+            })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="grid flex-1 gap-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-hueso">
+                Progreso de {perfilVisto?.nombre ?? 'jugador'}:{' '}
+                <b className="text-oro-brillo">{totalUnicas}</b> / {CARTAS_CASINO.length} cartas únicas
+              </span>
+              <span className="font-mono text-xs font-bold text-oro tabular-nums">
+                {Math.round((totalUnicas / CARTAS_CASINO.length) * 100)}%
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-alza">
+              <div
+                className="h-full bg-gradient-to-r from-oro to-oro-brillo transition-all duration-300"
+                style={{ width: `${Math.round((totalUnicas / CARTAS_CASINO.length) * 100)}%` }}
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-gris">

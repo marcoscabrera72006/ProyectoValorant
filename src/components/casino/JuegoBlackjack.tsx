@@ -8,6 +8,7 @@ import {
   type CartaBaraja,
 } from '../../lib/casino'
 import { sonidoCrash, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
+import { Logo } from '../Logo'
 
 const FICHAS_BJ = [
   { valor: 25, estilo: 'border-emerald-300 bg-emerald-600 text-white' },
@@ -28,18 +29,18 @@ function Naipe({ carta, oculta = false, indice = 0 }: { carta: CartaBaraja; ocul
   if (oculta) {
     return (
       <div
-        className={`relative grid h-28 w-20 place-items-center rounded-md border-2 border-oro/70 bg-gradient-to-br from-zinc-900 via-carta to-black shadow-[0_8px_20px_rgba(0,0,0,0.65)] select-none ${solape}`}
+        className={`relative grid h-30 w-21 place-items-center rounded-md border-2 border-oro/80 bg-gradient-to-br from-[#1b1b22] via-[#101015] to-[#09090b] shadow-[0_12px_26px_rgba(0,0,0,0.75)] select-none ${solape}`}
       >
         <div className="pointer-events-none absolute inset-1.5 rounded-sm border border-oro/35" aria-hidden />
-        <span className="font-titulo text-2xl font-bold tracking-wider text-oro-brillo">EM</span>
+        <Logo alto={40} />
       </div>
     )
   }
   const esRoja = carta.palo === '♥' || carta.palo === '♦'
   return (
     <div
-      className={`relative flex h-28 w-20 flex-col justify-between rounded-md border border-zinc-300 bg-gradient-to-b from-white to-stone-100 p-2 font-bold shadow-[0_10px_24px_rgba(0,0,0,0.55)] transition-transform duration-200 hover:-translate-y-1 select-none ${solape} ${
-        esRoja ? 'text-red-600' : 'text-zinc-950'
+      className={`relative flex h-30 w-21 flex-col justify-between rounded-md border border-oro/35 bg-gradient-to-b from-[#faf7f0] to-[#ece5d8] p-2 font-bold shadow-[0_12px_28px_rgba(0,0,0,0.65)] transition-transform duration-200 hover:-translate-y-1 select-none ${solape} ${
+        esRoja ? 'text-[#b91c1c]' : 'text-[#121216]'
       }`}
     >
       <div className="flex flex-col leading-none">
@@ -235,8 +236,14 @@ export function JuegoBlackjack({
 
   return (
     <div className="carta grid gap-5">
-      {/* Tapete real de Blackjack */}
-      <div className="relative grid gap-6 overflow-hidden border-2 border-oro/45 bg-[radial-gradient(ellipse_at_top,#0f3d2e_0%,#08221a_55%,#09090b_100%)] p-6 shadow-[inset_0_0_60px_rgba(0,0,0,0.65)]">
+      {/* Tapete VIP obsidiana y oro de Blackjack */}
+      <div className="relative grid gap-6 overflow-hidden border border-oro/45 bg-[radial-gradient(ellipse_at_top,#1f1c18_0%,#121216_52%,#09090b_100%)] p-6 shadow-[inset_0_1px_0_rgba(246,209,106,0.2),inset_0_0_70px_rgba(0,0,0,0.85)]">
+        {/* Marca de agua sutil del Lince en el centro de la mesa */}
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.045]" aria-hidden>
+          <Logo alto={210} />
+        </div>
+        {/* Borde interior fino dorado */}
+        <div className="pointer-events-none absolute inset-2 border border-oro/15" aria-hidden />
         <div className="flex items-center justify-between text-xs">
           <span className="font-titulo text-base tracking-[0.22em] text-oro-brillo/80 uppercase">
             BLACKJACK 3:2 · MESA VIP

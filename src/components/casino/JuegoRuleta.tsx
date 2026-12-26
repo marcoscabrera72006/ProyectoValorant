@@ -236,7 +236,7 @@ function CircuitoOvalado({
 
   return (
     <div className="overflow-x-auto pb-1">
-      <div className="mx-auto grid min-w-[660px] max-w-[780px] grid-cols-[44px_1fr_44px] grid-rows-[36px_116px_36px] gap-1 rounded-[72px] border-2 border-oro/50 bg-emerald-950/50 p-3 shadow-[inset_0_0_40px_rgba(0,0,0,0.65)]">
+      <div className="mx-auto grid min-w-[660px] max-w-[780px] grid-cols-[44px_1fr_44px] grid-rows-[36px_116px_36px] gap-1 rounded-[72px] border border-oro/50 bg-[radial-gradient(ellipse_at_center,#1b1917_0%,#0e0e12_100%)] p-3 shadow-[inset_0_0_45px_rgba(0,0,0,0.85)]">
         {/* Esquina sup izq vacía para dar forma ovalada */}
         <div />
         {/* Fila superior (14 números) */}
@@ -247,12 +247,12 @@ function CircuitoOvalado({
         <div className="grid grid-rows-5 gap-0.5">{izquierda.map((n) => botonCasilla(n, 'w-full'))}</div>
 
         {/* Interior del hipódromo: sectores clásicos clicables */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-[44px] border border-oro/35 bg-fondo/60 p-2">
+        <div className="grid grid-cols-3 gap-1.5 rounded-[44px] border border-oro/35 bg-fondo/80 p-2">
           <button
             type="button"
             disabled={girando}
             onClick={() => onPintarNumeros([...SECTORES_RULETA.tiers])}
-            className="flex flex-col items-center justify-center rounded-l-[36px] border border-oro/30 bg-emerald-950/60 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
+            className="flex flex-col items-center justify-center rounded-l-[36px] border border-oro/25 bg-carta/80 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
           >
             <span className="font-titulo text-lg leading-none font-bold text-oro-brillo">TIERS</span>
             <span className="mt-0.5 text-[10px] text-gris">12 números</span>
@@ -261,7 +261,7 @@ function CircuitoOvalado({
             type="button"
             disabled={girando}
             onClick={() => onPintarNumeros([...SECTORES_RULETA.orphelins])}
-            className="flex flex-col items-center justify-center border border-oro/30 bg-emerald-950/60 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
+            className="flex flex-col items-center justify-center border border-oro/25 bg-carta/80 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
           >
             <span className="font-titulo text-lg leading-none font-bold text-oro-brillo">ORPHELINS</span>
             <span className="mt-0.5 text-[10px] text-gris">8 números</span>
@@ -270,7 +270,7 @@ function CircuitoOvalado({
             type="button"
             disabled={girando}
             onClick={() => onPintarNumeros([...SECTORES_RULETA.voisins])}
-            className="flex flex-col items-center justify-center rounded-r-[36px] border border-oro/30 bg-emerald-950/60 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
+            className="flex flex-col items-center justify-center rounded-r-[36px] border border-oro/25 bg-carta/80 px-2 text-center transition-colors hover:border-oro-brillo hover:bg-oro/15"
           >
             <span className="font-titulo text-lg leading-none font-bold text-oro-brillo">VOISINS</span>
             <span className="mt-0.5 text-[10px] text-gris">17 números</span>
@@ -555,8 +555,8 @@ export function JuegoRuleta({
         </div>
       </div>
 
-      {/* Tapete pintable */}
-      <div className="overflow-x-auto border border-oro/40 bg-emerald-950/35 p-3 select-none">
+      {/* Tapete pintable en obsidiana y oro */}
+      <div className="overflow-x-auto border border-oro/45 bg-[radial-gradient(ellipse_at_center,#18171c_0%,#0b0b0f_100%)] p-3.5 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)] select-none">
         <div className="grid min-w-[640px] gap-1">
           <div className="grid grid-cols-[54px_repeat(12,minmax(0,1fr))] gap-1">
             {/* Cero verde */}

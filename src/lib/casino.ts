@@ -7,7 +7,7 @@ import {
 } from '../data/cartasCasino'
 
 export const SALDO_INICIAL_CASINO = 1000
-export const BONUS_DIARIO_CASINO = 250
+export const BONUS_DIARIO_CASINO = 300
 export const RESCATE_BANCARROTA_CASINO = 100
 
 export interface EstadoCasinoJugador {
@@ -115,70 +115,98 @@ export function cargarEstadoCasino(perfilId: string): EstadoCasinoJugador {
  * Se evalúa exclusivamente dentro del Casino para mantener el resto de la app libre de referencias.
  */
 export function calcularRecompensaPartida(
-  partida: { id: string; fecha: string; rival: string; favor: number; contra: number },
+  partida: { id: string; fecha: string; rival: string; favor: number; contra: number; ot?: boolean },
   stat: {
     kills: number
     deaths: number
     assists: number
     acs: number | null
+    adr?: number | null
     hs_pct: number | null
     fk: number | null
     kast: number | null
   },
   esMvpEquipo: boolean,
 ): DesgloseRecompensaPartida {
-  const motivos: string[] = ['Partida jugada (+40)']
-  let total = 40
+  const motivos: string[] = ['Partida jugada (+60)']
+  let total = 60
 
   const ganada = partida.favor > partida.contra
   if (ganada) {
-    total += 80
-    motivos.push('Victoria (+80)')
+    total += 110
+    motivos.push('Victoria (+110)')
+    if (partida.ot) {
+      total += 45
+      motivos.push('Victoria en OT (+45)')
+    }
   } else if (partida.favor === partida.contra) {
-    total += 30
-    motivos.push('Empate (+30)')
+    total += 45
+    motivos.push('Empate (+45)')
   }
 
   const kd = stat.deaths > 0 ? stat.kills / stat.deaths : stat.kills
   if (kd >= 1.6) {
-    total += 65
-    motivos.push(`K/D ${kd.toFixed(2)} (+65)`)
+    total += 85
+    motivos.push(`K/D ${kd.toFixed(2)} (+85)`)
   } else if (kd >= 1.2) {
-    total += 35
-    motivos.push(`K/D ${kd.toFixed(2)} (+35)`)
+    total += 45
+    motivos.push(`K/D ${kd.toFixed(2)} (+45)`)
+  }
+
+  if (stat.kills >= 30) {
+    total += 80
+    motivos.push(`${stat.kills} Kills (+80)`)
+  } else if (stat.kills >= 20) {
+    total += 40
+    motivos.push(`${stat.kills} Kills (+40)`)
+  }
+
+  if (stat.assists >= 8) {
+    total += 30
+    motivos.push(`${stat.assists} Asistencias (+30)`)
   }
 
   if (stat.acs !== null && stat.acs > 150) {
-    const bonoAcs = Math.min(60, Math.floor((stat.acs - 150) / 5))
+    const bonoAcs = Math.min(80, Math.floor((stat.acs - 150) / 4))
     if (bonoAcs > 0) {
       total += bonoAcs
       motivos.push(`ACS ${stat.acs} (+${bonoAcs})`)
     }
   }
 
+  if (stat.adr != null) {
+    if (stat.adr >= 185) {
+      total += 60
+      motivos.push(`ADR ${Math.round(stat.adr)} (+60)`)
+    } else if (stat.adr >= 150) {
+      total += 35
+      motivos.push(`ADR ${Math.round(stat.adr)} (+35)`)
+    }
+  }
+
   if (stat.hs_pct !== null) {
     if (stat.hs_pct >= 35) {
-      total += 45
-      motivos.push(`HS ${stat.hs_pct}% (+45)`)
+      total += 60
+      motivos.push(`HS ${stat.hs_pct}% (+60)`)
     } else if (stat.hs_pct >= 25) {
-      total += 25
-      motivos.push(`HS ${stat.hs_pct}% (+25)`)
+      total += 35
+      motivos.push(`HS ${stat.hs_pct}% (+35)`)
     }
   }
 
   if (stat.kast !== null && stat.kast >= 75) {
-    total += 30
-    motivos.push(`KAST ${stat.kast}% (+30)`)
+    total += 40
+    motivos.push(`KAST ${stat.kast}% (+40)`)
   }
 
   if (stat.fk !== null && stat.fk >= 3) {
-    total += 25
-    motivos.push(`${stat.fk} First Kills (+25)`)
+    total += 35
+    motivos.push(`${stat.fk} First Kills (+35)`)
   }
 
   if (esMvpEquipo) {
-    total += 60
-    motivos.push('MVP del equipo (+60)')
+    total += 85
+    motivos.push('MVP del equipo (+85)')
   }
 
   return {

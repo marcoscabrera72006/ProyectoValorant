@@ -254,12 +254,12 @@ export function JuegoSlots({
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_290px]">
-      {/* Máquina 5×3 */}
+      {/* Máquina 5×3 cabina VIP obsidiana y oro */}
       <div
-        className={`grid gap-4 border-2 p-5 shadow-[inset_0_0_50px_rgba(0,0,0,0.75)] transition-colors ${
+        className={`grid gap-4 border p-5 shadow-[inset_0_1px_0_rgba(246,209,106,0.22),inset_0_0_60px_rgba(0,0,0,0.85)] transition-colors ${
           enBono
-            ? 'border-oro-brillo bg-gradient-to-b from-amber-950/60 via-fondo to-fondo'
-            : 'border-oro/45 bg-gradient-to-b from-alza/60 via-fondo to-fondo'
+            ? 'border-oro-brillo bg-[radial-gradient(ellipse_at_top,#38270c_0%,#141214_55%,#09090b_100%)]'
+            : 'border-oro/45 bg-[radial-gradient(ellipse_at_top,#1c1a17_0%,#111116_55%,#09090b_100%)]'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

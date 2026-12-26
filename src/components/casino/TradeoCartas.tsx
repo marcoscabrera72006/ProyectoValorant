@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, Flame, RefreshCw, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Check, Coins, Flame, RefreshCw, Sparkles, X } from 'lucide-react'
 import {
   CARTAS_CASINO,
   ORDEN_RAREZAS,
@@ -12,8 +12,9 @@ import {
   siguienteRareza,
   type OfertaTradeo,
 } from '../../lib/casino'
+import { sonidoRareza, sonidoTick } from '../../lib/sonidoCasino'
 import type { Perfil } from '../../types'
-import { TarjetaCarta } from './SobreCartas'
+import { IconoCarta, TarjetaCarta } from './SobreCartas'
 
 export function TradeoCartas({
   yo,
@@ -73,6 +74,7 @@ export function TradeoCartas({
     if (!puedeFundir) return
     const recibida = ejecutarContratoMejora(rarezaContrato)
     if (!recibida) return
+    sonidoRareza(recibida.rareza)
     const entregadas = cartasDeRareza.slice(0, 3)
     onContratoMejora(entregadas, recibida)
     setUltimaMejora(recibida)
@@ -84,6 +86,7 @@ export function TradeoCartas({
     if ((inventario[ofreceCartaId] ?? 0) <= 0) return
     const destino = perfiles.find((p) => p.id === paraPerfilId)
     if (!destino) return
+    sonidoTick()
     const nueva: OfertaTradeo = {
       id: `tr-${Date.now()}`,
       dePerfilId: yo.id,
@@ -102,7 +105,6 @@ export function TradeoCartas({
   const actualizarOferta = (id: string, estado: 'aceptada' | 'rechazada') => {
     const oferta = ofertas.find((o) => o.id === id)
     if (!oferta || oferta.estado !== 'pendiente' || !yo) return
-    // Solo el destinatario puede aceptar; el remitente solo puede cancelar (rechazar)
     if (estado === 'aceptada') {
       if (oferta.paraPerfilId !== yo.id) return
       if (oferta.pideCartaId.startsWith('mc:')) {
@@ -119,32 +121,50 @@ export function TradeoCartas({
     if (estado === 'aceptada') onIntercambioAceptado(actualizada)
   }
 
-  const nombrePedido = (id: string) => {
-    if (id.startsWith('mc:')) return `${Number(id.slice(3)).toLocaleString('es-ES')} MC`
-    return CARTAS_CASINO.find((c) => c.id === id)?.nombre ?? id
-  }
-  const nombreCarta = (id: string) => CARTAS_CASINO.find((c) => c.id === id)?.nombre ?? id
+  const buscarCarta = (id: string) => CARTAS_CASINO.find((c) => c.id === id)
+
+  const slotsForja = [0, 1, 2].map((i) => {
+    const id = cartasDeRareza[i]
+    return id ? buscarCarta(id) ?? null : null
+  })
 
   return (
     <div className="grid gap-6">
       {/* 1. Contrato de Mejora estilo CS2 (Trade-Up) */}
-      <div className="carta grid gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        className="relative overflow-hidden border-2 border-oro/35 p-5 sm:p-6 shadow-[0_18px_45px_rgba(0,0,0,0.55)]"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 0%, rgba(242,193,78,0.12) 0%, rgba(16,15,12,0.97) 60%, #070706 100%)',
+        }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-oro-brillo/65 to-transparent"
+        />
+
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-titulo text-2xl font-bold text-oro-brillo">
-              Contrato de Mejora (Trade-Up 3 → 1)
+            <h3 className="font-titulo text-3xl font-bold text-oro-brillo">
+              Forja de Mejora (Trade-Up 3 → 1)
             </h3>
             <p className="text-xs text-gris">
               Funde 3 cartas de la misma rareza para forjar 1 carta garantizada de la rareza superior.
             </p>
           </div>
-          <button type="button" disabled={!puedeFundir} onClick={fundirTres} className="btn-rojo">
+          <button
+            type="button"
+            disabled={!puedeFundir}
+            onClick={fundirTres}
+            className="btn-rojo px-5 font-bold shadow-[0_0_18px_rgba(242,193,78,0.22)]"
+          >
             <Flame size={15} aria-hidden />
             Fundir 3 → {destinoContrato ? RAREZAS_CARTA[destinoContrato].nombre : 'Máx.'}
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* Selector de rareza */}
+        <div className="mb-5 flex flex-wrap gap-2">
           {(['comun', 'rara', 'epica', 'legendaria', 'mitica'] as const).map((r) => {
             const total = CARTAS_CASINO.filter((c) => c.rareza === r).reduce(
               (acc, c) => acc + (inventario[c.id] ?? 0),
@@ -155,23 +175,80 @@ export function TradeoCartas({
               <button
                 key={r}
                 type="button"
-                onClick={() => setRarezaContrato(r)}
-                className={`btn-sm border px-3 py-1.5 text-xs font-semibold ${
-                  activa ? 'border-oro-brillo bg-oro/15 text-oro-brillo' : 'border-linea/60 bg-fondo text-gris'
+                onClick={() => {
+                  sonidoTick()
+                  setRarezaContrato(r)
+                }}
+                className={`btn-sm border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  activa
+                    ? 'border-oro-brillo bg-oro/20 text-oro-brillo shadow-[0_0_12px_rgba(242,193,78,0.18)]'
+                    : 'border-linea/60 bg-fondo/70 text-gris hover:border-oro/40 hover:text-hueso'
                 }`}
               >
-                {RAREZAS_CARTA[r].nombre} ({total}/3)
+                {RAREZAS_CARTA[r].nombre}{' '}
+                <span className={total >= 3 ? 'text-verde' : 'text-gris'}>({total}/3)</span>
               </button>
             )
           })}
         </div>
 
+        {/* Mesa visual de forja: 3 slots → resultado */}
+        <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_220px]">
+          <div className="grid grid-cols-3 gap-2.5">
+            {slotsForja.map((carta, idx) => (
+              <div
+                key={idx}
+                className={`flex min-h-[92px] flex-col items-center justify-center gap-1.5 border p-3 text-center ${
+                  carta
+                    ? `${RAREZAS_CARTA[carta.rareza].colorBorde} bg-fondo/85`
+                    : 'border-dashed border-linea/50 bg-fondo/40 text-gris'
+                }`}
+              >
+                {carta ? (
+                  <>
+                    <span className={RAREZAS_CARTA[carta.rareza].colorTexto}>
+                      <IconoCarta icono={carta.icono} size={18} />
+                    </span>
+                    <span className="line-clamp-1 text-xs font-semibold text-hueso">
+                      {carta.nombre}
+                    </span>
+                    <span className="text-[10px] text-gris tabular-nums">
+                      {carta.valorVenta} MC
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[11px]">Hueco {idx + 1}</span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-center py-1 text-oro-brillo">
+            <ArrowRight size={24} className="hidden md:block" aria-hidden />
+            <Flame size={22} className="md:hidden" aria-hidden />
+          </div>
+
+          <div
+            className={`flex min-h-[92px] flex-col items-center justify-center gap-1 border-2 p-3 text-center ${
+              destinoContrato
+                ? `${RAREZAS_CARTA[destinoContrato].colorBorde} bg-oro/10`
+                : 'border-linea/50 bg-fondo/40'
+            }`}
+          >
+            <Sparkles size={18} className="text-oro-brillo" aria-hidden />
+            <span className="text-xs font-bold tracking-wider text-oro-brillo uppercase">
+              {destinoContrato ? RAREZAS_CARTA[destinoContrato].nombre : 'Máximo'}
+            </span>
+            <span className="text-[11px] text-gris">Carta garantizada</span>
+          </div>
+        </div>
+
         {ultimaMejora && (
-          <div className="grid items-center gap-4 border border-oro/50 bg-alza/60 p-4 sm:grid-cols-[220px_1fr]">
+          <div className="mt-5 grid items-center gap-4 border border-oro/50 bg-fondo/85 p-4 sm:grid-cols-[220px_1fr]">
             <TarjetaCarta carta={ultimaMejora} />
             <div>
               <p className="text-xs font-bold tracking-widest text-oro-brillo uppercase">
-                ¡Contrato completado!
+                ¡Forja completada!
               </p>
               <h4 className="mt-1 font-titulo text-3xl font-bold text-hueso">{ultimaMejora.nombre}</h4>
               <p className="text-sm text-gris">{ultimaMejora.frase}</p>
@@ -181,12 +258,12 @@ export function TradeoCartas({
       </div>
 
       {/* 2. Intercambio entre compañeros del equipo */}
-      <div className="carta grid gap-4">
+      <div className="carta grid gap-4 border-oro/25">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-titulo text-2xl font-bold">Intercambio con compañeros</h3>
+            <h3 className="font-titulo text-2xl font-bold text-hueso">Intercambio con compañeros</h3>
             <p className="text-xs text-gris">
-              Envía una oferta de cambio a otro jugador de Er Melo. Las ofertas pendientes se pueden aceptar o rechazar aquí mismo.
+              Envía una oferta de cambio a otro jugador de Er Melo. Puedes pedir otra carta o Melocoins.
             </p>
           </div>
           <button type="button" onClick={onRefrescar} className="btn-gris btn-sm">
@@ -280,7 +357,7 @@ export function TradeoCartas({
           <div className="flex items-end">
             <button
               type="button"
-              disabled={!paraPerfilId || !ofreceCartaId || !pideCartaId}
+              disabled={!paraPerfilId || !ofreceCartaId || (tipoPedido === 'carta' && !pideCartaId)}
               onClick={enviarOferta}
               className="btn-rojo w-full"
             >
@@ -298,17 +375,49 @@ export function TradeoCartas({
               const esPorMonedas = o.pideCartaId.startsWith('mc:')
               const precioMc = esPorMonedas ? Number(o.pideCartaId.slice(3)) : 0
               const puedeAceptar = esPorMonedas ? miSaldo >= precioMc : (inventario[o.pideCartaId] ?? 0) > 0
+              const cartaOfrecida = buscarCarta(o.ofreceCartaId)
+              const cartaPedida = esPorMonedas ? null : buscarCarta(o.pideCartaId)
+
               return (
                 <div
                   key={o.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border border-linea/50 bg-fondo/70 px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 border border-linea/50 bg-fondo/80 px-3.5 py-2.5 text-xs"
                 >
-                  <span>
-                    <b className="text-hueso">{o.deNombre}</b> ofrece{' '}
-                    <b className="text-oro">{nombreCarta(o.ofreceCartaId)}</b> a{' '}
-                    <b className="text-hueso">{o.paraNombre}</b> por{' '}
-                    <b className="text-oro-brillo">{nombrePedido(o.pideCartaId)}</b>
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="text-hueso">{o.deNombre}</b>
+                    <span className="text-gris">ofrece</span>
+                    <span
+                      className={`inline-flex items-center gap-1 border bg-alza/60 px-2 py-0.5 font-semibold ${
+                        cartaOfrecida
+                          ? `${RAREZAS_CARTA[cartaOfrecida.rareza].colorBorde} ${RAREZAS_CARTA[cartaOfrecida.rareza].colorTexto}`
+                          : 'border-oro/40 text-oro'
+                      }`}
+                    >
+                      {cartaOfrecida && <IconoCarta icono={cartaOfrecida.icono} size={12} />}
+                      {cartaOfrecida?.nombre ?? o.ofreceCartaId}
+                    </span>
+                    <ArrowLeftRight size={13} className="text-gris" aria-hidden />
+                    <b className="text-hueso">{o.paraNombre}</b>
+                    <span className="text-gris">por</span>
+                    {esPorMonedas ? (
+                      <span className="inline-flex items-center gap-1 border border-oro/50 bg-oro/15 px-2 py-0.5 font-bold text-oro-brillo tabular-nums">
+                        <Coins size={12} aria-hidden />
+                        {precioMc.toLocaleString('es-ES')} MC
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1 border bg-alza/60 px-2 py-0.5 font-semibold ${
+                          cartaPedida
+                            ? `${RAREZAS_CARTA[cartaPedida.rareza].colorBorde} ${RAREZAS_CARTA[cartaPedida.rareza].colorTexto}`
+                            : 'border-oro/40 text-oro-brillo'
+                        }`}
+                      >
+                        {cartaPedida && <IconoCarta icono={cartaPedida.icono} size={12} />}
+                        {cartaPedida?.nombre ?? o.pideCartaId}
+                      </span>
+                    )}
+                  </div>
+
                   {o.estado === 'pendiente' ? (
                     soyDestinatario ? (
                       <div className="flex items-center gap-1.5">

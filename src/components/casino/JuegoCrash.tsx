@@ -92,13 +92,53 @@ export function JuegoCrash({
     rafRef.current = requestAnimationFrame(bucle)
   }
 
-  const progresoVisual = Math.min(100, ((mult - 1) / 6) * 100)
+  const progresoVisual = Math.min(1, Math.log(Math.max(1, mult)) / Math.log(12))
+  const finX = 20 + progresoVisual * 340
+  const finY = 165 - Math.pow(progresoVisual, 1.35) * 140
+  const ctrlX = 20 + progresoVisual * 210
+  const ctrlY = 165 - Math.pow(progresoVisual, 2) * 35
+  const colorCurva = fase === 'explotado' ? '#e55353' : fase === 'retirado' ? '#34d399' : '#f6d16a'
 
   return (
     <div className="carta grid gap-6 lg:grid-cols-[1fr_320px]">
-      {/* Pantalla de multiplicador */}
-      <div className="relative flex min-h-72 flex-col items-center justify-between overflow-hidden border border-oro/35 bg-gradient-to-b from-alza/60 via-fondo to-fondo p-6 text-center">
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+      {/* Pantalla de multiplicador con gráfica exponencial en vivo */}
+      <div className="relative flex min-h-80 flex-col items-center justify-between overflow-hidden border border-oro/40 bg-[radial-gradient(ellipse_at_top,#1c1915_0%,#0e0e12_55%,#09090b_100%)] p-6 text-center shadow-[inset_0_0_60px_rgba(0,0,0,0.85)]">
+        {/* Curva SVG exponencial en tiempo real */}
+        <svg
+          viewBox="0 0 380 180"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 size-full opacity-65"
+          aria-hidden
+        >
+          <defs>
+            <linearGradient id="crash-area" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={colorCurva} stopOpacity="0.32" />
+              <stop offset="100%" stopColor={colorCurva} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {/* Líneas de referencia horizontales */}
+          <line x1="20" y1="45" x2="360" y2="45" stroke="#ffffff" strokeOpacity="0.06" strokeDasharray="4 4" />
+          <line x1="20" y1="105" x2="360" y2="105" stroke="#ffffff" strokeOpacity="0.06" strokeDasharray="4 4" />
+          <line x1="20" y1="165" x2="360" y2="165" stroke="#ffffff" strokeOpacity="0.12" />
+          {progresoVisual > 0.005 && (
+            <>
+              <path
+                d={`M20 165 Q${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${finX.toFixed(1)} ${finY.toFixed(1)} L${finX.toFixed(1)} 165 Z`}
+                fill="url(#crash-area)"
+              />
+              <path
+                d={`M20 165 Q${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${finX.toFixed(1)} ${finY.toFixed(1)}`}
+                fill="none"
+                stroke={colorCurva}
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <circle cx={finX} cy={finY} r="4.5" fill={colorCurva} />
+            </>
+          )}
+        </svg>
+
+        <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold tracking-wider text-oro uppercase">
             <TrendingUp size={14} aria-hidden />Crash Er Melo
           </span>
@@ -122,9 +162,9 @@ export function JuegoCrash({
           )}
         </div>
 
-        <div className="my-6">
+        <div className="relative z-10 my-6">
           <p
-            className={`font-titulo text-7xl leading-none font-bold tabular-nums transition-colors ${
+            className={`font-titulo text-7xl leading-none font-bold drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)] tabular-nums transition-colors ${
               fase === 'explotado'
                 ? 'text-derrota'
                 : fase === 'retirado'
@@ -147,13 +187,12 @@ export function JuegoCrash({
           </p>
         </div>
 
-        {/* Barra de tensión ascendente */}
-        <div className="h-2 w-full overflow-hidden bg-alza">
+        <div className="relative z-10 h-1.5 w-full overflow-hidden bg-alza/80">
           <div
             className={`h-full transition-all duration-75 ${
               fase === 'explotado' ? 'bg-derrota' : fase === 'retirado' ? 'bg-verde' : 'bg-oro-brillo'
             }`}
-            style={{ width: `${progresoVisual}%` }}
+            style={{ width: `${Math.round(progresoVisual * 100)}%` }}
           />
         </div>
       </div>

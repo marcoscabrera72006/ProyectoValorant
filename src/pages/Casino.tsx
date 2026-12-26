@@ -224,6 +224,7 @@ export default function Casino() {
             deaths: miStat.d,
             assists: miStat.a,
             acs: miResumen?.acs ?? null,
+            adr: miResumen?.adr ?? null,
             hs_pct: miResumen?.hs_pct ?? null,
             fk: miResumen?.fk ?? null,
             kast: miResumen?.kast ?? null,
@@ -277,10 +278,10 @@ export default function Casino() {
     if (!puedeBonusEntreno) return
     actualizar((prev) => ({
       ...prev,
-      saldo: prev.saldo + 180,
+      saldo: prev.saldo + 250,
       bonusEntrenoSemana: semanaActual,
     }))
-    avisar('+180 MC por actividad de entrenamiento esta semana.')
+    avisar('+250 MC por actividad de entrenamiento esta semana.')
   }
 
   const reclamarBonus = () => {
@@ -680,7 +681,7 @@ export default function Casino() {
               <div>
                 <h3 className="font-titulo text-2xl font-bold">Bonus semanal de entrenamiento</h3>
                 <p className="mt-1 text-xs text-gris">
-                  Si registras puntuación en la semana de Aim o completas un objetivo personal, desbloqueas +180 MC extra cada semana.
+                  Si registras puntuación en la semana de Aim o completas un objetivo personal, desbloqueas +250 MC extra cada semana.
                 </p>
               </div>
               <button
@@ -690,7 +691,7 @@ export default function Casino() {
                 className="btn-rojo w-fit"
               >
                 {puedeBonusEntreno
-                  ? 'Reclamar +180 MC'
+                  ? 'Reclamar +250 MC'
                   : estado.bonusEntrenoSemana === semanaActual
                     ? 'Ya cobrado esta semana'
                     : 'Juega Aim o cumple un objetivo'}
@@ -700,12 +701,13 @@ export default function Casino() {
             <div className="carta grid gap-2 text-xs text-gris">
               <h3 className="font-titulo text-2xl font-bold text-hueso">Baremo por partida</h3>
               <ul className="grid gap-1">
-                <li>• Base por jugar: <b className="text-hueso">+40 MC</b> · Victoria: <b className="text-verde">+80 MC</b></li>
-                <li>• K/D ≥ 1.2: <b className="text-oro">+35 MC</b> · K/D ≥ 1.6: <b className="text-oro-brillo">+65 MC</b></li>
-                <li>• ACS &gt; 150: <b className="text-oro">+1 MC por cada 5 pts</b> (máx. +60 MC)</li>
-                <li>• Headshot ≥ 25%: <b className="text-oro">+25 MC</b> · ≥ 35%: <b className="text-oro-brillo">+45 MC</b></li>
-                <li>• KAST ≥ 75%: <b className="text-oro">+30 MC</b> · ≥ 3 First Kills: <b className="text-oro">+25 MC</b></li>
-                <li>• MVP del equipo en la partida: <b className="text-oro-brillo">+60 MC</b></li>
+                <li>• Base por jugar: <b className="text-hueso">+60 MC</b> · Victoria: <b className="text-verde">+110 MC</b> · En OT: <b className="text-oro-brillo">+45 MC</b></li>
+                <li>• K/D ≥ 1.2: <b className="text-oro">+45 MC</b> · K/D ≥ 1.6: <b className="text-oro-brillo">+85 MC</b></li>
+                <li>• 20+ Kills: <b className="text-oro">+40 MC</b> · 30+ Kills: <b className="text-oro-brillo">+80 MC</b> · ≥ 8 Asistencias: <b className="text-oro">+30 MC</b></li>
+                <li>• ACS &gt; 150: <b className="text-oro">+1 MC por cada 4 pts</b> (máx. +80 MC)</li>
+                <li>• ADR ≥ 150: <b className="text-oro">+35 MC</b> · ≥ 185: <b className="text-oro-brillo">+60 MC</b></li>
+                <li>• Headshot ≥ 25%: <b className="text-oro">+35 MC</b> · ≥ 35%: <b className="text-oro-brillo">+60 MC</b></li>
+                <li>• KAST ≥ 75%: <b className="text-oro">+40 MC</b> · ≥ 3 First Kills: <b className="text-oro">+35 MC</b> · MVP: <b className="text-oro-brillo">+85 MC</b></li>
               </ul>
             </div>
           </div>

@@ -682,3 +682,155 @@ export function rtpTeoricoPlinko(filas: FilasPlinko, riesgo: RiesgoPlinko): numb
   }
   return esperanza
 }
+
+// ── Torre de Radianita (Dragon Tower 9 pisos · RTP 97.0 %) ────────────────────
+
+export const PISOS_TORRE = 9
+export type DificultadTorre = 'facil' | 'media' | 'dificil' | 'extrema'
+
+export const CONFIG_TORRE: Record<
+  DificultadTorre,
+  { nombre: string; columnas: number; trampas: number }
+> = {
+  facil: { nombre: 'Fácil', columnas: 4, trampas: 1 },
+  media: { nombre: 'Media', columnas: 3, trampas: 1 },
+  dificil: { nombre: 'Difícil', columnas: 2, trampas: 1 },
+  extrema: { nombre: 'Extrema', columnas: 3, trampas: 2 },
+}
+
+export function multiplicadorTorre(dificultad: DificultadTorre, pisosSuperados: number): number {
+  const k = Math.max(0, Math.min(PISOS_TORRE, Math.floor(pisosSuperados)))
+  if (k === 0) return 1
+  const { columnas, trampas } = CONFIG_TORRE[dificultad]
+  const probPiso = (columnas - trampas) / columnas
+  const crudo = 0.97 / Math.pow(probPiso, k)
+  return Math.max(1.01, Math.floor(crudo * 100) / 100)
+}
+
+/** Devuelve los 9 pisos de la torre (`true` = trampa, `false` = casilla segura). */
+export function generarMapaTorre(
+  dificultad: DificultadTorre,
+  rng: () => number = Math.random,
+): boolean[][] {
+  const { columnas, trampas } = CONFIG_TORRE[dificultad]
+  return Array.from({ length: PISOS_TORRE }, () => {
+    const fila = Array.from({ length: columnas }, (_, i) => i < trampas)
+    for (let i = columnas - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1))
+      const tmp = fila[i]
+      fila[i] = fila[j]
+      fila[j] = tmp
+    }
+    return fila
+  })
+}
+
+// ── Dados Tácticos Over / Under (0.00 – 99.99 · RTP 97.0 %) ───────────────────
+
+export type ModoDados = 'over' | 'under'
+
+export function probabilidadDados(umbral: number, modo: ModoDados): number {
+  const u = Math.max(2, Math.min(98, Math.round(umbral)))
+  return modo === 'under' ? Math.min(96, Math.max(2, u)) : Math.min(96, Math.max(2, 100 - u))
+}
+
+export function multiplicadorDados(probPct: number): number {
+  const p = Math.max(2, Math.min(96, probPct))
+  return Math.max(1.01, Math.floor((97 / p) * 100) / 100)
+}
+
+export function resolverTiradaDados(
+  umbral: number,
+  modo: ModoDados,
+  rng: () => number = Math.random,
+): { tirada: number; gana: boolean; multiplicador: number; probPct: number } {
+  const u = Math.max(2, Math.min(98, Math.round(umbral)))
+  const probPct = probabilidadDados(u, modo)
+  const umbralEfectivo = modo === 'under' ? probPct : 100 - probPct
+  const centesimas = Math.min(9999, Math.floor(rng() * 10000))
+  const tirada = centesimas / 100
+  const gana = modo === 'under' ? tirada < umbralEfectivo : tirada >= umbralEfectivo
+  return {
+    tirada,
+    gana,
+    multiplicador: multiplicadorDados(probPct),
+    probPct,
+  }
+}
+
+// ── Hi-Lo Encadenado (Carta Alta / Baja · RTP 97.0 % por paso) ────────────────
+
+const PALOS_HILO: readonly CartaBaraja['palo'][] = ['♠', '♥', '♦', '♣']
+const VALORES_HILO: readonly CartaBaraja['valor'][] = [
+  'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K',
+]
+
+export function ordenValorHiLo(valor: CartaBaraja['valor']): number {
+  return VALORES_HILO.indexOf(valor) + 1
+}
+
+export function sortearCartaHiLo(rng: () => number = Math.random): CartaBaraja {
+  const palo = PALOS_HILO[Math.min(3, Math.floor(rng() * 4))]
+  const valor = VALORES_HILO[Math.min(12, Math.floor(rng() * 13))]
+  return { palo, valor }
+}
+
+/**
+ * Calcula las probabilidades y multiplicadores de elegir Alta o Baja desde `cartaActual`.
+ * En `A` la opción alta es estrictamente Mayor (`> A`) y la baja es Igual (`= A`).
+ * En `K` la opción baja es estrictamente Menor (`< K`) y la alta es Igual (`= K`).
+ */
+export function opcionesHiLo(cartaActual: CartaBaraja): {
+  alta: { etiqueta: string; prob: number; mult: number }
+  baja: { etiqueta: string; prob: number; mult: number }
+} {
+  const r = ordenValorHiLo(cartaActual.valor)
+  if (r === 1) {
+    const probAlta = 12 / 13
+    const probBaja = 1 / 13
+    return {
+      alta: { etiqueta: 'Mayor (> A)', prob: probAlta, mult: Math.floor((0.97 / probAlta) * 100) / 100 },
+      baja: { etiqueta: 'Igual (= A)', prob: probBaja, mult: Math.floor((0.97 / probBaja) * 100) / 100 },
+    }
+  }
+  if (r === 13) {
+    const probAlta = 1 / 13
+    const probBaja = 12 / 13
+    return {
+      alta: { etiqueta: 'Igual (= K)', prob: probAlta, mult: Math.floor((0.97 / probAlta) * 100) / 100 },
+      baja: { etiqueta: 'Menor (< K)', prob: probBaja, mult: Math.floor((0.97 / probBaja) * 100) / 100 },
+    }
+  }
+  const probAlta = (14 - r) / 13
+  const probBaja = r / 13
+  return {
+    alta: { etiqueta: 'Mayor o igual', prob: probAlta, mult: Math.floor((0.97 / probAlta) * 100) / 100 },
+    baja: { etiqueta: 'Menor o igual', prob: probBaja, mult: Math.floor((0.97 / probBaja) * 100) / 100 },
+  }
+}
+
+export function evaluarPasoHiLo(
+  anterior: CartaBaraja,
+  siguiente: CartaBaraja,
+  eleccion: 'alta' | 'baja',
+): { acierta: boolean; multPaso: number } {
+  const r0 = ordenValorHiLo(anterior.valor)
+  const r1 = ordenValorHiLo(siguiente.valor)
+  const ops = opcionesHiLo(anterior)
+  if (r0 === 1) {
+    return {
+      acierta: eleccion === 'alta' ? r1 > 1 : r1 === 1,
+      multPaso: eleccion === 'alta' ? ops.alta.mult : ops.baja.mult,
+    }
+  }
+  if (r0 === 13) {
+    return {
+      acierta: eleccion === 'baja' ? r1 < 13 : r1 === 13,
+      multPaso: eleccion === 'alta' ? ops.alta.mult : ops.baja.mult,
+    }
+  }
+  return {
+    acierta: eleccion === 'alta' ? r1 >= r0 : r1 <= r0,
+    multPaso: eleccion === 'alta' ? ops.alta.mult : ops.baja.mult,
+  }
+}

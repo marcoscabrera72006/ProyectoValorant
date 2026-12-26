@@ -241,6 +241,7 @@ export function SobreCartas({
 }) {
   const { agentes, mapas } = useValorantMedia()
   const [sobreSel, setSobreSel] = useState<TipoSobre>(SOBRES_CASINO[0])
+  const [turbo, setTurbo] = useState(false)
   const [girando, setGirando] = useState(false)
   const [animando, setAnimando] = useState(false)
   const [tiradaId, setTiradaId] = useState(0)
@@ -287,7 +288,7 @@ export function SobreCartas({
       setAnimando(false)
       setGanadora(carta)
       sonidoRareza(carta.rareza)
-    }, 4300)
+    }, turbo ? 1250 : 4300)
   }
 
   const probs = probabilidadesSobre(sobreSel)
@@ -335,15 +336,28 @@ export function SobreCartas({
               </span>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={girando || saldo < sobreSel.precio}
-            onClick={abrir}
-            className="btn-rojo"
-          >
-            <Sparkles size={15} aria-hidden />
-            {girando ? 'Abriendo sobre…' : `Abrir ${sobreSel.nombre} (${sobreSel.precio} MC)`}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={girando}
+              onClick={() => setTurbo((t) => !t)}
+              aria-pressed={turbo}
+              className={`btn-sm inline-flex items-center gap-1 border px-2.5 py-1.5 text-xs font-bold ${
+                turbo ? 'border-oro-brillo bg-oro/20 text-oro-brillo' : 'border-linea/60 bg-fondo text-gris hover:text-hueso'
+              }`}
+            >
+              <Zap size={13} aria-hidden />Turbo {turbo ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              disabled={girando || saldo < sobreSel.precio}
+              onClick={abrir}
+              className="btn-rojo"
+            >
+              <Sparkles size={15} aria-hidden />
+              {girando ? 'Abriendo sobre…' : `Abrir ${sobreSel.nombre} (${sobreSel.precio} MC)`}
+            </button>
+          </div>
         </div>
 
         <div
@@ -366,7 +380,9 @@ export function SobreCartas({
               style={{
                 gap: `${GAP_ITEM}px`,
                 transform: `translate3d(${-desplazamiento}px, 0, 0)`,
-                transition: animando ? 'transform 4.2s cubic-bezier(0.08, 0.88, 0.14, 1)' : 'none',
+                transition: animando
+                  ? `transform ${turbo ? '1.15s' : '4.2s'} cubic-bezier(0.08, 0.88, 0.14, 1)`
+                  : 'none',
               }}
             >
               {tira.map((c, idx) => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Eraser, RotateCcw, Trash2 } from 'lucide-react'
+import { Eraser, Repeat, RotateCcw, Trash2, Zap } from 'lucide-react'
 import {
   calcularPremioRuletaEuropea,
   colorNumeroEuropeo,
@@ -49,11 +49,13 @@ function RuedaEuropeaSvg({
   anguloBola,
   radioBola,
   girando,
+  duracionSeg,
 }: {
   anguloRueda: number
   anguloBola: number
   radioBola: number
   girando: boolean
+  duracionSeg: number
 }) {
   const n = ORDEN_RUEDA_EUROPEA.length
   const paso = 360 / n
@@ -100,7 +102,7 @@ function RuedaEuropeaSvg({
         <g
           style={{
             transform: `rotate(${anguloRueda}deg)`,
-            transition: girando ? 'transform 4.4s cubic-bezier(0.12, 0.86, 0.14, 1)' : 'none',
+            transition: girando ? `transform ${duracionSeg}s cubic-bezier(0.12, 0.86, 0.14, 1)` : 'none',
           }}
         >
           <circle r="94" fill="#121216" stroke="#e5b442" strokeWidth="1.5" />
@@ -153,7 +155,7 @@ function RuedaEuropeaSvg({
         <g
           style={{
             transform: `rotate(${anguloBola}deg)`,
-            transition: girando ? 'transform 4.4s cubic-bezier(0.08, 0.88, 0.16, 1)' : 'none',
+            transition: girando ? `transform ${duracionSeg}s cubic-bezier(0.08, 0.88, 0.16, 1)` : 'none',
           }}
         >
           <circle
@@ -298,8 +300,10 @@ export function JuegoRuleta({
 }) {
   const [fichaSel, setFichaSel] = useState<number>(25)
   const [modoBorrar, setModoBorrar] = useState(false)
+  const [turbo, setTurbo] = useState(false)
   const [vecinos, setVecinos] = useState<0 | 1 | 2>(2)
   const [apuestas, setApuestas] = useState<Partial<Record<ClaveApuestaRuleta, number>>>({})
+  const [apuestaAnterior, setApuestaAnterior] = useState<Partial<Record<ClaveApuestaRuleta, number>> | null>(null)
   const [pilaUndo, setPilaUndo] = useState<{ claves: ClaveApuestaRuleta[]; monto: number }[]>([])
   const [pintando, setPintando] = useState(false)
   const [hoverInfo, setHoverInfo] = useState<{ nums: number[]; texto: string } | null>(null)
@@ -386,6 +390,15 @@ export function JuegoRuleta({
     setApuestas(copia)
   }
 
+  const repetirAnterior = () => {
+    if (girando || !apuestaAnterior) return
+    const coste = Object.values(apuestaAnterior).reduce<number>((a, v) => a + (v ?? 0), 0)
+    if (coste <= 0 || coste > saldo) return
+    sonidoTick()
+    setApuestas({ ...apuestaAnterior })
+    setPilaUndo([])
+  }
+
   const girar = () => {
     if (girando || totalApostado <= 0 || totalApostado > saldo) return
     const idxGanador = Math.floor(Math.random() * ORDEN_RUEDA_EUROPEA.length)
@@ -410,6 +423,8 @@ export function JuegoRuleta({
 
     const apuestasSnapshot = { ...apuestas }
     const totalSnapshot = totalApostado
+    setApuestaAnterior(apuestasSnapshot)
+    const esperaMs = turbo ? 1650 : 4500
 
     timerRef.current = window.setTimeout(() => {
       const premio = calcularPremioRuletaEuropea(apuestasSnapshot, numeroGanador)
@@ -418,7 +433,7 @@ export function JuegoRuleta({
       setHistorial((prev) => [numeroGanador, ...prev].slice(0, 14))
       if (premio > 0) sonidoVictoria()
       onResultado(totalSnapshot, premio)
-    }, 4500)
+    }, esperaMs)
   }
 
   return (
@@ -430,6 +445,7 @@ export function JuegoRuleta({
           anguloBola={anguloBola}
           radioBola={radioBola}
           girando={girando}
+          duracionSeg={turbo ? 1.55 : 4.4}
         />
 
         <div className="grid gap-4">
@@ -527,6 +543,27 @@ export function JuegoRuleta({
                 className="btn-gris btn-sm"
               >
                 x2 Tapete
+              </button>
+              {apuestaAnterior && (
+                <button
+                  type="button"
+                  disabled={girando}
+                  onClick={repetirAnterior}
+                  className="btn-gris btn-sm border-oro/40 text-oro-brillo"
+                >
+                  <Repeat size={13} aria-hidden />Repetir anterior
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={girando}
+                onClick={() => setTurbo((t) => !t)}
+                aria-pressed={turbo}
+                className={`btn-sm inline-flex items-center gap-1 border px-2.5 text-xs font-bold ${
+                  turbo ? 'border-oro-brillo bg-oro/20 text-oro-brillo' : 'border-linea/60 bg-fondo text-gris hover:text-hueso'
+                }`}
+              >
+                <Zap size={13} aria-hidden />Turbo {turbo ? 'ON' : 'OFF'}
               </button>
             </div>
           </div>

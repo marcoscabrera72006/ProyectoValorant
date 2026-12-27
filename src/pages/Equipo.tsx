@@ -91,7 +91,7 @@ export default function Equipo() {
 
   return (
     <>
-      <Cabecera titulo="Equipo" texto={`${db.perfiles.length === 1 ? '1 jugador' : `${db.perfiles.length} jugadores`} en la plantilla. Entra en cada uno para ver su vitrina.`}>
+      <Cabecera titulo="Equipo" texto={db.perfiles.length === 1 ? '1 jugador en plantilla' : `${db.perfiles.length} jugadores en plantilla`}>
         {backend.refrescarRango && conRiot.length > 0 && (
           <button className="btn-gris" disabled={Boolean(syncEstado)} onClick={() => void actualizarRangosEquipo()}>
             <RefreshCw size={15} className={syncEstado ? 'animate-spin' : ''} />
@@ -118,19 +118,21 @@ export default function Equipo() {
           ]}
         />
       </div>
-      {vista === 'manual' ? (
-        <ManualEquipo />
-      ) : vista === 'cobertura' ? (
-        <Suspense fallback={null}>
-          <PanelCoberturaEquipo />
-        </Suspense>
-      ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[...db.perfiles].sort(compararPorRango).map((p) => (
-            <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
-          ))}
-        </ul>
-      )}
+      <div key={vista} className="vista-entrar">
+        {vista === 'manual' ? (
+          <ManualEquipo />
+        ) : vista === 'cobertura' ? (
+          <Suspense fallback={null}>
+            <PanelCoberturaEquipo />
+          </Suspense>
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {[...db.perfiles].sort(compararPorRango).map((p) => (
+              <TarjetaJugador key={p.id} perfil={p} alEditar={() => setForm(p)} />
+            ))}
+          </ul>
+        )}
+      </div>
       {form && (
         <Modal titulo={form === 'nuevo' ? 'Añadir jugador' : `Editar a ${form.nombre}`} cerrar={() => setForm(null)}>
           <FormPerfil perfil={form === 'nuevo' ? undefined : form} cerrar={() => setForm(null)} />

@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { MessageSquare, Send } from 'lucide-react'
+import { Eye, Flame, Handshake, MessageSquare, Send, Target, ThumbsUp, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { ObjetoSocial } from '../types'
 import { useStore } from '../lib/store'
 import { aSegundos, mmss, uid } from '../lib/util'
 import { Borrar, cuentaNombres } from './ui'
 
-export const REACCIONES: Record<ObjetoSocial, { tipo: string; emoji: string }[]> = {
-  diario: [{ tipo: '¡Bien visto!', emoji: '👀' }, { tipo: 'Lo practicamos hoy', emoji: '🎯' }, { tipo: 'Crack', emoji: '🔥' }],
-  fallo: [{ tipo: '¡Ánimo!', emoji: '💪' }, { tipo: 'Te ayudo', emoji: '🤝' }, { tipo: 'Se nota la mejora', emoji: '📈' }],
-  vod: [{ tipo: '¡Bien visto!', emoji: '👀' }, { tipo: 'Crack', emoji: '🔥' }],
+export const REACCIONES: Record<ObjetoSocial, { tipo: string; icono: LucideIcon }[]> = {
+  diario: [{ tipo: '¡Bien visto!', icono: Eye }, { tipo: 'Lo practicamos hoy', icono: Target }, { tipo: 'Crack', icono: Flame }],
+  fallo: [{ tipo: '¡Ánimo!', icono: ThumbsUp }, { tipo: 'Te ayudo', icono: Handshake }, { tipo: 'Se nota la mejora', icono: TrendingUp }],
+  vod: [{ tipo: '¡Bien visto!', icono: Eye }, { tipo: 'Crack', icono: Flame }],
 }
 
 /** Reacciones y comentarios de una entrada, un fallo o un VOD. */
@@ -32,13 +32,14 @@ export function Social({ tipo, id, conTiempo, irA, abierto = false }: {
         {REACCIONES[tipo].map((r) => {
           const quien = mias.filter((x) => x.tipo === r.tipo)
           const mia = quien.find((x) => x.perfil_id === yo!.id)
+          const Icono = r.icono
           return (
             <button key={r.tipo} type="button" aria-pressed={!!mia}
               title={cuentaNombres(quien.map((x) => x.perfil_id), db.perfiles) || 'Sé el primero'}
               onClick={() => mia ? borrar('reacciones', mia.id)
                 : crear('reacciones', { id: uid(), objeto_tipo: tipo, objeto_id: id, perfil_id: yo!.id, tipo: r.tipo })}
-              className={`inline-flex min-h-9 items-center gap-1.5 px-2.5 text-sm ${mia ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
-              <span aria-hidden>{r.emoji}</span>{r.tipo}{quien.length > 0 && <span className="tabular-nums">{quien.length}</span>}
+              className={`inline-flex min-h-9 items-center gap-1.5 px-2.5 text-sm font-medium transition-colors ${mia ? 'bg-hueso text-fondo' : 'bg-alza text-hueso hover:bg-linea'}`}>
+              <Icono size={14} strokeWidth={1.75} aria-hidden />{r.tipo}{quien.length > 0 && <span className="tabular-nums">{quien.length}</span>}
             </button>
           )
         })}

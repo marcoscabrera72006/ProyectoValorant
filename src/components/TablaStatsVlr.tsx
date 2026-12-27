@@ -94,7 +94,7 @@ export function TablaStatsVlr({
           type="button"
           title={titulo}
           onClick={() => pulsarColumna(col)}
-          className={`inline-flex items-center gap-0.5 text-[11px] tracking-wider uppercase transition-colors ${
+          className={`inline-flex items-center gap-0.5 text-xs font-medium transition-colors ${
             activo ? 'text-rojo' : 'text-gris hover:text-hueso'
           }`}
         >
@@ -117,7 +117,7 @@ export function TablaStatsVlr({
     <div className="overflow-x-auto border border-linea/60 bg-carta">
       <table className="w-full border-collapse text-xs tabular-nums">
         <thead>
-          <tr className="border-b border-linea bg-fondo/80 text-[11px] tracking-wider text-gris uppercase">
+          <tr className="border-b border-linea bg-fondo/80 text-xs font-medium text-gris">
             <th className="py-2 pr-3 pl-3 text-left font-semibold">Jugador</th>
             <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Agentes</th>
             {th('mapas', 'Mapas', 'Mapas jugados')}

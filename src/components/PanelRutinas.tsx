@@ -133,16 +133,16 @@ export function PanelRutinas() {
       <MiNivel />
 
       {faltaSql && (
-        <p className="border-l-4 border-ambar bg-carta px-4 py-3 text-sm text-gris">
+        <p className="border border-ambar/35 bg-carta px-4 py-3 text-sm text-gris">
           Falta aplicar el bloque de <code className="text-hueso">supabase/schema.sql</code> en Supabase para guardar rutinas y sesiones en la nube.
         </p>
       )}
 
       {/* Temporizador en vivo cuando hay una rutina en marcha */}
       {crono && (
-        <section className="flex flex-wrap items-center justify-between gap-4 border-l-4 border-verde bg-carta p-4">
+        <section className="flex flex-wrap items-center justify-between gap-4 border border-verde/35 bg-carta p-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wider text-verde uppercase">Entreno en curso</p>
+            <p className="text-xs font-medium text-verde">Entreno en curso</p>
             <p className="truncate font-titulo text-3xl leading-none font-semibold">{crono.rutina.nombre}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -167,7 +167,7 @@ export function PanelRutinas() {
       )}
 
       {/* Resumen personal + botón crear personalizada */}
-      <section className="flex flex-wrap items-center justify-between gap-6 border-l-4 border-rojo bg-carta p-5">
+      <section className="flex flex-wrap items-center justify-between gap-6 border border-linea/70 bg-carta p-5">
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           <div>
             <dt className="text-xs text-gris uppercase">Sesiones (semana)</dt>

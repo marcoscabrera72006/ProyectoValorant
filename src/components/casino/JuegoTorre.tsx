@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import { Bomb, Crown, Dices, Flame, Sparkles } from 'lucide-react'
+import {
+  useState } from 'react'
+import { Bomb,
+  Crown,
+  Dices,
+  Flame,
+  Play,
+} from 'lucide-react'
 import {
   CONFIG_TORRE,
   PISOS_TORRE,
@@ -84,7 +90,7 @@ export function JuegoTorre({
     const nuevoPiso = piso + 1
     setPisoActual(nuevoPiso)
     if (nuevoPiso >= PISOS_TORRE) {
-      // ¡Llegó a la cima del piso 9!
+      // Llegó a la cima del piso 9
       cobrar(PISOS_TORRE)
     } else {
       sonidoMoneda()
@@ -112,7 +118,7 @@ export function JuegoTorre({
           <div className="flex items-center gap-2">
             <Crown size={18} className="text-oro-brillo" aria-hidden />
             <div>
-              <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+              <h3 className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
                 TORRE VIP · 9 PISOS
               </h3>
               <p className="text-[11px] text-gris">
@@ -138,16 +144,16 @@ export function JuegoTorre({
             return (
               <div
                 key={piso}
-                className={`grid grid-cols-[68px_1fr] items-center gap-2 rounded-xs border p-1.5 transition-all ${
+                className={`grid grid-cols-[68px_1fr] items-center gap-2 rounded-xs border p-1.5 transition-colors ${
                   esPisoActivo
-                    ? 'border-oro-brillo bg-oro/14 shadow-[0_0_18px_rgba(246,209,106,0.22)]'
+                    ? 'border-oro-brillo bg-oro/14'
                     : pisoSuperado
                       ? 'border-verde/45 bg-verde/8'
                       : 'border-linea/40 bg-fondo/65'
                 }`}
               >
                 <div className="flex flex-col items-start px-1.5 leading-tight">
-                  <span className="text-[9px] font-bold tracking-wider text-gris uppercase">
+                  <span className="text-[9px] font-bold text-gris">
                     Piso {piso + 1}
                   </span>
                   <span
@@ -175,9 +181,9 @@ export function JuegoTorre({
                         disabled={!esPisoActivo}
                         onClick={() => elegirPuerta(piso, col)}
                         aria-label={`Piso ${piso + 1}, puerta ${col + 1} (${multPiso.toFixed(2)}x)`}
-                        className={`grid h-10 place-items-center rounded-xs border text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                        className={`grid h-10 place-items-center rounded-xs border text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
                           fueElegida && esTrampa
-                            ? 'premio-vip-pop border-derrota bg-red-900/75 text-derrota shadow-[0_0_16px_rgba(240,84,96,0.65)]'
+                            ? 'premio-vip-pop border-derrota bg-red-900/75 text-derrota'
                             : fueElegida && !esTrampa
                               ? 'premio-vip-pop border-verde bg-emerald-900/55 text-verde'
                               : mostrarOculta
@@ -185,12 +191,12 @@ export function JuegoTorre({
                                   ? 'border-derrota/35 bg-red-950/30 text-derrota/75 opacity-65'
                                   : 'border-linea/35 bg-fondo/45 opacity-45'
                                 : esPisoActivo
-                                  ? 'cursor-pointer border-oro/55 bg-gradient-to-b from-[#252017] to-[#131218] text-oro-brillo hover:-translate-y-0.5 hover:border-oro-brillo'
+                                  ? 'cursor-pointer border-oro/55 bg-gradient-to-b from-[#252017] to-[#131218] text-oro-brillo hover:border-oro-brillo'
                                   : 'border-linea/40 bg-[#121217] text-gris/40'
                         }`}
                       >
                         {fueElegida && esTrampa ? (
-                          <Bomb size={16} className="animate-bounce" aria-hidden />
+                          <Bomb size={16} className="" aria-hidden />
                         ) : mostrarOculta && esTrampa ? (
                           <Bomb size={14} aria-hidden />
                         ) : (fueElegida && !esTrampa) || (mostrarOculta && !esTrampa) ? (
@@ -199,7 +205,7 @@ export function JuegoTorre({
                             {fueElegida && <span className="text-[10px] font-black uppercase">OK</span>}
                           </span>
                         ) : esPisoActivo ? (
-                          <span className="text-[10px] tracking-widest uppercase">SUBIR</span>
+                          <span className="text-[10px] ">SUBIR</span>
                         ) : (
                           <span className="size-1.5 rotate-45 bg-oro/30" />
                         )}
@@ -219,9 +225,9 @@ export function JuegoTorre({
                 ? `Elige una puerta en el Piso 1 para ganar ${multSiguiente.toFixed(2)}x`
                 : `Piso ${pisoActual} superado (${multActual.toFixed(2)}x) · Siguiente planta: ${multSiguiente.toFixed(2)}x`
               : fase === 'cobrado'
-                ? `¡Torre asegurada! Cobras +${ultimoPremio.toLocaleString('es-ES')} MC`
+                ? `Torre asegurada Cobras +${ultimoPremio.toLocaleString('es-ES')} MC`
                 : fase === 'explotado'
-                  ? `¡Trampa activada en el Piso ${pisoActual + 1}! (−${apuestaActiva.toLocaleString('es-ES')} MC)`
+                  ? `Trampa activada en el Piso ${pisoActual + 1} (−${apuestaActiva.toLocaleString('es-ES')} MC)`
                   : 'Escala piso a piso hacia la cima Radiante y cobra cuando quieras.'}
           </p>
         </div>
@@ -231,7 +237,7 @@ export function JuegoTorre({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               1. Apuesta (MC)
               <input
                 type="number"
@@ -267,7 +273,7 @@ export function JuegoTorre({
           </div>
 
           <div role="radiogroup" aria-label="Dificultad de la Torre">
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">
+            <p className="text-xs font-semibold text-gris">
               2. Dificultad
             </p>
             <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -306,7 +312,7 @@ export function JuegoTorre({
               type="button"
               disabled={pisoActual === 0}
               onClick={() => cobrar()}
-              className="btn-verde w-full py-3.5 text-base font-extrabold shadow-[0_0_24px_rgba(61,214,140,0.35)] disabled:opacity-45"
+              className="btn-verde w-full py-3.5 text-base font-extrabold disabled:opacity-45"
             >
               <Flame size={16} aria-hidden />
               {pisoActual > 0
@@ -319,9 +325,9 @@ export function JuegoTorre({
             type="button"
             disabled={apuesta < 10 || apuesta > saldo}
             onClick={empezar}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} aria-hidden />
+            <Play size={16} aria-hidden />
             ESCALAR TORRE ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>
         )}

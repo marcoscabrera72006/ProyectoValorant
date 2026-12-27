@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Activity, Crosshair, Link2, Sparkles, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react'
+import { Activity, Check, Crosshair, Link2, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { analizarPartidasCoach } from '../lib/analiticaEquipo'
 import { useStore } from '../lib/store'
@@ -30,12 +30,10 @@ export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
           {hallazgos.map((h, i) => (
             <div
               key={i}
-              className={`flex items-start gap-3 border border-linea/50 border-l-4 bg-carta p-3.5 text-sm ${
-                h.tipo === 'positivo' ? 'border-l-verde' : h.tipo === 'aviso' ? 'border-l-ambar' : 'border-l-linea'
-              }`}
+              className="flex items-start gap-3 border border-linea/65 bg-carta p-3.5 text-sm"
             >
               {h.tipo === 'positivo' ? (
-                <Sparkles size={16} className="mt-0.5 shrink-0 text-verde" aria-hidden />
+                <Check size={16} className="mt-0.5 shrink-0 text-verde" aria-hidden />
               ) : (
                 <TriangleAlert size={16} className="mt-0.5 shrink-0 text-ambar" aria-hidden />
               )}
@@ -51,10 +49,10 @@ export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.3fr]">
         {/* Cierre bajo presión y tendencia */}
         <div className="carta grid content-start gap-3">
-          <h3 className="text-xl uppercase">Cierre y tendencia</h3>
+          <h3 className="text-xl">Cierre y tendencia</h3>
           <div className="grid grid-cols-2 gap-2.5">
             <div className="border border-linea/50 bg-fondo p-3">
-              <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Finales apretados</p>
+              <p className="text-xs font-medium text-gris">Finales apretados</p>
               <p className={`mt-1 font-titulo text-4xl leading-none font-bold tabular-nums ${apretadas.jugadas ? (apretadas.winrate >= 50 ? 'text-verde' : 'text-rojo') : 'text-gris'}`}>
                 {apretadas.jugadas ? `${num(apretadas.winrate, 0)}%` : '–'}
               </p>
@@ -63,7 +61,7 @@ export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
               </p>
             </div>
             <div className="border border-linea/50 bg-fondo p-3">
-              <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Partidos holgados</p>
+              <p className="text-xs font-medium text-gris">Partidos holgados</p>
               <p className={`mt-1 font-titulo text-4xl leading-none font-bold tabular-nums ${holgadas.jugadas ? (holgadas.winrate >= 50 ? 'text-verde' : 'text-rojo') : 'text-gris'}`}>
                 {holgadas.jugadas ? `${num(holgadas.winrate, 0)}%` : '–'}
               </p>
@@ -91,7 +89,7 @@ export function PanelAnalitica({ partidas }: { partidas: Partida[] }) {
 
           {tilt.haySesionesMultiples && (
             <div className="grid gap-2 border-t border-linea/50 pt-3">
-              <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Fatiga y tilt por sesión del día</p>
+              <p className="text-xs font-medium text-gris">Fatiga y tilt por sesión del día</p>
               <div className="grid grid-cols-3 gap-1.5 text-xs tabular-nums">
                 {tilt.bloques.map((b) => (
                   <div key={b.etiqueta} className="border border-linea/45 bg-fondo p-2">

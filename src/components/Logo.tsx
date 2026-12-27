@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ESCUDO_COMPLETO } from '../data/escudoSvg'
 import { WORDMARK_COMPLETO, WORDMARK_LETRAS, WORDMARK_VIEWBOX } from '../data/wordmarkSvg'
 
 export const TRICODE_EQUIPO = 'EM'
+let introWordmarkMostrada = false
 
 /** Escudo vectorial oficial de Er Melo en dorado brillante metálico de 7 tonos. */
 export function Logo({ alto = 36, className = '' }: { alto?: number; className?: string }) {
@@ -44,6 +45,10 @@ export function Wordmark({
   animado?: boolean
 }) {
   const uid = useId().replace(/:/g, '')
+  const [animarAhora] = useState(() => animado && !introWordmarkMostrada)
+  useEffect(() => {
+    if (animarAhora) introWordmarkMostrada = true
+  }, [animarAhora])
   const gradOro = `wm-oro-${uid}`
   const gradBrillo = `wm-oro-m-${uid}`
   const maskOla = `wm-ola-${uid}`
@@ -55,7 +60,7 @@ export function Wordmark({
       viewBox={WORDMARK_VIEWBOX}
       height={alto}
       aria-hidden
-      className={`block shrink-0 select-none ${animado ? 'drop-shadow-[0_8px_22px_rgba(229,180,66,0.2)]' : ''} ${className}`}
+      className={`block shrink-0 select-none ${className}`}
     >
       <defs>
         <linearGradient id={gradOro} x1="10%" y1="12%" x2="90%" y2="88%">
@@ -71,7 +76,7 @@ export function Wordmark({
           <stop offset="46%" stopColor="#FCE38A" />
           <stop offset="100%" stopColor="#C88B1E" />
         </linearGradient>
-        {animado && (
+        {animarAhora && (
           <>
             <linearGradient id={brilloAnim} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#FFF7D6" stopOpacity="0" />
@@ -89,8 +94,8 @@ export function Wordmark({
         )}
       </defs>
 
-      {/* Relleno dorado revelado en una única ola continua de izquierda a derecha */}
-      <g mask={animado ? `url(#${maskOla})` : undefined}>
+      {/* Relleno dorado revelado en una única ola continua la primera vez (luego vector estático 0 ms) */}
+      <g mask={animarAhora ? `url(#${maskOla})` : undefined}>
         {destacarM ? (
           WORDMARK_LETRAS.map((d, i) => (
             <path key={i} d={d} fillRule="evenodd" fill={i === 2 ? `url(#${gradBrillo})` : `url(#${gradOro})`} />
@@ -100,8 +105,8 @@ export function Wordmark({
         )}
       </g>
 
-      {/* Línea guía dorada sincronizada + barrido especular final */}
-      {animado && (
+      {/* Línea guía dorada sincronizada + barrido especular final (solo en primera carga) */}
+      {animarAhora && (
         <>
           <g clipPath={`url(#${clipId})`} aria-hidden>
             <rect x="0" y="0" width="210" height="100" fill={`url(#${brilloAnim})`} className="escudo-destello" />

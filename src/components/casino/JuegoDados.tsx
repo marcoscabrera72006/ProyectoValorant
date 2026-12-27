@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeftRight, Dices, Pause, Repeat, Sparkles } from 'lucide-react'
+import {
+  useEffect,
+  useState } from 'react'
+import { ArrowLeftRight,
+  Dices,
+  Pause,
+  Repeat,
+  Play,
+} from 'lucide-react'
 import {
   multiplicadorDados,
   probabilidadDados,
@@ -76,7 +83,7 @@ export function JuegoDados({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-3 text-xs">
           <div className="flex items-center gap-2">
             <Dices size={18} className="text-oro-brillo" aria-hidden />
-            <span className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+            <span className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
               DADOS VIP · OVER / UNDER
             </span>
           </div>
@@ -105,8 +112,8 @@ export function JuegoDados({
             className={`font-titulo text-7xl sm:text-8xl leading-none font-bold tabular-nums transition-colors ${
               ultimo
                 ? ultimo.gana
-                  ? 'text-verde drop-shadow-[0_0_24px_rgba(61,214,140,0.35)]'
-                  : 'text-derrota drop-shadow-[0_0_24px_rgba(240,84,96,0.35)]'
+                  ? 'text-verde'
+                  : 'text-derrota'
                 : 'text-oro-brillo'
             }`}
           >
@@ -115,7 +122,7 @@ export function JuegoDados({
           <p className="text-xs text-gris">
             {ultimo
               ? ultimo.gana
-                ? `¡Objetivo cumplido! Cobras +${ultimo.premio.toLocaleString('es-ES')} MC`
+                ? `Objetivo cumplido Cobras +${ultimo.premio.toLocaleString('es-ES')} MC`
                 : `Fuera de zona (${modo === 'over' ? `necesitabas ≥ ${umbralEfectivo}` : `necesitabas < ${umbralEfectivo}`})`
               : 'Desliza la barra para ajustar tu riesgo y multiplicador en tiempo real.'}
           </p>
@@ -147,7 +154,7 @@ export function JuegoDados({
             {ultimo && (
               <div
                 style={{ left: `calc(${ultimo.tirada}% )` }}
-                className="pointer-events-none absolute -top-7 -translate-x-1/2 transition-all duration-200"
+                className="pointer-events-none absolute -top-7 -translate-x-1/2 transition-colors duration-200"
               >
                 <span
                   className={`inline-block rounded-xs border px-1.5 py-0.5 font-mono text-[10px] font-black shadow ${
@@ -174,7 +181,7 @@ export function JuegoDados({
             {/* Tirador visual dorado en el umbral */}
             <div
               style={{ left: `${umbralEfectivo}%` }}
-              className="pointer-events-none absolute size-6 -translate-x-1/2 rounded-full border-2 border-fondo bg-oro-brillo shadow-[0_0_14px_rgba(246,209,106,0.9)]"
+              className="pointer-events-none absolute size-6 -translate-x-1/2 rounded-full border-2 border-fondo bg-oro-brillo"
             />
           </div>
         </div>
@@ -182,7 +189,7 @@ export function JuegoDados({
         {/* 3 tarjetas inferiores sincronizadas estilo Stake */}
         <div className="grid gap-2.5 sm:grid-cols-3">
           <div className="border border-oro/25 bg-fondo/80 p-3">
-            <p className="text-[10px] font-bold tracking-wider text-gris uppercase">Multiplicador</p>
+            <p className="text-[10px] font-bold text-gris">Multiplicador</p>
             <p className="mt-0.5 font-titulo text-2xl font-bold text-oro-brillo tabular-nums">
               {mult.toFixed(2)}x
             </p>
@@ -194,7 +201,7 @@ export function JuegoDados({
             className="flex items-center justify-between border border-oro/35 bg-fondo/80 p-3 text-left transition-colors hover:border-oro-brillo"
           >
             <div>
-              <p className="text-[10px] font-bold tracking-wider text-gris uppercase">
+              <p className="text-[10px] font-bold text-gris">
                 {modo === 'over' ? 'Rodar Encima de' : 'Rodar Debajo de'}
               </p>
               <p className="mt-0.5 font-titulo text-2xl font-bold text-hueso tabular-nums">
@@ -205,7 +212,7 @@ export function JuegoDados({
           </button>
 
           <div className="border border-oro/25 bg-fondo/80 p-3">
-            <p className="text-[10px] font-bold tracking-wider text-gris uppercase">Probabilidad</p>
+            <p className="text-[10px] font-bold text-gris">Probabilidad</p>
             <p className="mt-0.5 font-titulo text-2xl font-bold text-verde tabular-nums">
               {probPct}%
             </p>
@@ -217,7 +224,7 @@ export function JuegoDados({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               Apuesta (MC)
               <input
                 type="number"
@@ -252,7 +259,7 @@ export function JuegoDados({
           </div>
 
           <div>
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">Presets rápidos</p>
+            <p className="text-xs font-semibold text-gris">Presets rápidos</p>
             <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-xs">
               {[
                 { t: 'Seguro (75%)', m: 'under' as const, u: 75 },
@@ -304,9 +311,9 @@ export function JuegoDados({
             type="button"
             disabled={rodando || apuesta < 10 || apuesta > saldo}
             onClick={lanzar}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} aria-hidden />
+            <Play size={16} aria-hidden />
             TIRAR DADOS ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>
         </div>

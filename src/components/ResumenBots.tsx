@@ -67,7 +67,7 @@ export function ResumenBots({ fin, repetir, volver }: { fin: FinCampo & { partid
         </p>
       </div>
       {s.completa && s.puntos > 0 && (s.record || !anterior
-        ? <p className="flex items-center gap-3 border-l-4 border-verde bg-alza px-4 py-3 font-semibold text-verde"><Trophy size={20} aria-hidden />{anterior ? `¡Récord personal! Antes, ${num(anterior.puntos, 0)}.` : 'Primera marca. Ya tienes algo que batir.'}</p>
+        ? <p className="flex items-center gap-3 border border-verde/35 bg-alza px-4 py-3 font-semibold text-verde"><Trophy size={20} aria-hidden />{anterior ? `Récord personal. Antes, ${num(anterior.puntos, 0)}.` : 'Primera marca. Ya tienes algo que batir.'}</p>
         : <p className="text-sm text-gris">Tu récord aquí es de {num(anterior.puntos, 0)} puntos.</p>)}
       <dl className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-6 gap-y-3">
         {datos.map(([k, v]) => (

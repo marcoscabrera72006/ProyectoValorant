@@ -148,7 +148,7 @@ export function SemanaDeAim({ ocultarReclamar = false }: { ocultarReclamar?: boo
             </div>
           </div>
           {enJuego && (
-            <p className="flex flex-wrap items-center gap-x-2 border-l-4 border-ambar bg-fondo px-3 py-2">
+            <p className="flex flex-wrap items-center gap-x-2 border border-ambar/35 bg-fondo px-3 py-2">
               <Hourglass size={16} className="text-ambar" aria-hidden />
               <span>Cierra en <b className="tabular-nums">{cuentaAtras(cierreDe(actual), ahora)}</b></span>
               <span className="text-sm text-gris">lunes a las 00:00, hora de España</span>
@@ -175,7 +175,7 @@ export function MiSemanaAim() {
   const delante = mia && filas[mia.puesto - 2]
   const nombreDe = (f: SemanaAim) => db.perfiles.find((p) => p.id === f.perfil_id)?.nombre
   return (
-    <Link to="/entrenamiento?ver=semana" className="mb-4 flex items-center gap-3 border-l-4 border-ambar bg-carta px-4 py-3 hover:bg-alza">
+    <Link to="/entrenamiento?ver=semana" className="mb-4 flex items-center gap-3 border border-ambar/40 bg-carta px-4 py-3 transition-colors hover:bg-alza">
       <p className="min-w-0 flex-1">
         <b className="font-semibold">{mia ? `Vas ${mia.puesto}.º esta semana` : filas.length ? 'Aún no tienes marca esta semana' : 'Nadie ha jugado todavía esta semana'}</b>
         <span className="text-gris">

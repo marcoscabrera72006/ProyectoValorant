@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, Check, Coins, Flame, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Check, Coins, Flame, RefreshCw, X } from 'lucide-react'
 import {
   CARTAS_CASINO,
   ORDEN_RAREZAS,
@@ -156,7 +156,7 @@ export function TradeoCartas({
             type="button"
             disabled={!puedeFundir}
             onClick={fundirTres}
-            className="btn-rojo px-5 font-bold shadow-[0_0_18px_rgba(242,193,78,0.22)]"
+            className="btn-rojo px-5 font-bold"
           >
             <Flame size={15} aria-hidden />
             Fundir 3 → {destinoContrato ? RAREZAS_CARTA[destinoContrato].nombre : 'Máx.'}
@@ -179,9 +179,9 @@ export function TradeoCartas({
                   sonidoTick()
                   setRarezaContrato(r)
                 }}
-                className={`btn-sm border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`btn-sm border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activa
-                    ? 'border-oro-brillo bg-oro/20 text-oro-brillo shadow-[0_0_12px_rgba(242,193,78,0.18)]'
+                    ? 'border-oro-brillo bg-oro/20 text-oro-brillo'
                     : 'border-linea/60 bg-fondo/70 text-gris hover:border-oro/40 hover:text-hueso'
                 }`}
               >
@@ -235,8 +235,8 @@ export function TradeoCartas({
                 : 'border-linea/50 bg-fondo/40'
             }`}
           >
-            <Sparkles size={18} className="text-oro-brillo" aria-hidden />
-            <span className="text-xs font-bold tracking-wider text-oro-brillo uppercase">
+            <ArrowLeftRight size={18} className="text-oro-brillo" aria-hidden />
+            <span className="text-xs font-bold text-oro-brillo">
               {destinoContrato ? RAREZAS_CARTA[destinoContrato].nombre : 'Máximo'}
             </span>
             <span className="text-[11px] text-gris">Carta garantizada</span>
@@ -247,8 +247,8 @@ export function TradeoCartas({
           <div className="mt-5 grid items-center gap-4 border border-oro/50 bg-fondo/85 p-4 sm:grid-cols-[220px_1fr]">
             <TarjetaCarta carta={ultimaMejora} />
             <div>
-              <p className="text-xs font-bold tracking-widest text-oro-brillo uppercase">
-                ¡Forja completada!
+              <p className="text-xs font-bold text-oro-brillo">
+                Forja completada
               </p>
               <h4 className="mt-1 font-titulo text-3xl font-bold text-hueso">{ultimaMejora.nombre}</h4>
               <p className="text-sm text-gris">{ultimaMejora.frase}</p>
@@ -368,7 +368,7 @@ export function TradeoCartas({
 
         {ofertas.length > 0 && (
           <div className="grid gap-2 border-t border-linea/50 pt-3">
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">Ofertas recientes</p>
+            <p className="text-xs font-semibold text-gris">Ofertas recientes</p>
             {ofertas.slice(0, 8).map((o) => {
               const soyDestinatario = yo?.id === o.paraPerfilId
               const soyRemitente = yo?.id === o.dePerfilId

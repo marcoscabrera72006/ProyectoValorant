@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Check, Plus, ShieldAlert, Sparkles, Star, Users } from 'lucide-react'
+import { AlertTriangle, Check, Plus, ShieldAlert, Star, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { MAPA_TIERS, TIERS_AGENTE } from '../lib/agentPool'
 import {
@@ -89,7 +89,7 @@ export function PanelCoberturaEquipo() {
       <section className="carta grid gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-rojo uppercase">Simulador táctico</p>
+            <p className="text-xs font-medium text-oro">Simulador táctico</p>
             <h2 className="mt-0.5 text-4xl">¿Quién juega hoy? · Mejor quinteto</h2>
             <p className="text-sm text-gris">
               Marca los jugadores conectados (hasta 5) y elige mapa: calculamos la asignación óptima cruzando vuestras compos y el meta VCT con el Agent Pool de cada uno.
@@ -110,7 +110,7 @@ export function PanelCoberturaEquipo() {
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-wider text-gris uppercase">
+          <p className="mb-2 text-xs font-medium text-gris">
             Conectados hoy ({quinteto.length}/5 seleccionados)
           </p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Jugadores disponibles hoy">
@@ -169,7 +169,7 @@ export function PanelCoberturaEquipo() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {idx === 0 && (
-                          <span className="bg-verde px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-fondo uppercase">
+                          <span className="bg-verde px-1.5 py-0.5 text-[11px] font-medium text-fondo">
                             Mejor encaje
                           </span>
                         )}
@@ -265,8 +265,8 @@ export function PanelCoberturaEquipo() {
         </div>
 
         {alertas.length === 0 ? (
-          <p className="flex items-center gap-2 border-l-4 border-verde bg-alza/60 px-4 py-3 text-sm text-hueso">
-            <Sparkles size={16} className="shrink-0 text-verde" aria-hidden />
+          <p className="flex items-center gap-2 border border-verde/30 bg-alza/60 px-4 py-3 text-sm text-hueso">
+            <Check size={16} className="shrink-0 text-verde" aria-hidden />
             Plantilla equilibrada: todos los roles tácticos y agentes de vuestras composiciones activas tienen respaldo sólido.
           </p>
         ) : (
@@ -274,9 +274,7 @@ export function PanelCoberturaEquipo() {
             {alertas.map((a) => (
               <li
                 key={a.id}
-                className={`border-l-4 bg-alza/70 px-4 py-3 ${
-                  a.nivel === 'critico' ? 'border-rojo' : 'border-ambar'
-                }`}
+                className="border border-linea/70 bg-alza/70 px-4 py-3"
               >
                 <p className="flex items-center gap-1.5 text-sm font-semibold">
                   <AlertTriangle

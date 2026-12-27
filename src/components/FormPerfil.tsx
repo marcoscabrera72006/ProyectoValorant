@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, Image as ImageIcon, Sparkles, X } from 'lucide-react'
+import { Camera, Image as ImageIcon, User, X } from 'lucide-react'
 import type { Perfil, Rango, RolJugador, TierAgente } from '../types'
 import { serializarAgentPool, tiersDePerfil } from '../lib/agentPool'
 import { PREFIJO_AGENTE, PREFIJO_TARJETA, procesarFotoAvatar, tarjetaDeAvatar } from '../lib/avatar'
@@ -136,7 +136,7 @@ export function FormPerfil({ perfil, nombreInicial = '', cerrar, alGuardar }: {
                   className="btn-gris py-1.5! text-xs!"
                   onClick={() => { setAvatar(`${PREFIJO_AGENTE}${agenteParaAvatar}`); setVerTarjetas(false) }}
                 >
-                  <Sparkles size={14} />Usar a {agenteParaAvatar}
+                  <User size={14} aria-hidden />Usar a {agenteParaAvatar}
                 </button>
               )}
               {avatar && (

@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { Crown, Flame, Pause, Repeat, Sparkles, Trophy, Zap } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState } from 'react'
+import { Crown,
+  Flame,
+  Pause,
+  Repeat,
+  Play,
+  Trophy,
+  Zap,
+} from 'lucide-react'
 import { sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
 import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
@@ -132,7 +142,7 @@ function CeldaSimbolo({
   return (
     <div style={{ height: `${ALTO_CELDA}px` }} className="p-1">
       <div
-        className={`relative flex size-full flex-col items-center justify-center overflow-hidden rounded-sm border bg-gradient-to-b transition-all duration-200 select-none ${
+        className={`relative flex size-full flex-col items-center justify-center overflow-hidden rounded-sm border bg-gradient-to-b transition-colors duration-200 select-none ${
           ganadora
             ? 'slot-ganadora z-10 border-oro-brillo bg-gradient-to-b from-oro/35 via-oro/15 to-fondo'
             : simbolo.acento
@@ -146,19 +156,19 @@ function CeldaSimbolo({
 
         {simbolo.esScatter ? (
           <div className="relative flex flex-col items-center gap-0.5">
-            <div className="rounded-full bg-oro/15 p-1 shadow-[0_0_20px_rgba(246,209,106,0.45)]">
+            <div className="rounded-full bg-oro/15 p-1">
               <Logo alto={44} />
             </div>
-            <span className="rounded-xs bg-oro-brillo px-1.5 py-px text-[8px] font-black tracking-widest text-fondo uppercase shadow">
+            <span className="rounded-xs bg-oro-brillo px-1.5 py-px text-[8px] font-black text-fondo shadow">
               SCATTER
             </span>
           </div>
         ) : simbolo.esWild ? (
           <div className="flex flex-col items-center gap-1 text-oro-brillo">
-            <div className="grid size-11 place-items-center rounded-full border border-oro-brillo/60 bg-oro/20 shadow-[0_0_20px_rgba(246,209,106,0.4)]">
+            <div className="grid size-11 place-items-center rounded-full border border-oro-brillo/60 bg-oro/20">
               <Crown size={26} aria-hidden />
             </div>
-            <span className="rounded-xs border border-oro-brillo/60 bg-fondo/90 px-2 py-px text-[9px] font-black tracking-[0.2em] text-oro-brillo uppercase">
+            <span className="rounded-xs border border-oro-brillo/60 bg-fondo/90 px-2 py-px text-[9px] font-black text-oro-brillo">
               WILD
             </span>
           </div>
@@ -170,7 +180,7 @@ function CeldaSimbolo({
               draggable={false}
               className="size-14 rounded-xs border border-white/15 bg-fondo/90 object-cover shadow-[0_6px_14px_rgba(0,0,0,0.6)] sm:size-15"
             />
-            <span className="mt-0.5 text-[9px] font-bold tracking-wider text-hueso/85 uppercase">
+            <span className="mt-0.5 text-[9px] font-bold text-hueso/85">
               {simbolo.nombre}
             </span>
           </div>
@@ -357,7 +367,7 @@ export function JuegoSlots({
                 setBonoAcumulado((a) => a + ev.premio)
               }
               sonidoRareza('reliquia')
-              setMensaje(`¡BONO DEL LINCE! ${ev.scatters} Scatters → +${extra} tiradas GRATIS con multiplicador creciente.`)
+              setMensaje(`BONO DEL LINCE ${ev.scatters} Scatters → +${extra} tiradas GRATIS con multiplicador creciente.`)
             } else if (ev.premio > 0) {
               if (esTiradaBono) {
                 setBonoAcumulado((a) => a + ev.premio)
@@ -426,7 +436,7 @@ export function JuegoSlots({
           <div className="flex items-center gap-2.5">
             <Logo alto={28} />
             <div>
-              <p className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+              <p className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
                 {enBono ? '★ BONO IMPERIAL DEL LINCE ★' : 'LINCE DE ORO · 5×3 VIP'}
               </p>
               <p className="text-[11px] text-gris">
@@ -438,7 +448,7 @@ export function JuegoSlots({
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {enBono ? (
               <>
-                <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/25 px-3 py-1 font-bold text-oro-brillo shadow-[0_0_18px_rgba(246,209,106,0.3)]">
+                <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/25 px-3 py-1 font-bold text-oro-brillo">
                   <Flame size={13} aria-hidden />
                   {bonoRestantes} GRATIS · x{bonoMult}
                 </span>
@@ -447,7 +457,7 @@ export function JuegoSlots({
                 </span>
               </>
             ) : (
-              <span className="border border-oro/40 bg-fondo/80 px-2.5 py-1 text-[11px] font-bold tracking-wider text-oro-brillo uppercase">
+              <span className="border border-oro/40 bg-fondo/80 px-2.5 py-1 text-[11px] font-bold text-oro-brillo">
                 3+ LINCES = 8 TIRADAS GRATIS
               </span>
             )}
@@ -487,7 +497,7 @@ export function JuegoSlots({
                     style={{ height: `${ALTO_CELDA * 3}px` }}
                     className={`relative overflow-hidden rounded-xs border transition-shadow ${
                       r?.anticipacion
-                        ? 'border-oro-brillo shadow-[0_0_24px_rgba(246,209,106,0.75),inset_0_0_18px_rgba(246,209,106,0.35)]'
+                        ? 'border-oro-brillo'
                         : 'border-linea/40 bg-[#0b0b10]'
                     }`}
                   >
@@ -587,10 +597,10 @@ export function JuegoSlots({
             {/* Placa flotante de Gran Premio */}
             {esGranPremio && (
               <div className="premio-vip-pop pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center">
-                <div className="flex items-center gap-2.5 rounded-sm border-2 border-oro-brillo bg-fondo/95 px-5 py-2 shadow-[0_0_40px_rgba(246,209,106,0.6)]">
+                <div className="flex items-center gap-2.5 rounded-sm border-2 border-oro-brillo bg-fondo/95 px-5 py-2">
                   <Trophy size={20} className="text-oro-brillo" aria-hidden />
-                  <span className="font-titulo text-2xl font-bold tracking-wider text-oro-brillo uppercase">
-                    ¡GRAN PREMIO! +{premioAnimado.toLocaleString('es-ES')} MC
+                  <span className="font-titulo text-2xl font-bold text-oro-brillo">
+                    GRAN PREMIO +{premioAnimado.toLocaleString('es-ES')} MC
                   </span>
                 </div>
               </div>
@@ -631,7 +641,7 @@ export function JuegoSlots({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-gris uppercase">
+            <span className="text-xs font-semibold text-gris">
               Apuesta total (MC)
             </span>
             <button
@@ -696,7 +706,7 @@ export function JuegoSlots({
           {/* Selector de Tiradas Automáticas (AUTO) */}
           <div className="grid gap-1.5 rounded-xs border border-oro/25 bg-alza/40 p-2.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1 font-bold tracking-wider text-oro-brillo uppercase">
+              <span className="flex items-center gap-1 font-bold text-oro-brillo">
                 <Repeat size={12} aria-hidden />
                 Auto-Giro
               </span>
@@ -738,7 +748,7 @@ export function JuegoSlots({
 
           {/* Tabla de pagos con iconos */}
           <div className="grid gap-1.5 border-t border-oro/20 pt-3 text-xs text-gris">
-            <p className="font-semibold tracking-wider text-oro-brillo uppercase">
+            <p className="font-semibold text-oro-brillo">
               Tabla de Pagos (3 / 4 / 5)
             </p>
             {[...SIMBOLOS_SLOT]
@@ -778,7 +788,7 @@ export function JuegoSlots({
             <button
               type="button"
               onClick={() => setAutoRestantes(0)}
-              className="btn border-2 border-oro-brillo bg-oro/20 py-3.5 text-base font-bold text-oro-brillo shadow-[0_0_24px_rgba(246,209,106,0.3)] hover:bg-oro/30"
+              className="btn border-2 border-oro-brillo bg-oro/20 py-3.5 text-base font-bold text-oro-brillo hover:bg-oro/30"
             >
               <Pause size={16} aria-hidden />
               PARAR AUTO {autoRestantes > 0 ? `(${autoRestantes})` : '(∞)'}
@@ -788,9 +798,9 @@ export function JuegoSlots({
               type="button"
               disabled={girando || (!enBono && (apuesta < 10 || apuesta > saldo))}
               onClick={girar}
-              className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+              className="btn-rojo w-full py-3.5 text-base font-bold"
             >
-              <Sparkles size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
+              <Play size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
               {girando
                 ? 'Girando…'
                 : enBono

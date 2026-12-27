@@ -95,7 +95,7 @@ export function SalaVodReview({
     <aside className="carta grid content-start gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-linea/60 pb-3">
         <div>
-          <p className="text-[11px] font-semibold tracking-wider text-rojo uppercase">Sala de VOD Review</p>
+          <p className="text-xs font-medium text-oro">Sala de VOD Review</p>
           <h2 className="text-2xl">
             Marcas clicables <span className="text-gris">({marcas.length})</span>
           </h2>

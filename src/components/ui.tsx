@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Eye, Shield, Shuffle, Trash2, Wind, X, type LucideIcon } from 'lucide-react'
 import type { Perfil, RolJugador } from '../types'
 import { agenteDeAvatar, tarjetaDeAvatar } from '../lib/avatar'
@@ -62,11 +62,10 @@ export function Rolito({ rol }: { rol: RolJugador }) {
 
 export function Cabecera({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-linea/50 pb-5">
-      <div>
-        <span className="mb-2 block h-0.5 w-8 bg-rojo" aria-hidden />
-        <h1 className="text-5xl tracking-[0.02em] uppercase">{titulo}</h1>
-        {texto && <p className="mt-1 max-w-[65ch] text-gris">{texto}</p>}
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-linea/60 pb-5">
+      <div className="min-w-0">
+        <h1 className="hero-titulo text-4xl sm:text-5xl">{titulo}</h1>
+        {texto && <p className="mt-1.5 max-w-[65ch] text-sm text-gris sm:text-[15px]">{texto}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
@@ -90,7 +89,7 @@ export function Modal({ titulo, cerrar, grande, children }: { titulo: string; ce
       aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); cerrar() }}
       onMouseDown={(e) => { if (e.target === ref.current) cerrar() }}
-      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border border-linea/60 border-t-4 border-t-rojo bg-carta p-5 text-hueso shadow-2xl backdrop:bg-fondo/80 sm:p-7`}
+      className={`max-h-[92dvh] ${grande ? 'w-[min(56rem,calc(100vw-1.5rem))]' : 'w-[min(40rem,calc(100vw-1.5rem))]'} overflow-y-auto border border-linea bg-carta p-5 text-hueso shadow-2xl backdrop:bg-fondo/80 sm:p-7`}
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <h2 id={id} className="text-3xl">{titulo}</h2>
@@ -155,18 +154,81 @@ export function Pestanas<T extends string>({ valor, opciones, cambiar, nombre }:
   valor: T; opciones: readonly (T | { v: T; t: string })[]; cambiar: (v: T) => void; nombre: string
 }) {
   const caja = useRef<HTMLDivElement>(null)
-  // En el móvil no siempre caben todas: se desliza hasta la elegida para que no quede fuera.
-  useEffect(() => {
-    const elegida = caja.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (elegida) caja.current!.scrollLeft = elegida.offsetLeft - 40
-  }, [valor])
+  const [indicador, setIndicador] = useState<{ left: number; width: number; animar: boolean } | null>(null)
+
+  useLayoutEffect(() => {
+    const cont = caja.current
+    if (!cont) return
+
+    const medir = (animar: boolean) => {
+      const elegida = cont.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (!elegida) return
+      // Medición subpíxel exacta respecto al borde interior (inmune al escalado DPI 125%/150% de Windows).
+      const contRect = cont.getBoundingClientRect()
+      const btnRect = elegida.getBoundingClientRect()
+      const nextLeft = btnRect.left - contRect.left + cont.scrollLeft - cont.clientLeft
+      const nextWidth = btnRect.width
+      if (nextWidth <= 0) return
+      setIndicador((prev) =>
+        prev && Math.abs(prev.left - nextLeft) < 0.25 && Math.abs(prev.width - nextWidth) < 0.25
+          ? prev
+          : { left: nextLeft, width: nextWidth, animar: animar && prev !== null },
+      )
+      if (cont.scrollWidth > cont.clientWidth) {
+        cont.scrollTo({ left: Math.max(0, nextLeft - 40), behavior: 'smooth' })
+      }
+    }
+
+    medir(true)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => medir(false)) : null
+    if (ro) {
+      ro.observe(cont)
+      const elegida = cont.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (elegida) ro.observe(elegida)
+    }
+    let cancelado = false
+    void document.fonts?.ready.then(() => {
+      if (!cancelado) medir(false)
+    })
+    return () => {
+      cancelado = true
+      ro?.disconnect()
+    }
+  }, [valor, opciones.length])
+
   return (
-    <div ref={caja} role="group" aria-label={nombre} className="relative flex w-fit max-w-full overflow-x-auto border border-linea/50 bg-carta p-1">
+    <div
+      ref={caja}
+      role="group"
+      aria-label={nombre}
+      className="relative flex w-fit max-w-full overflow-x-auto border border-linea/50 bg-carta p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {indicador && (
+        <span
+          aria-hidden
+          style={{
+            width: `${indicador.width}px`,
+            transform: `translate3d(${indicador.left}px, 0, 0)`,
+            contain: 'layout style paint',
+          }}
+          className={`pointer-events-none absolute top-1 bottom-1 left-0 bg-hueso will-change-transform ${
+            indicador.animar ? 'transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
+          }`}
+        />
+      )}
       {opciones.map((o) => {
         const { v, t } = typeof o === 'string' ? { v: o, t: o as string } : o
+        const activo = v === valor
         return (
-          <button key={v} type="button" aria-pressed={v === valor} onClick={() => cambiar(v)}
-            className={`min-h-9 px-3.5 text-sm font-medium whitespace-nowrap transition-colors ${v === valor ? 'bg-hueso text-fondo font-semibold' : 'text-gris hover:bg-alza/60 hover:text-hueso'}`}>
+          <button
+            key={v}
+            type="button"
+            aria-pressed={activo}
+            onClick={() => cambiar(v)}
+            className={`relative z-10 min-h-9 px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
+              activo ? 'text-fondo' : 'text-gris hover:text-hueso'
+            }`}
+          >
             {t}
           </button>
         )
@@ -179,8 +241,8 @@ export function Interruptor({ activo, cambiar, children }: { activo: boolean; ca
   return (
     <button type="button" role="switch" aria-checked={activo} onClick={() => cambiar(!activo)}
       className="inline-flex min-h-10 items-center gap-2.5 text-left text-sm font-medium">
-      <span className={`relative h-6 w-11 shrink-0 transition-colors ${activo ? 'bg-verde' : 'bg-linea'}`}>
-        <span className={`absolute top-1 left-1 size-4 bg-fondo transition-transform ${activo ? 'translate-x-5' : ''}`} />
+      <span className={`relative h-6 w-11 shrink-0 transition-colors duration-150 ${activo ? 'bg-verde' : 'bg-linea'}`}>
+        <span className={`absolute top-1 left-1 size-4 bg-fondo transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${activo ? 'translate-x-5' : ''}`} />
       </span>
       {children}
     </button>
@@ -196,7 +258,7 @@ export function Borrar({ que, alBorrar }: { que: string; alBorrar: () => unknown
     return () => clearTimeout(t)
   }, [seguro])
   return seguro ? (
-    <button type="button" className="btn min-h-10 bg-rojo px-3 text-fondo" onClick={() => alBorrar()}>¿Borrar?</button>
+    <button type="button" className="btn min-h-10 bg-derrota px-3 text-hueso hover:bg-derrota/90" onClick={() => alBorrar()}>¿Borrar?</button>
   ) : (
     <button type="button" className="btn-icono" aria-label={`Borrar ${que}`} title={`Borrar ${que}`} onClick={() => setSeguro(true)}>
       <Trash2 size={17} />
@@ -256,7 +318,7 @@ export function ElegirJugadores({ valor, cambiar }: { valor: string[]; cambiar: 
         return (
           <button key={p.id} type="button" aria-pressed={si}
             onClick={() => cambiar(si ? valor.filter((x) => x !== p.id) : [...valor, p.id])}
-            className={`min-h-9 px-3 text-sm ${si ? 'bg-hueso font-semibold text-fondo' : 'bg-alza hover:bg-linea'}`}>
+            className={`min-h-9 px-3 text-sm font-medium transition-colors ${si ? 'bg-hueso text-fondo' : 'bg-alza text-hueso hover:bg-linea'}`}>
             {p.nombre}
           </button>
         )
@@ -286,7 +348,10 @@ export function Avisos() {
       className="fixed inset-auto right-4 bottom-20 left-4 m-0 bg-transparent p-0 text-hueso sm:left-auto sm:w-96 lg:bottom-4">
       <div className="grid gap-2">
         {avisos.map((a) => (
-          <p key={a.id} className={`aviso-entrar border border-linea/60 border-l-4 bg-alza px-4 py-3 text-sm shadow-xl ${a.malo ? 'border-l-rojo' : 'border-l-verde'}`}>{a.texto}</p>
+          <p key={a.id} className="aviso-entrar flex items-center gap-2.5 border border-linea bg-alza px-4 py-3 text-sm shadow-xl">
+            <span className={`size-2 shrink-0 rounded-full ${a.malo ? 'bg-derrota' : 'bg-verde'}`} aria-hidden />
+            <span>{a.texto}</span>
+          </p>
         ))}
       </div>
     </div>

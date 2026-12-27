@@ -125,7 +125,7 @@ export function CalendarioVisual({ abrir }: { abrir: (e: Partial<Evento>) => voi
             {/* Cabecera L..D */}
             <div className="grid grid-cols-7 gap-px border-b border-linea bg-linea">
               {DIAS_CORTOS.map((d) => (
-                <div key={d} className="bg-fondo py-2 text-center text-xs font-semibold tracking-wider text-gris uppercase">
+                <div key={d} className="bg-fondo py-2 text-center text-xs font-medium text-gris">
                   {d}
                 </div>
               ))}

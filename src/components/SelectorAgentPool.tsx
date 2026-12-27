@@ -83,7 +83,7 @@ export function SelectorAgentPool({
             if (!delTier.length) return null
             return (
               <div key={t.id} className="grid gap-1">
-                <span className={`text-[11px] font-semibold tracking-wider uppercase ${t.texto}`}>{t.plural}</span>
+                <span className={`text-xs font-medium ${t.texto}`}>{t.plural}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {delTier.map((ag) => (
                     <span key={ag} className={`ficha border-l-2 pl-1 text-xs ${t.borde}`}>
@@ -130,7 +130,7 @@ export function SelectorAgentPool({
                   <FotoAgente nombre={a.nombre} tamano="xs" />
                   <span>{a.nombre}</span>
                   {def && (
-                    <span className="text-[10px] font-bold tracking-wider uppercase opacity-75">
+                    <span className="text-[11px] font-medium opacity-75">
                       {def.corto}
                     </span>
                   )}

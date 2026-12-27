@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Crown, Flame, RotateCcw, ShieldAlert, Sparkles } from 'lucide-react'
+import { Crown, Flame, RotateCcw, ShieldAlert } from 'lucide-react'
 import {
   crearBarajaMezclada,
   esBlackjackNatural,
@@ -105,7 +105,7 @@ function NaipeVIP({
                 'repeating-linear-gradient(45deg, rgba(242,193,78,0.07) 0 4px, transparent 4px 9px), repeating-linear-gradient(-45deg, rgba(242,193,78,0.07) 0 4px, transparent 4px 9px)',
             }}
           />
-          <div className="relative z-10 rounded-full border border-oro/45 bg-fondo/85 p-2 shadow-[0_0_20px_rgba(242,193,78,0.28)]">
+          <div className="relative z-10 rounded-full border border-oro/45 bg-fondo/85 p-2">
             <Logo alto={36} />
           </div>
         </div>
@@ -368,7 +368,7 @@ export function JuegoBlackjack({
     setManos([m1, m2])
     setManoActiva(0)
     setBaraja(resto)
-    setMensaje('¡Pareja dividida! Jugando primero tu Mano 1.')
+    setMensaje('Pareja dividida Jugando primero tu Mano 1.')
   }
 
   const plantarse = () => {
@@ -428,7 +428,7 @@ export function JuegoBlackjack({
         {/* Cabecera de la mesa + Zapato de reparto (Shoe) */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2.5">
-            <span className="font-titulo text-lg font-bold tracking-[0.2em] text-oro-brillo uppercase">
+            <span className="font-titulo text-lg font-bold text-oro-brillo">
               BLACKJACK VIP · PAGA 3 A 2
             </span>
             <span className="hidden sm:inline text-[11px] text-gris">
@@ -438,13 +438,13 @@ export function JuegoBlackjack({
 
           <div className="flex items-center gap-2.5">
             {racha >= 2 && (
-              <span className="inline-flex items-center gap-1 border border-oro-brillo/70 bg-oro/15 px-2.5 py-0.5 font-bold text-oro-brillo shadow-[0_0_15px_rgba(246,209,106,0.25)]">
+              <span className="inline-flex items-center gap-1 border border-oro-brillo/70 bg-oro/15 px-2.5 py-0.5 font-bold text-oro-brillo">
                 <Flame size={12} aria-hidden />Racha x{racha}
               </span>
             )}
             {/* Zapato de cartas decorativo */}
             <div
-              className="hidden sm:flex items-center gap-1.5 rounded-xs border border-oro/40 bg-fondo/85 px-2.5 py-1 text-[10px] font-bold tracking-wider text-oro/85 uppercase"
+              className="hidden sm:flex items-center gap-1.5 rounded-xs border border-oro/40 bg-fondo/85 px-2.5 py-1 text-[10px] font-bold text-oro/85"
               title="Zapato de reparto"
             >
               <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-oro/70 bg-oro/25" />
@@ -474,7 +474,7 @@ export function JuegoBlackjack({
 
           <div className="flex min-h-34 sm:min-h-38 items-center justify-center">
             {crupier.length === 0 ? (
-              <div className="grid h-32 w-22 sm:h-36 sm:w-25 place-items-center rounded-lg border border-dashed border-oro/30 bg-fondo/30 text-[10px] tracking-widest text-oro/45 uppercase">
+              <div className="grid h-32 w-22 sm:h-36 sm:w-25 place-items-center rounded-lg border border-dashed border-oro/30 bg-fondo/30 text-[10px] text-oro/45">
                 Crupier
               </div>
             ) : (
@@ -488,13 +488,13 @@ export function JuegoBlackjack({
         {/* Círculo central de apuesta con pila 3D de fichas */}
         <div className="relative z-10 flex items-center justify-center gap-4">
           <div className="h-px flex-1 bg-gradient-to-r from-transparent via-oro/35 to-oro/10" />
-          <div className="ficha-entrada flex items-center gap-3 rounded-full border-2 border-oro/60 bg-fondo/90 px-5 py-1.5 shadow-[0_0_25px_rgba(242,193,78,0.2)]">
+          <div className="ficha-entrada flex items-center gap-3 rounded-full border-2 border-oro/60 bg-fondo/90 px-5 py-1.5">
             <div className="relative flex items-center">
               <span className="size-5 rounded-full border-2 border-dashed border-oro-brillo bg-oro shadow" />
               <span className="-ml-2.5 -mt-1 size-5 rounded-full border-2 border-dashed border-amber-200 bg-amber-500 shadow" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[11px] font-semibold tracking-wider text-gris uppercase">Apuesta</span>
+              <span className="text-[11px] font-semibold text-gris">Apuesta</span>
               <b className="font-titulo text-2xl leading-none text-oro-brillo tabular-nums">
                 {totalEnMesa.toLocaleString('es-ES')} MC
               </b>
@@ -507,7 +507,7 @@ export function JuegoBlackjack({
         <div className={`relative z-10 grid gap-6 ${manos.length > 1 ? 'sm:grid-cols-2' : ''}`}>
           {manos.length === 0 ? (
             <div className="grid justify-items-center gap-2">
-              <div className="grid h-32 w-22 sm:h-36 sm:w-25 place-items-center rounded-lg border border-dashed border-oro/35 bg-fondo/30 text-[10px] tracking-widest text-oro/50 uppercase">
+              <div className="grid h-32 w-22 sm:h-36 sm:w-25 place-items-center rounded-lg border border-dashed border-oro/35 bg-fondo/30 text-[10px] text-oro/50">
                 Tu mano
               </div>
             </div>
@@ -521,11 +521,11 @@ export function JuegoBlackjack({
               return (
                 <div
                   key={idx}
-                  className={`relative grid justify-items-center gap-3 rounded-lg p-3 transition-all duration-300 ${
+                  className={`relative grid justify-items-center gap-3 rounded-lg p-3 transition-colors duration-300 ${
                     esActiva && manos.length > 1
-                      ? 'border border-oro-brillo bg-oro/10 shadow-[0_0_24px_rgba(246,209,106,0.2)]'
+                      ? 'border border-oro-brillo bg-oro/10'
                       : gano
-                        ? 'border border-verde/50 bg-verde/8 shadow-[0_0_28px_rgba(61,214,140,0.16)]'
+                        ? 'border border-verde/50 bg-verde/8'
                         : perdio
                           ? 'border border-derrota/35 bg-derrota/5'
                           : ''
@@ -540,9 +540,9 @@ export function JuegoBlackjack({
                     {m.resultado && (
                       <div className="premio-vip-pop pointer-events-none absolute -bottom-2 z-20">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-xs border-2 px-3 py-0.5 font-titulo text-lg leading-tight font-extrabold tracking-wider uppercase shadow-lg ${
+                          className={`inline-flex items-center gap-1 rounded-xs border-2 px-3 py-0.5 font-titulo text-lg leading-tight font-extrabold  shadow-lg ${
                             m.resultado.estado === 'blackjack'
-                              ? 'border-oro-brillo bg-fondo text-oro-brillo shadow-[0_0_20px_rgba(246,209,106,0.55)]'
+                              ? 'border-oro-brillo bg-fondo text-oro-brillo'
                               : m.resultado.estado === 'gana'
                                 ? 'border-verde bg-fondo text-verde'
                                 : m.resultado.estado === 'empate'
@@ -550,7 +550,7 @@ export function JuegoBlackjack({
                                   : 'border-derrota bg-fondo text-derrota'
                           }`}
                         >
-                          {m.resultado.estado === 'blackjack' && <Sparkles size={13} aria-hidden />}
+                          {m.resultado.estado === 'blackjack' && <Crown size={13} aria-hidden />}
                           {m.resultado.estado === 'pierde' && <ShieldAlert size={13} aria-hidden />}
                           {m.resultado.estado === 'blackjack'
                             ? `BLACKJACK · +${m.resultado.premio.toLocaleString('es-ES')} MC`
@@ -607,7 +607,7 @@ export function JuegoBlackjack({
           <button
             type="button"
             onClick={pedir}
-            className="btn-rojo px-7 py-2.5 font-bold shadow-[0_0_20px_rgba(242,193,78,0.28)]"
+            className="btn-rojo px-7 py-2.5 font-bold"
           >
             Pedir carta
           </button>
@@ -633,7 +633,7 @@ export function JuegoBlackjack({
           )}
         </div>
       ) : fase === 'repartiendo' || fase === 'crupier' ? (
-        <div className="flex items-center justify-center py-2 text-xs font-bold tracking-widest text-oro-brillo uppercase">
+        <div className="flex items-center justify-center py-2 text-xs font-bold text-oro-brillo">
           {fase === 'repartiendo' ? 'Repartiendo desde el zapato…' : 'Resolviendo mano del crupier…'}
         </div>
       ) : (
@@ -659,7 +659,7 @@ export function JuegoBlackjack({
                     sonidoTick()
                     setApuestaInput(f.valor)
                   }}
-                  className={`grid size-11 place-items-center rounded-full border-2 border-dashed text-[11px] font-black shadow-md transition-all hover:-translate-y-0.5 hover:scale-105 disabled:opacity-35 tabular-nums ${
+                  className={`grid size-11 place-items-center rounded-full border-2 border-dashed text-[11px] font-black shadow-md transition-colors disabled:opacity-35 tabular-nums ${
                     f.anillo
                   } ${seleccionada ? 'ring-2 ring-oro-brillo ring-offset-2 ring-offset-fondo scale-105' : ''}`}
                 >
@@ -684,7 +684,7 @@ export function JuegoBlackjack({
             type="button"
             disabled={apuestaInput < 10 || apuestaInput > saldo}
             onClick={repartir}
-            className="btn-rojo px-7 py-2.5 text-base font-bold shadow-[0_0_22px_rgba(242,193,78,0.28)]"
+            className="btn-rojo px-7 py-2.5 text-base font-bold"
           >
             {fase === 'fin' && <RotateCcw size={15} aria-hidden />}
             {fase === 'fin' ? 'Repartir otra mano' : 'Repartir mano'}

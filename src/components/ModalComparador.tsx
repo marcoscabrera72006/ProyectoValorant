@@ -41,7 +41,7 @@ function FilaMetrica({
         </span>
       </div>
 
-      <span className="w-24 text-center text-[11px] font-semibold tracking-wider text-gris uppercase">
+      <span className="w-24 text-center text-xs font-medium text-gris">
         {etiqueta}
       </span>
 
@@ -129,7 +129,7 @@ export function ModalComparador({ cerrar, inicialA }: { cerrar: () => void; inic
 
               {/* Química juntos */}
               {idA !== idB && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border border-linea/50 border-l-4 border-l-rojo bg-fondo px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 border border-linea/70 bg-fondo px-4 py-3 text-sm">
                   <span className="inline-flex items-center gap-2 font-semibold">
                     <Users size={15} className="text-rojo" aria-hidden />
                     Química juntos
@@ -226,7 +226,7 @@ export function ModalComparador({ cerrar, inicialA }: { cerrar: () => void; inic
 
               {/* Solape de Main Pool */}
               <div className="grid gap-2 border border-linea/50 bg-fondo p-3.5 text-xs">
-                <p className="font-semibold tracking-wider text-gris uppercase">
+                <p className="font-medium text-gris">
                   Main Pool compartido {comp.agentesComunes.length > 0 && `(${comp.agentesComunes.length})`}
                 </p>
                 {comp.agentesComunes.length > 0 ? (

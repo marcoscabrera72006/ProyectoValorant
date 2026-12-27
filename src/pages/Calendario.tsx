@@ -37,7 +37,7 @@ export default function Calendario() {
   const [form, setForm] = useState<Partial<Evento> | null>(null)
   return (
     <>
-      <Cabecera titulo="Calendario" texto="Cuándo jugamos y quién viene.">
+      <Cabecera titulo="Calendario">
         <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Crear evento</button>
       </Cabecera>
       <CalendarioVisual abrir={setForm} />

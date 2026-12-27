@@ -1,5 +1,12 @@
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, Crown, FastForward, Flame, Sparkles } from 'lucide-react'
+import {
+  useState } from 'react'
+import { ArrowDown,
+  ArrowUp,
+  Crown,
+  FastForward,
+  Flame,
+  Play,
+} from 'lucide-react'
 import {
   evaluarPasoHiLo,
   opcionesHiLo,
@@ -138,7 +145,7 @@ export function JuegoHiLo({
         {/* Cabecera */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-3 text-xs">
           <div>
-            <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+            <h3 className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
               HI-LO VIP · RACHA DE CARTAS
             </h3>
             <p className="text-[11px] text-gris">
@@ -156,7 +163,7 @@ export function JuegoHiLo({
             type="button"
             disabled={fase !== 'jugando'}
             onClick={() => adivinar('alta')}
-            className="grid w-full max-w-52 justify-items-center gap-1 rounded-md border-2 border-emerald-400/50 bg-emerald-950/35 p-4 text-center transition-all hover:-translate-y-0.5 hover:border-emerald-300 disabled:opacity-40"
+            className="grid w-full max-w-52 justify-items-center gap-1 rounded-md border-2 border-emerald-400/50 bg-emerald-950/35 p-4 text-center transition-colors hover:border-emerald-300 disabled:opacity-40"
           >
             <ArrowUp size={24} className="text-verde" aria-hidden />
             <span className="font-titulo text-xl font-bold text-hueso uppercase">
@@ -186,7 +193,7 @@ export function JuegoHiLo({
             type="button"
             disabled={fase !== 'jugando'}
             onClick={() => adivinar('baja')}
-            className="grid w-full max-w-52 justify-items-center gap-1 rounded-md border-2 border-amber-400/50 bg-amber-950/35 p-4 text-center transition-all hover:-translate-y-0.5 hover:border-oro-brillo disabled:opacity-40"
+            className="grid w-full max-w-52 justify-items-center gap-1 rounded-md border-2 border-amber-400/50 bg-amber-950/35 p-4 text-center transition-colors hover:border-oro-brillo disabled:opacity-40"
           >
             <ArrowDown size={24} className="text-oro-brillo" aria-hidden />
             <span className="font-titulo text-xl font-bold text-hueso uppercase">
@@ -202,7 +209,7 @@ export function JuegoHiLo({
         <div className="relative z-10 grid gap-2 border-t border-oro/20 pt-3" aria-live="polite">
           {cadena.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <span className="mr-1 text-[10px] font-bold tracking-wider text-gris uppercase">Secuencia:</span>
+              <span className="mr-1 text-[10px] font-bold text-gris">Secuencia:</span>
               {cadena.map((c, idx) => {
                 const roja = c.palo === '♥' || c.palo === '♦'
                 return (
@@ -226,7 +233,7 @@ export function JuegoHiLo({
                 ? 'Predice la siguiente carta para multiplicar tu apuesta'
                 : `${aciertos} ${aciertos === 1 ? 'acierto' : 'aciertos'} (${multTotal.toFixed(2)}x) · Puedes cobrar ya +${cobroActual.toLocaleString('es-ES')} MC`
               : fase === 'cobrado'
-                ? `¡Racha cobrada! Te llevas +${ultimoPremio.toLocaleString('es-ES')} MC (${multTotal.toFixed(2)}x)`
+                ? `Racha cobrada Te llevas +${ultimoPremio.toLocaleString('es-ES')} MC (${multTotal.toFixed(2)}x)`
                 : fase === 'perdido'
                   ? `Salió ${cartaActual.valor}${cartaActual.palo} y se cortó la racha (−${apuestaActiva.toLocaleString('es-ES')} MC)`
                   : 'Inicia una mano y encadena predicciones Alta / Baja.'}
@@ -238,7 +245,7 @@ export function JuegoHiLo({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               Apuesta inicial (MC)
               <input
                 type="number"
@@ -294,7 +301,7 @@ export function JuegoHiLo({
             type="button"
             disabled={aciertos === 0}
             onClick={cobrar}
-            className="btn-verde w-full py-3.5 text-base font-extrabold shadow-[0_0_24px_rgba(61,214,140,0.35)] disabled:opacity-45"
+            className="btn-verde w-full py-3.5 text-base font-extrabold disabled:opacity-45"
           >
             <Flame size={16} aria-hidden />
             {aciertos > 0
@@ -306,9 +313,9 @@ export function JuegoHiLo({
             type="button"
             disabled={apuesta < 10 || apuesta > saldo}
             onClick={iniciar}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} aria-hidden />
+            <Play size={16} aria-hidden />
             REPARTIR HI-LO ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>
         )}

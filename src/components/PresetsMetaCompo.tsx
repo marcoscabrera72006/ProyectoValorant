@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, Sparkles, Star } from 'lucide-react'
+import { ChevronDown, Layers, Star } from 'lucide-react'
 import { COMPOS_META, META_ACTUALIZADO, META_PARTIDAS_ANALIZADAS, META_TORNEOS, type PresetCompoMeta } from '../data/composMeta'
 import { encajeMainPool, ordenarAgentesPorRol } from '../lib/composMeta'
 import { useStore } from '../lib/store'
@@ -25,7 +25,7 @@ export function PresetsMetaCompo({
   if (!presets.length) return null
 
   return (
-    <section className="grid gap-3 border-l-4 border-ambar bg-fondo p-3.5">
+    <section className="grid gap-3 border border-linea/70 bg-fondo p-3.5">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
@@ -34,7 +34,7 @@ export function PresetsMetaCompo({
         className="flex flex-wrap items-center justify-between gap-2 text-left"
       >
         <span className="inline-flex items-center gap-2 font-titulo text-2xl leading-none font-semibold">
-          <Sparkles size={16} className="text-ambar" aria-hidden />
+          <Layers size={16} className="text-oro" aria-hidden />
           Presets Meta · {mapa.nombre}
         </span>
         <span className="inline-flex items-center gap-2 text-xs text-gris">

@@ -1,5 +1,10 @@
-import { useMemo, useState } from 'react'
-import { Search, Sparkles, Users } from 'lucide-react'
+import {
+  useMemo,
+  useState } from 'react'
+import { Search,
+  Package,
+  Users,
+} from 'lucide-react'
 import {
   CARTAS_CASINO,
   ORDEN_RAREZAS,
@@ -111,7 +116,7 @@ export function ColeccionCartas({
       <div className="carta grid gap-4 border-oro/30">
         {/* Selector rápido en 1 clic de inventarios de todo el equipo */}
         <div className="flex flex-wrap items-center gap-1.5 border-b border-oro/15 pb-3">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-oro-brillo uppercase">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-oro-brillo">
             <Users size={14} aria-hidden />
             Ver colección:
           </span>
@@ -164,7 +169,7 @@ export function ColeccionCartas({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-alza">
               <div
-                className="h-full bg-gradient-to-r from-oro to-oro-brillo transition-all duration-300"
+                className="h-full bg-gradient-to-r from-oro to-oro-brillo transition-colors duration-300"
                 style={{ width: `${Math.round((totalUnicas / CARTAS_CASINO.length) * 100)}%` }}
               />
             </div>
@@ -237,7 +242,7 @@ export function ColeccionCartas({
           accion={
             esMio ? (
               <button type="button" onClick={onIrSobres} className="btn-rojo">
-                <Sparkles size={15} aria-hidden />Abrir mi primer sobre
+                <Package size={15} aria-hidden />Abrir mi primer sobre
               </button>
             ) : undefined
           }

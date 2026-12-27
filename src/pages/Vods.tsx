@@ -151,7 +151,7 @@ export default function Vods() {
   if (abierto) return <><SubidasEnMarcha /><VerVod key={abierto.id} vod={abierto} volver={() => setParams({})} editar={() => setForm(abierto)} />{comun}</>
   return (
     <>
-      <Cabecera titulo="VODs y clips" texto="Arrastra un clip o pega un enlace, comenta por minuto y convierte el error en un objetivo de entrenamiento.">
+      <Cabecera titulo="VODs y clips">
         <button className="btn-rojo" onClick={() => setForm('nuevo')}><Plus size={17} />Añadir VOD o clip</button>
       </Cabecera>
       <SubidasEnMarcha />

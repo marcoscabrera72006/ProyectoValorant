@@ -159,7 +159,7 @@ export default function Mirillas() {
 
   return (
     <>
-      <Cabecera titulo="Mirillas y sensibilidad" texto="Tu DPI y tu sensibilidad, y los códigos de mirilla del equipo. Pruébalos en el entrenamiento o cópialos y pégalos en Valorant (Ajustes > Mirilla > Importar código de perfil).">
+      <Cabecera titulo="Mirillas y sensibilidad">
         <button className="btn-rojo" onClick={() => setForm({})}><Plus size={17} />Añadir mirilla</button>
       </Cabecera>
 
@@ -178,7 +178,7 @@ export default function Mirillas() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium tracking-wide text-gris uppercase">Fondo</span>
+          <span className="text-xs font-medium text-gris">Fondo</span>
           <Pestanas
             nombre="Fondo de vista previa"
             valor={fondo}

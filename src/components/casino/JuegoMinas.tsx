@@ -1,5 +1,13 @@
-import { useMemo, useState } from 'react'
-import { Bomb, Dices, Flame, Gem, ShieldCheck, Sparkles } from 'lucide-react'
+import {
+  useMemo,
+  useState } from 'react'
+import { Bomb,
+  Dices,
+  Flame,
+  Gem,
+  ShieldCheck,
+  Play,
+} from 'lucide-react'
 import {
   TOTAL_CASILLAS_MINAS,
   generarTableroMinas,
@@ -87,7 +95,7 @@ export function JuegoMinas({
     const nuevosAciertos = siguientes.size
 
     if (nuevosAciertos >= totalSeguras) {
-      // ¡Tablero perfecto completado! Auto-cobro inmediato.
+      // Tablero perfecto completado Auto-cobro inmediato.
       cobrar(nuevosAciertos, siguientes)
     } else {
       sonidoMoneda()
@@ -122,7 +130,7 @@ export function JuegoMinas({
           <div className="flex items-center gap-2.5">
             <ShieldCheck size={18} className="text-oro-brillo" aria-hidden />
             <div>
-              <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+              <h3 className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
                 MINAS VIP · 5×5
               </h3>
               <p className="text-[11px] text-gris">
@@ -180,24 +188,24 @@ export function JuegoMinas({
                       ? `Fila ${fila} columna ${col}: Mina detonada`
                       : `Destapar casilla fila ${fila} columna ${col}`
                 }
-                className={`group relative grid aspect-square place-items-center overflow-hidden rounded-sm border-2 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                className={`group relative grid aspect-square place-items-center overflow-hidden rounded-sm border-2 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
                   fueLaQueExploto
-                    ? 'premio-vip-pop border-derrota bg-gradient-to-b from-red-600/45 to-red-950/90 shadow-[0_0_28px_rgba(240,84,96,0.75)]'
+                    ? 'premio-vip-pop border-derrota bg-gradient-to-b from-red-600/45 to-red-950/90'
                     : abierta
-                      ? 'premio-vip-pop border-oro-brillo bg-gradient-to-b from-emerald-500/28 via-oro/18 to-fondo shadow-[0_0_22px_rgba(79,209,165,0.32)]'
+                      ? 'premio-vip-pop border-oro-brillo bg-gradient-to-b from-emerald-500/28 via-oro/18 to-fondo'
                       : mostrarRevelada
                         ? esMina
                           ? 'border-derrota/40 bg-red-950/30 opacity-65'
                           : 'border-linea/40 bg-fondo/50 opacity-45'
                         : fase === 'jugando'
-                          ? 'cursor-pointer border-oro/35 bg-gradient-to-b from-[#1e1d24] to-[#101015] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_6px_14px_rgba(0,0,0,0.5)] hover:-translate-y-0.5 hover:border-oro-brillo hover:from-[#29251d]'
+                          ? 'cursor-pointer border-oro/35 bg-gradient-to-b from-[#1e1d24] to-[#101015] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_6px_14px_rgba(0,0,0,0.5)] hover:border-oro-brillo hover:from-[#29251d]'
                           : 'border-linea/45 bg-[#121217] opacity-80'
                 }`}
               >
                 {fueLaQueExploto || (mostrarRevelada && esMina) ? (
                   <div className="flex flex-col items-center gap-0.5 text-derrota">
-                    <Bomb size={fueLaQueExploto ? 28 : 22} className={fueLaQueExploto ? 'animate-bounce' : ''} aria-hidden />
-                    <span className="text-[8px] font-black tracking-widest uppercase">MINA</span>
+                    <Bomb size={fueLaQueExploto ? 28 : 22} className={fueLaQueExploto ? '' : ''} aria-hidden />
+                    <span className="text-[8px] font-black ">MINA</span>
                   </div>
                 ) : abierta || (mostrarRevelada && !esMina) ? (
                   <div className="flex flex-col items-center gap-1">
@@ -205,12 +213,12 @@ export function JuegoMinas({
                       size={abierta ? 28 : 22}
                       className={
                         abierta
-                          ? 'text-oro-brillo drop-shadow-[0_0_12px_rgba(246,209,106,0.65)]'
+                          ? 'text-oro-brillo'
                           : 'text-verde/75'
                       }
                       aria-hidden
                     />
-                    <span className="text-[8px] font-black tracking-widest text-oro-brillo uppercase">
+                    <span className="text-[8px] font-black text-oro-brillo">
                       {abierta ? 'GEMA' : 'SEGURA'}
                     </span>
                   </div>
@@ -232,9 +240,9 @@ export function JuegoMinas({
                 ? `Elige una casilla · Próximo acierto paga ${multSiguiente.toFixed(2)}x`
                 : `${aciertos} ${aciertos === 1 ? 'gema segura' : 'gemas seguras'} (${multActual.toFixed(2)}x) → Siguiente: ${multSiguiente.toFixed(2)}x`
               : fase === 'cobrado'
-                ? `¡Retirada con éxito! Cobras +${ultimoPremio.toLocaleString('es-ES')} MC (${multActual.toFixed(2)}x)`
+                ? `Retirada con éxito Cobras +${ultimoPremio.toLocaleString('es-ES')} MC (${multActual.toFixed(2)}x)`
                 : fase === 'explotado'
-                  ? `¡MINA DETONADA! Perdiste la apuesta de ${apuestaActiva.toLocaleString('es-ES')} MC`
+                  ? `MINA DETONADA Perdiste la apuesta de ${apuestaActiva.toLocaleString('es-ES')} MC`
                   : 'Configura tu apuesta y el número de minas para empezar.'}
           </p>
         </div>
@@ -244,7 +252,7 @@ export function JuegoMinas({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               1. Apuesta (MC)
               <input
                 type="number"
@@ -280,7 +288,7 @@ export function JuegoMinas({
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold tracking-wider uppercase">
+            <div className="flex items-center justify-between text-xs font-semibold ">
               <label htmlFor="selector-minas" className="text-gris">
                 2. Spikes ocultas (1–24)
               </label>
@@ -323,13 +331,13 @@ export function JuegoMinas({
           {/* Tarjeta informativa de ganancia actual y siguiente */}
           <div className="grid grid-cols-2 gap-2 border border-oro/25 bg-alza/45 p-3 text-xs">
             <div>
-              <p className="text-[10px] tracking-wider text-gris uppercase">Multiplicador</p>
+              <p className="text-[10px] text-gris">Multiplicador</p>
               <p className="mt-0.5 font-titulo text-2xl font-bold text-oro-brillo tabular-nums">
                 {multActual.toFixed(2)}x
               </p>
             </div>
             <div>
-              <p className="text-[10px] tracking-wider text-gris uppercase">Siguiente casilla</p>
+              <p className="text-[10px] text-gris">Siguiente casilla</p>
               <p className="mt-0.5 font-titulo text-2xl font-bold text-verde tabular-nums">
                 {multSiguiente.toFixed(2)}x
               </p>
@@ -351,7 +359,7 @@ export function JuegoMinas({
               type="button"
               disabled={aciertos === 0}
               onClick={() => cobrar()}
-              className="btn-verde w-full py-3.5 text-base font-extrabold shadow-[0_0_24px_rgba(61,214,140,0.35)] disabled:opacity-45"
+              className="btn-verde w-full py-3.5 text-base font-extrabold disabled:opacity-45"
             >
               <Flame size={16} aria-hidden />
               {aciertos > 0
@@ -364,9 +372,9 @@ export function JuegoMinas({
             type="button"
             disabled={apuesta < 10 || apuesta > saldo}
             onClick={iniciarPartida}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} aria-hidden />
+            <Play size={16} aria-hidden />
             <Logo alto={16} />
             EMPEZAR MINAS ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>

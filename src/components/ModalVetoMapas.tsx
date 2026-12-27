@@ -128,7 +128,7 @@ export function ModalVetoMapas({ cerrar }: { cerrar: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Radar size={16} className="text-rojo" aria-hidden />
-              <span className="text-xs font-semibold tracking-wider text-hueso uppercase">Scouting Express de Rival</span>
+              <span className="text-xs font-medium text-hueso">Scouting Express de Rival</span>
               <span className="text-xs text-gris">Pega 1 Riot ID rival de Premier para cruzar sus mapas</span>
             </div>
             {informe && (
@@ -157,7 +157,7 @@ export function ModalVetoMapas({ cerrar }: { cerrar: () => void }) {
           {informe && (
             <div className="grid gap-2.5 border-t border-linea/50 pt-3 sm:grid-cols-3">
               <div className="border border-linea/45 bg-carta p-2.5 text-xs">
-                <p className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-gris uppercase">
+                <p className="flex items-center gap-1 text-xs font-medium text-gris">
                   <Target size={12} className="text-rojo" aria-hidden />Carry detectado
                 </p>
                 {informe.carry ? (
@@ -179,7 +179,7 @@ export function ModalVetoMapas({ cerrar }: { cerrar: () => void }) {
               </div>
 
               <div className="border border-linea/45 bg-carta p-2.5 text-xs">
-                <p className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-gris uppercase">
+                <p className="flex items-center gap-1 text-xs font-medium text-gris">
                   <Users size={12} className="text-ambar" aria-hidden />Stack frecuente ({informe.partidasAnalizadas} part.)
                 </p>
                 <p className="mt-1 text-gris tabular-nums">
@@ -196,7 +196,7 @@ export function ModalVetoMapas({ cerrar }: { cerrar: () => void }) {
               </div>
 
               <div className="border border-linea/45 bg-carta p-2.5 text-xs">
-                <p className="text-[10px] font-semibold tracking-wider text-gris uppercase">Agentes más usados</p>
+                <p className="text-xs font-medium text-gris">Agentes más usados</p>
                 {informe.agentesFrecuentes.length > 0 ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     {informe.agentesFrecuentes.map((a) => (
@@ -231,7 +231,7 @@ export function ModalVetoMapas({ cerrar }: { cerrar: () => void }) {
               return (
                 <li
                   key={r.mapa.id}
-                  className={`group relative overflow-hidden border transition-all ${
+                  className={`group relative overflow-hidden border transition-colors ${
                     esPick
                       ? 'border-verde bg-carta'
                       : tachado

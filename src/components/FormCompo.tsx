@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, Sparkles, Star, TriangleAlert, Users, X } from 'lucide-react'
+import { Check, Star, TriangleAlert, Users, X } from 'lucide-react'
 import { COMPOS_META, type PresetCompoMeta } from '../data/composMeta'
 import { ROLES } from '../data/juego'
 import { MAPA_TIERS, tierDeAgente } from '../lib/agentPool'
@@ -61,7 +61,7 @@ export function Balance({ huecos, mapaNombre }: { huecos: Hueco[]; mapaNombre?: 
         )}
         {metaMatch && (
           <span className="ficha border-verde/40 text-xs text-verde" title="Esta composición coincide exactamente con el meta profesional de VLR.gg">
-            <Sparkles size={12} aria-hidden />
+            <Check size={12} aria-hidden />
             Meta VLR{metaMatch.uso !== null ? ` · ${metaMatch.uso}% pick` : ''}
             {metaMatch.winrate !== null ? ` · ${metaMatch.winrate}% WR` : ''}
           </span>

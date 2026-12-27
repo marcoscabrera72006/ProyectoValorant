@@ -1,4 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  useMemo,
+  useState,
+  type ReactNode } from 'react'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -15,7 +18,7 @@ import {
   PackageOpen,
   Percent,
   Search,
-  Sparkles,
+  Package,
   Swords,
   TrendingUp,
 } from 'lucide-react'
@@ -73,7 +76,7 @@ export const CATALOGO_SALAS_CASINO: readonly InfoSalaCasino[] = [
     ],
     acento: 'from-amber-500/22 via-amber-950/35 to-fondo',
     destacado: 'POPULAR',
-    icono: <Sparkles size={16} aria-hidden />,
+    icono: <Package size={16} aria-hidden />,
   },
   {
     id: 'blackjack',
@@ -365,10 +368,10 @@ export function LobbyCasino({
             <button
               type="button"
               onClick={() => onEntrarSala('ganar')}
-              className="flex items-center justify-between gap-3 border-2 border-verde/65 bg-verde/12 p-4 text-left transition-all hover:bg-verde/20 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+              className="flex items-center justify-between gap-3 border-2 border-verde/65 bg-verde/12 p-4 text-left transition-colors hover:bg-verde/20 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
             >
               <div>
-                <p className="text-[11px] font-extrabold tracking-widest text-verde uppercase">
+                <p className="text-[11px] font-extrabold text-verde">
                   Recompensas listas para cobrar
                 </p>
                 <p className="mt-0.5 font-titulo text-2xl font-bold text-hueso">
@@ -384,10 +387,10 @@ export function LobbyCasino({
             <button
               type="button"
               onClick={() => onEntrarSala('tradeo')}
-              className="flex items-center justify-between gap-3 border-2 border-oro-brillo bg-oro/15 p-4 text-left transition-all hover:bg-oro/25 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
+              className="flex items-center justify-between gap-3 border-2 border-oro-brillo bg-oro/15 p-4 text-left transition-colors hover:bg-oro/25 focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none"
             >
               <div>
-                <p className="text-[11px] font-extrabold tracking-widest text-oro-brillo uppercase">
+                <p className="text-[11px] font-extrabold text-oro-brillo">
                   Intercambio pendiente
                 </p>
                 <p className="mt-0.5 font-titulo text-2xl font-bold text-hueso">
@@ -412,7 +415,7 @@ export function LobbyCasino({
                 role="tab"
                 aria-selected={activa}
                 onClick={() => setFiltroCat(c.id)}
-                className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
                   activa
                     ? 'border-oro-brillo bg-oro/22 text-oro-brillo'
                     : 'border-linea/60 bg-alza/50 text-hueso/80 hover:border-oro/45 hover:text-hueso'
@@ -476,7 +479,7 @@ export function LobbyCasino({
               key={sala.id}
               type="button"
               onClick={() => onEntrarSala(sala.id)}
-              className={`group relative flex min-h-48 flex-col justify-between overflow-hidden border border-oro/35 bg-gradient-to-br ${sala.acento} p-4 text-left shadow-[0_14px_34px_rgba(0,0,0,0.55)] transition-all duration-200 hover:-translate-y-1 hover:border-oro-brillo hover:shadow-[0_18px_40px_rgba(242,193,78,0.18)] focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none`}
+              className={`group relative flex min-h-48 flex-col justify-between overflow-hidden border border-oro/35 bg-gradient-to-br ${sala.acento} p-4 text-left shadow-[0_14px_34px_rgba(0,0,0,0.55)] transition-colors duration-200 hover:border-oro-brillo hover:shadow-[0_18px_40px_rgba(242,193,78,0.18)] focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none`}
             >
               {/* Fondo de mapa sutil */}
               {imgMapa && (
@@ -484,7 +487,7 @@ export function LobbyCasino({
                   src={imgMapa}
                   alt=""
                   aria-hidden
-                  className="pointer-events-none absolute inset-0 size-full object-cover opacity-14 transition-transform duration-500 group-hover:scale-105 select-none"
+                  className="pointer-events-none absolute inset-0 size-full object-cover opacity-14 transition-transform duration-500 group- select-none"
                 />
               )}
 
@@ -494,7 +497,7 @@ export function LobbyCasino({
                   src={imgAgente}
                   alt=""
                   aria-hidden
-                  className="pointer-events-none absolute -right-5 -bottom-6 h-44 object-contain opacity-24 transition-all duration-300 group-hover:scale-105 group-hover:opacity-38 select-none"
+                  className="pointer-events-none absolute -right-5 -bottom-6 h-44 object-contain opacity-24 transition-colors duration-300 group- group-hover:opacity-38 select-none"
                 />
               )}
 
@@ -517,12 +520,12 @@ export function LobbyCasino({
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 border border-oro/45 bg-fondo/85 px-2.5 py-1 text-xs font-bold text-oro-brillo">
                   {sala.icono}
-                  <span className="text-[10px] tracking-wider uppercase">{sala.subtitulo}</span>
+                  <span className="text-[10px] ">{sala.subtitulo}</span>
                 </span>
 
                 {sala.destacado ? (
                   <span
-                    className={`rounded-xs px-1.5 py-0.5 text-[9px] font-black tracking-wider uppercase ${
+                    className={`rounded-xs px-1.5 py-0.5 text-[9px] font-black  ${
                       sala.destacado === 'NUEVO'
                         ? 'bg-oro-brillo text-fondo'
                         : sala.destacado === 'VIP'

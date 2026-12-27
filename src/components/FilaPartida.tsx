@@ -53,7 +53,10 @@ export function FilaPartida({
   const acentoBorde = ganada ? 'border-l-verde' : empatada ? 'border-l-ambar' : 'border-l-derrota'
 
   return (
-    <li className={`group overflow-hidden border border-linea/50 border-l-2 bg-carta transition-colors hover:border-linea ${acentoBorde}`}>
+    <li
+      style={{ contain: 'layout style' }}
+      className={`group overflow-hidden border border-linea/50 border-l-2 bg-carta transition-colors hover:border-linea ${acentoBorde}`}
+    >
       <div className="relative">
         {mostrarMapaFondo && nombreMapa && <FondoMapa nombre={nombreMapa} fila />}
         <div className="relative flex items-center gap-2 px-3 py-3 sm:px-4">

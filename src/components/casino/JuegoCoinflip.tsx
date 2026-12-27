@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Flame, Sparkles } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState } from 'react'
+import { Flame,
+  Play,
+} from 'lucide-react'
 import { resolverCoinflip, type LadoMoneda } from '../../lib/casino'
 import { sonidoCrash, sonidoMoneda, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
 import { Logo } from '../Logo'
@@ -88,11 +93,11 @@ export function JuegoCoinflip({
 
         {/* Cabecera superior */}
         <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="border border-oro/45 bg-oro/12 px-2.5 py-1 font-bold tracking-widest text-oro-brillo uppercase">
+          <span className="border border-oro/45 bg-oro/12 px-2.5 py-1 font-bold text-oro-brillo">
             DUELO 50/50 · PAGO x2.00
           </span>
           {racha >= 2 && (
-            <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/20 px-2.5 py-1 font-bold text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.3)]">
+            <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/20 px-2.5 py-1 font-bold text-oro-brillo">
               <Flame size={13} aria-hidden />Racha x{racha}
             </span>
           )}
@@ -110,7 +115,7 @@ export function JuegoCoinflip({
           >
             {/* Cara A: LINCE ORO (0deg) */}
             <div
-              className="absolute inset-0 grid place-items-center rounded-full border-[6px] border-oro-brillo shadow-[0_0_60px_-6px_rgba(246,209,106,0.85),inset_0_4px_14px_rgba(255,255,255,0.7),inset_0_-6px_14px_rgba(120,70,10,0.7)]"
+              className="absolute inset-0 grid place-items-center rounded-full border-[6px] border-oro-brillo"
               style={{
                 backfaceVisibility: 'hidden',
                 background:
@@ -123,7 +128,7 @@ export function JuegoCoinflip({
                 <div className="brightness-0 drop-shadow-[0_1px_1px_rgba(255,255,255,0.45)]">
                   <Logo alto={82} />
                 </div>
-                <span className="text-[10px] font-black tracking-[0.28em] text-fondo/90 uppercase">
+                <span className="text-[10px] font-black text-fondo/90">
                   LINCE ORO
                 </span>
               </div>
@@ -131,7 +136,7 @@ export function JuegoCoinflip({
 
             {/* Cara B: OBSIDIANA (180deg) */}
             <div
-              className="absolute inset-0 grid place-items-center rounded-full border-[6px] border-oro/85 shadow-[0_0_50px_-6px_rgba(0,0,0,0.95),inset_0_4px_14px_rgba(246,209,106,0.3),inset_0_-6px_14px_rgba(0,0,0,0.85)]"
+              className="absolute inset-0 grid place-items-center rounded-full border-[6px] border-oro/85"
               style={{
                 backfaceVisibility: 'hidden',
                 transform: 'rotateY(180deg)',
@@ -142,10 +147,10 @@ export function JuegoCoinflip({
               <div className="pointer-events-none absolute inset-2.5 rounded-full border-2 border-dashed border-oro/45" />
               <div className="pointer-events-none absolute inset-4 rounded-full border border-oro/25" />
               <div className="relative z-10 flex flex-col items-center gap-1">
-                <div className="drop-shadow-[0_0_18px_rgba(246,209,106,0.6)]">
+                <div className="">
                   <Logo alto={82} />
                 </div>
-                <span className="text-[10px] font-black tracking-[0.28em] text-oro-brillo uppercase">
+                <span className="text-[10px] font-black text-oro-brillo">
                   OBSIDIANA
                 </span>
               </div>
@@ -153,7 +158,7 @@ export function JuegoCoinflip({
           </div>
 
           <div
-            className={`h-3 rounded-full bg-black/80 blur-md transition-all duration-700 ${
+            className={`h-3 rounded-full bg-black/80 blur-md transition-colors duration-700 ${
               girando ? 'w-20 opacity-35' : 'w-38 opacity-85'
             }`}
             aria-hidden
@@ -181,13 +186,13 @@ export function JuegoCoinflip({
         {/* Historial + termómetro de proporción */}
         {historial.length > 0 && (
           <div className="relative z-10 grid w-full max-w-md gap-2 border-t border-oro/20 pt-3">
-            <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase">
+            <div className="flex items-center justify-between text-[10px] font-bold ">
               <span className="text-oro-brillo">Oro {pctOro}%</span>
               <span className="text-gris">Últimas {historial.length}</span>
               <span className="text-hueso/80">Obsidiana {100 - pctOro}%</span>
             </div>
             <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-              <div className="bg-oro-brillo transition-all" style={{ width: `${pctOro}%` }} />
+              <div className="bg-oro-brillo transition-colors" style={{ width: `${pctOro}%` }} />
             </div>
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               {historial.map((h, i) => (
@@ -212,7 +217,7 @@ export function JuegoCoinflip({
       <div className="grid content-between gap-5 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div role="radiogroup" aria-label="Elige cara de la moneda">
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">1. Elige tu facción</p>
+            <p className="text-xs font-semibold text-gris">1. Elige tu facción</p>
             <div className="mt-2 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -223,15 +228,15 @@ export function JuegoCoinflip({
                   sonidoTick()
                   setEleccion('oro')
                 }}
-                className={`flex flex-col items-center gap-1.5 border p-3 transition-all ${
+                className={`flex flex-col items-center gap-1.5 border p-3 transition-colors ${
                   eleccion === 'oro'
-                    ? 'border-oro-brillo bg-oro/20 text-oro-brillo shadow-[0_0_22px_-6px_rgba(246,209,106,0.65)]'
+                    ? 'border-oro-brillo bg-oro/20 text-oro-brillo'
                     : 'border-linea/60 bg-carta text-gris hover:border-oro/40'
                 }`}
               >
                 <span
                   aria-hidden
-                  className="grid size-8 place-items-center rounded-full border-2 border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-[11px] font-black text-fondo shadow-[0_0_12px_rgba(246,209,106,0.45)]"
+                  className="grid size-8 place-items-center rounded-full border-2 border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-[11px] font-black text-fondo"
                 >
                   O
                 </span>
@@ -246,9 +251,9 @@ export function JuegoCoinflip({
                   sonidoTick()
                   setEleccion('negro')
                 }}
-                className={`flex flex-col items-center gap-1.5 border p-3 transition-all ${
+                className={`flex flex-col items-center gap-1.5 border p-3 transition-colors ${
                   eleccion === 'negro'
-                    ? 'border-oro/80 bg-alza text-hueso shadow-[0_0_22px_-6px_rgba(255,255,255,0.22)]'
+                    ? 'border-oro/80 bg-alza text-hueso'
                     : 'border-linea/60 bg-carta text-gris hover:border-linea'
                 }`}
               >
@@ -264,7 +269,7 @@ export function JuegoCoinflip({
           </div>
 
           <div>
-            <label className="text-xs font-semibold tracking-wider text-gris uppercase" htmlFor="apuesta-coinflip">
+            <label className="text-xs font-semibold text-gris" htmlFor="apuesta-coinflip">
               2. Tu apuesta (MC)
             </label>
             <input
@@ -287,7 +292,7 @@ export function JuegoCoinflip({
                     sonidoTick()
                     setApuesta(f.valor)
                   }}
-                  className={`grid size-10 place-items-center rounded-full border-2 border-dashed text-[11px] font-black shadow transition-transform hover:scale-105 disabled:opacity-35 tabular-nums ${f.estilo}`}
+                  className={`grid size-10 place-items-center rounded-full border-2 border-dashed text-[11px] font-black shadow transition-transform disabled:opacity-35 tabular-nums ${f.estilo}`}
                 >
                   {f.valor}
                 </button>
@@ -333,9 +338,9 @@ export function JuegoCoinflip({
             type="button"
             disabled={girando || apuesta < 10 || apuesta > saldo}
             onClick={lanzar}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
+            <Play size={16} className={girando ? 'animate-spin' : ''} aria-hidden />
             {girando ? 'Lanzando…' : `LANZAR MONEDA (${Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)`}
           </button>
         </div>

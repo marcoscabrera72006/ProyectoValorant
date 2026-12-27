@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Crown, Medal, Sparkles, Trophy } from 'lucide-react'
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react'
+import { Crown,
+  Medal,
+  Star,
+  Trophy,
+} from 'lucide-react'
 import { CARTAS_CASINO, RAREZAS_CARTA } from '../../data/cartasCasino'
 import { cargarEstadoCasino, type EstadoCasinoJugador } from '../../lib/casino'
 import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
@@ -85,7 +92,7 @@ export function RankingCasino({
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-black tracking-widest uppercase ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-black  ${
                       esOro
                         ? 'bg-oro-brillo text-fondo'
                         : esPlata
@@ -112,7 +119,7 @@ export function RankingCasino({
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold tracking-widest text-gris uppercase">Patrimonio total</p>
+                  <p className="text-[10px] font-bold text-gris">Patrimonio total</p>
                   <p className="font-titulo text-4xl leading-none font-bold text-oro-brillo tabular-nums">
                     {f.patrimonio.toLocaleString('es-ES')} MC
                   </p>
@@ -124,7 +131,7 @@ export function RankingCasino({
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   {f.reliquias > 0 && (
                     <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/20 px-2 py-0.5 text-[11px] font-bold text-oro-brillo">
-                      <Sparkles size={11} aria-hidden />
+                      <Star size={11} aria-hidden />
                       {f.reliquias} Reliquia{f.reliquias > 1 ? 's' : ''} ★
                     </span>
                   )}
@@ -203,7 +210,7 @@ export function RankingCasino({
                 <div className="flex flex-wrap items-center gap-3">
                   {f.reliquias > 0 && (
                     <span className="inline-flex items-center gap-1 border border-oro-brillo bg-oro/20 px-2 py-0.5 text-xs font-bold text-oro-brillo">
-                      <Sparkles size={12} aria-hidden />
+                      <Star size={12} aria-hidden />
                       {f.reliquias} Reliquia{f.reliquias > 1 ? 's' : ''} ★
                     </span>
                   )}

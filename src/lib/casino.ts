@@ -62,6 +62,88 @@ export interface OfertaTradeo {
   estado: 'pendiente' | 'aceptada' | 'rechazada'
 }
 
+export type TipoSalaPvp = 'coinflip_mc' | 'duelo_coinflip' | 'duelo_guerra'
+export type EstadoSalaPvp = 'abierta' | 'jugando' | 'resuelta' | 'cancelada'
+
+export interface RondaGuerraPvp {
+  creadorCartaId: string
+  rivalCartaId: string
+}
+
+export interface ResultadoSalaPvp {
+  hash: string
+  esBot?: boolean
+  rondas?: RondaGuerraPvp[]
+  totalCreador?: number
+  totalRival?: number
+}
+
+export interface SalaPvpCasino {
+  id: string
+  tipo: TipoSalaPvp
+  creadorId: string
+  creadorNombre: string
+  creadorLado: LadoMoneda
+  apuestaMc: number
+  creadorCartas: string[]
+  rivalId: string | null
+  rivalNombre: string | null
+  rivalCartas: string[]
+  estado: EstadoSalaPvp
+  ladoGanador: LadoMoneda | null
+  ganadorId: string | null
+  resultado: ResultadoSalaPvp | null
+  creado: string
+  resueltoEn: string | null
+}
+
+const CLAVE_SALAS_PVP = 'er_melo_casino_salas_pvp_v1'
+
+export function calcularValorCartas(ids: readonly string[]): number {
+  let total = 0
+  for (const id of ids) {
+    const c = CARTAS_CASINO.find((x) => x.id === id)
+    if (c) total += c.valorVenta
+  }
+  return total
+}
+
+export function rangoValorDuelo(valorObjetivo: number): { min: number; max: number } {
+  const min = Math.max(10, Math.floor(valorObjetivo * 0.8))
+  const max = Math.max(min + 20, Math.ceil(valorObjetivo * 1.25))
+  return { min, max }
+}
+
+export function generarHashSalaPvp(semilla: string): string {
+  let h = 2166136261
+  for (let i = 0; i < semilla.length; i++) {
+    h ^= semilla.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return `${(h >>> 0).toString(16).padStart(8, '0')}-${Math.floor(Math.random() * 0xffff)
+    .toString(16)
+    .padStart(4, '0')}`
+}
+
+export function cargarSalasPvpLocal(): SalaPvpCasino[] {
+  try {
+    const crudo = localStorage.getItem(CLAVE_SALAS_PVP)
+    if (!crudo) return []
+    const parsed = JSON.parse(crudo)
+    return Array.isArray(parsed) ? (parsed as SalaPvpCasino[]) : []
+  } catch {
+    return []
+  }
+}
+
+export function guardarSalasPvpLocal(salas: SalaPvpCasino[]): void {
+  try {
+    localStorage.setItem(CLAVE_SALAS_PVP, JSON.stringify(salas.slice(0, 40)))
+  } catch {
+    // sin acceso a localStorage
+  }
+}
+
 export interface CartaBaraja {
   palo: '♠' | '♥' | '♦' | '♣'
   valor: 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K'

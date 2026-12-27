@@ -1162,6 +1162,44 @@ create trigger blindar_casino_perfil
   before insert or update on public.casino_perfiles
   for each row execute function privado.blindar_casino_perfil();
 
+-- Salas en directo del Casino (Coinflip PVP y Duelo de Cartas PVP entre miembros).
+create table if not exists public.casino_salas_pvp (
+  id text primary key,
+  tipo text not null check (tipo in ('coinflip_mc', 'duelo_coinflip', 'duelo_guerra')),
+  creador_id uuid not null references public.perfiles(id) on delete cascade,
+  creador_nombre text not null,
+  creador_lado text not null default 'oro' check (creador_lado in ('oro', 'negro')),
+  apuesta_mc integer not null default 0 check (apuesta_mc >= 0),
+  creador_cartas text[] not null default '{}',
+  rival_id uuid references public.perfiles(id) on delete set null,
+  rival_nombre text,
+  rival_cartas text[] not null default '{}',
+  estado text not null default 'abierta' check (estado in ('abierta', 'jugando', 'resuelta', 'cancelada')),
+  lado_ganador text check (lado_ganador in ('oro', 'negro')),
+  ganador_id uuid references public.perfiles(id) on delete set null,
+  resultado_json jsonb,
+  creado timestamptz not null default now(),
+  resuelto_en timestamptz
+);
+
+create index if not exists casino_salas_pvp_estado_creado_idx
+  on public.casino_salas_pvp (estado, creado desc);
+
+alter table public.casino_salas_pvp enable row level security;
+
+drop policy if exists "miembros casino_salas_pvp" on public.casino_salas_pvp;
+create policy "miembros casino_salas_pvp" on public.casino_salas_pvp
+  for all using (privado.es_miembro()) with check (privado.es_miembro());
+
+-- Activa Realtime en las tablas del Casino si la publicación existe.
+do $$
+begin
+  alter publication supabase_realtime add table public.casino_salas_pvp;
+exception
+  when duplicate_object then null;
+  when others then null;
+end $$;
+
 -- La API se entera de las tablas nuevas al momento.
 notify pgrst, 'reload schema';
 

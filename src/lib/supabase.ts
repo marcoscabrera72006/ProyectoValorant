@@ -285,3 +285,86 @@ export async function casinoGuardarTradeoRemoto(fila: FilaCasinoTradeo): Promise
   const { error } = await clienteGlobal.from('casino_tradeos').upsert(fila, { onConflict: 'id' })
   return !error
 }
+
+export interface FilaCasinoSalaPvp {
+  id: string
+  tipo: 'coinflip_mc' | 'duelo_coinflip' | 'duelo_guerra'
+  creador_id: string
+  creador_nombre: string
+  creador_lado: 'oro' | 'negro'
+  apuesta_mc: number
+  creador_cartas: string[]
+  rival_id: string | null
+  rival_nombre: string | null
+  rival_cartas: string[]
+  estado: 'abierta' | 'jugando' | 'resuelta' | 'cancelada'
+  lado_ganador: 'oro' | 'negro' | null
+  ganador_id: string | null
+  resultado_json: Record<string, unknown> | null
+  creado: string
+  resuelto_en: string | null
+}
+
+/** Carga las últimas salas PVP en directo (Coinflip y Duelo de Cartas). */
+export async function casinoCargarSalasPvpRemoto(): Promise<FilaCasinoSalaPvp[] | null> {
+  if (!clienteGlobal) return null
+  const { data, error } = await clienteGlobal
+    .from('casino_salas_pvp')
+    .select('*')
+    .order('creado', { ascending: false })
+    .limit(40)
+  if (error) return null
+  return (data ?? []) as FilaCasinoSalaPvp[]
+}
+
+/** Crea una nueva sala PVP abierta en Supabase. */
+export async function casinoCrearSalaPvpRemoto(fila: FilaCasinoSalaPvp): Promise<boolean> {
+  if (!clienteGlobal) return false
+  const { error } = await clienteGlobal.from('casino_salas_pvp').insert(fila)
+  return !error
+}
+
+/** Actualiza una sala abierta de forma atómica (evita que dos rivales se unan o cancelen a la vez). */
+export async function casinoResolverSalaPvpAtomico(
+  id: string,
+  cambios: Partial<FilaCasinoSalaPvp>,
+): Promise<FilaCasinoSalaPvp | null> {
+  if (!clienteGlobal) return null
+  const { data, error } = await clienteGlobal
+    .from('casino_salas_pvp')
+    .update(cambios)
+    .eq('id', id)
+    .eq('estado', 'abierta')
+    .select('*')
+    .maybeSingle()
+  if (error || !data) return null
+  return data as FilaCasinoSalaPvp
+}
+
+/** Lee un perfil remoto puntual (útil para acreditar premios al ganador con saldo fresco). */
+export async function casinoCargarPerfilRemoto(perfilId: string): Promise<FilaCasinoPerfil | null> {
+  if (!clienteGlobal) return null
+  const { data, error } = await clienteGlobal
+    .from('casino_perfiles')
+    .select('*')
+    .eq('perfil_id', perfilId)
+    .maybeSingle()
+  if (error || !data) return null
+  return data as FilaCasinoPerfil
+}
+
+/** Se suscribe en tiempo real a cambios de `casino_salas_pvp`. Devuelve función para desuscribirse. */
+export function casinoSuscribirSalasPvp(onCambio: () => void): () => void {
+  if (!clienteGlobal) return () => {}
+  const canal = clienteGlobal
+    .channel('casino-salas-pvp')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'casino_salas_pvp' },
+      () => onCambio(),
+    )
+    .subscribe()
+  return () => {
+    void clienteGlobal.removeChannel(canal)
+  }
+}

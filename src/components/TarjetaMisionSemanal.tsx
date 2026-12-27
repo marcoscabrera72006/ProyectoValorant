@@ -28,10 +28,10 @@ export function TarjetaMisionSemanal({
   )
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 border border-linea/60 border-l-4 border-l-rojo bg-carta px-4 py-3.5">
+    <section className="flex flex-wrap items-center justify-between gap-4 border border-linea/70 bg-carta px-4 py-3.5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 bg-rojo/15 px-2 py-0.5 text-[11px] font-bold tracking-wider text-rojo uppercase">
+          <span className="inline-flex items-center gap-1 bg-oro/15 px-2 py-0.5 text-xs font-medium text-oro">
             <Flame size={12} aria-hidden />Misión semanal · {mision.etiqueta}
           </span>
           <span className="text-xs text-gris">Para {perfil.nombre}</span>

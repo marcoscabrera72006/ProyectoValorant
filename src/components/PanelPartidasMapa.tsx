@@ -96,7 +96,7 @@ export function PanelPartidasMapa({ mapa }: { mapa: Mapa }) {
         <>
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.3fr]">
             <div className="carta grid content-center gap-2">
-              <p className="text-xs font-semibold tracking-wider text-gris uppercase">
+              <p className="text-xs font-medium text-gris">
                 Winrate en {mapa.nombre}
               </p>
               <p className={`font-titulo text-7xl leading-[.82] font-semibold tabular-nums ${total.winrate >= 50 ? 'text-verde' : 'text-rojo'}`}>

@@ -692,19 +692,16 @@ export default function Casino() {
       <span className="sr-only" aria-live="polite">
         {salaActiva ? `Sala activa: ${salaActiva.titulo}` : 'Vista Galería VIP del Casino'}
       </span>
-      <Cabecera
-        titulo="Casino VIP Er Melo"
-        texto="Salas sincronizadas del club con Melocoins (MC), cartas coleccionables de Valorant y juegos con retorno equilibrado."
-      >
+      <Cabecera titulo="Casino Er Melo">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2.5 border-2 border-oro/65 bg-oro/12 px-4 py-2 shadow-[0_0_24px_rgba(242,193,78,0.15)]">
+          <div className="flex items-center gap-2.5 border border-oro/50 bg-carta px-4 py-2">
             {iconoMiRango ? (
               <img src={iconoMiRango} alt="" className="size-7 object-contain" />
             ) : (
-              <Coins size={20} className="text-oro-brillo" aria-hidden />
+              <Coins size={20} className="text-oro" aria-hidden />
             )}
             <div>
-              <p className="text-[10px] font-semibold tracking-widest text-oro/85 uppercase">
+              <p className="text-xs font-medium text-gris">
                 Banca {yo ? `· ${yo.nombre}` : ''}
               </p>
               <p className="font-titulo text-2xl leading-none font-bold text-oro-brillo tabular-nums" aria-live="polite">
@@ -738,24 +735,24 @@ export default function Casino() {
 
       {/* Resumen rápido de patrimonio */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="carta border-oro/25 p-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Cartas únicas</p>
+        <div className="carta p-4">
+          <p className="text-xs font-medium text-gris">Cartas únicas</p>
           <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">
             {misCartas.length} <span className="text-base text-gris">/ {CARTAS_CASINO.length}</span>
           </p>
         </div>
-        <div className="carta border-oro/25 p-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Valor colección</p>
+        <div className="carta p-4">
+          <p className="text-xs font-medium text-gris">Valor colección</p>
           <p className="mt-1 font-titulo text-3xl font-bold text-oro-brillo tabular-nums">
             {valorColeccion.toLocaleString('es-ES')} MC
           </p>
         </div>
-        <div className="carta border-oro/25 p-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Sobres abiertos</p>
+        <div className="carta p-4">
+          <p className="text-xs font-medium text-gris">Sobres abiertos</p>
           <p className="mt-1 font-titulo text-3xl font-bold tabular-nums">{estado.sobresAbiertos}</p>
         </div>
-        <div className="carta border-oro/25 p-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Balance juegos</p>
+        <div className="carta p-4">
+          <p className="text-xs font-medium text-gris">Balance juegos</p>
           <p
             className={`mt-1 font-titulo text-3xl font-bold tabular-nums ${
               estado.gananciaNeta > 0 ? 'text-verde' : estado.gananciaNeta < 0 ? 'text-derrota' : 'text-hueso'
@@ -769,8 +766,8 @@ export default function Casino() {
 
       {/* Cinta en vivo de últimos premios conseguidos en la sesión */}
       {hitsSesion.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border border-oro/25 bg-fondo/80 px-3.5 py-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-bold tracking-wider text-oro-brillo uppercase">
+        <div className="flex flex-wrap items-center gap-2 border border-linea/70 bg-carta px-3.5 py-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-oro">
             <Flame size={13} aria-hidden />
             Últimos cobros:
           </span>
@@ -957,11 +954,12 @@ export default function Casino() {
 
       {tab !== 'lobby' && (
         <section
+          key={tab}
           id="zona-juego-casino"
           role="tabpanel"
           aria-labelledby={`tab-sala-${tab}`}
           tabIndex={-1}
-          className="focus:outline-none"
+          className="vista-entrar focus:outline-none"
         >
 
       {tab === 'sobres' && (

@@ -24,7 +24,7 @@ export default function Entrada() {
         </h1>
         <EscudoAnimado className="hidden w-64 sm:block lg:w-80" />
       </div>
-      <form className="carta grid w-full max-w-md gap-4 border-t-2 border-t-rojo p-6 shadow-2xl sm:p-8" onSubmit={async (e) => {
+      <form className="carta grid w-full max-w-md gap-4 p-6 sm:p-8" onSubmit={async (e) => {
         e.preventDefault()
         if (ocupado) return
         setOcupado(true)
@@ -48,7 +48,7 @@ export default function Entrada() {
             </button>
           </span>
         </Campo>
-        {error && <p role="alert" className="border-l-4 border-rojo bg-alza px-3 py-2 text-sm">{error}</p>}
+        {error && <p role="alert" className="border border-derrota/40 bg-derrota/10 px-3 py-2 text-sm text-hueso">{error}</p>}
         <button className="btn-rojo min-h-12 text-base" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
       </form>
     </main>
@@ -72,7 +72,7 @@ export function QuienEres() {
       ) : (
         <>
           <div>
-            <h1 className="text-5xl">¡Aquí hay sitio, {nombre}!</h1>
+            <h1 className="text-5xl">Crea tu perfil, {nombre}</h1>
             <p className="text-gris">Todavía no hay ningún perfil con ese nombre. Créalo ahora y ya estás dentro.</p>
           </div>
           <div className="flex flex-wrap gap-2">

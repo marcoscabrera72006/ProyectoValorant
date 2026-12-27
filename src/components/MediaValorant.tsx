@@ -104,16 +104,17 @@ export function FondoMapa({
 
   if (!nombre) return null
   const media = mapas[claveValorant(nombre)]
-  if (!media?.splash || urlFallida === media.splash) return null
+  const src = fila ? (media?.tira ?? media?.splash) : media?.splash
+  if (!src || urlFallida === src) return null
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden>
       <img
-        src={media.splash}
+        src={src}
         alt=""
         loading="lazy"
         decoding="async"
-        onError={() => setUrlFallida(media.splash)}
+        onError={() => setUrlFallida(src)}
         className={
           fila
             ? 'size-full object-cover object-center opacity-60 transition-opacity duration-200 group-hover:opacity-75'

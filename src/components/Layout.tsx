@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   CalendarDays, Clapperboard, Coins, Crosshair, Dumbbell, Gift, House, LogOut, Map, Menu, NotebookPen, Search, Trophy, Users, Volume2, VolumeX, X, type LucideIcon,
@@ -51,16 +51,19 @@ function ModoLocal() {
   const [ver, setVer] = useState(false)
   const reinicia = (ej: boolean) => { reiniciarLocal(ej); location.reload() }
   return (
-    <div className="mb-6 border-l-4 border-ambar bg-carta px-4 py-3 text-sm">
+    <div className="mb-6 border border-linea/70 bg-carta px-4 py-2.5 text-xs text-gris sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p><b>Modo local.</b> Lo que guardes se queda en este navegador. Para compartirlo con el equipo, conecta Supabase.</p>
-        <button className="underline underline-offset-4" onClick={() => setVer(!ver)} aria-expanded={ver}>Gestionar datos</button>
+        <p className="inline-flex items-center gap-2">
+          <span className="size-2 shrink-0 rounded-full bg-ambar" aria-hidden />
+          <b className="font-medium text-hueso">Modo local.</b> Datos guardados en este navegador.
+        </p>
+        <button type="button" className="font-medium text-hueso underline underline-offset-4 hover:text-oro" onClick={() => setVer(!ver)} aria-expanded={ver}>Gestionar datos</button>
       </div>
       {ver && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button className="btn-gris" onClick={() => reinicia(false)}>Vaciar y empezar de cero</button>
-          <button className="btn-gris" onClick={() => reinicia(true)}>Volver a los ejemplos</button>
-          <span className="text-gris">Las dos borran lo que hayas guardado aquí.</span>
+        <div className="paleta-entrar mt-3 flex flex-wrap items-center gap-2 border-t border-linea/50 pt-3">
+          <button type="button" className="btn-gris btn-sm" onClick={() => reinicia(false)}>Vaciar y empezar de cero</button>
+          <button type="button" className="btn-gris btn-sm" onClick={() => reinicia(true)}>Volver a los ejemplos</button>
+          <span className="text-xs text-gris">Las dos borran lo que hayas guardado aquí.</span>
         </div>
       )}
     </div>
@@ -96,7 +99,11 @@ function BotonSonido() {
 /** Zarpas / mechones dorados ultra-sutiles en las esquinas superiores, a juego con la melena del escudo. */
 function FondoZarpas() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden select-none" aria-hidden>
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden select-none [transform:translateZ(0)]"
+      style={{ contain: 'layout style paint' }}
+      aria-hidden
+    >
       <div className="mx-auto flex max-w-[1600px] items-start justify-between opacity-[0.075]">
         <svg viewBox="0 0 360 360" className="h-auto w-56 sm:w-72 lg:w-96">
           <defs>
@@ -136,32 +143,111 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [mas, setMas] = useState(false)
   const [paleta, setPaleta] = useState(false)
-  const lienzoRef = useRef<HTMLDivElement>(null)
+  const luzRef = useRef<HTMLDivElement>(null)
+  const navDesktopRef = useRef<HTMLElement>(null)
+  const navMovilRef = useRef<HTMLElement>(null)
+  const [indDesktop, setIndDesktop] = useState<{ top: number; height: number; animar: boolean } | null>(null)
+  const [indMovil, setIndMovil] = useState<{ left: number; width: number; animar: boolean } | null>(null)
   const rsvpPendiente = proximos(db.eventos).some(
     (e) => !db.asistencias.some((a) => a.evento_id === e.id && a.perfil_id === yo!.id),
   )
-  useEffect(() => { setMas(false); window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => {
+    setMas(false)
+    if (window.scrollY > 0) window.scrollTo(0, 0)
+  }, [pathname])
   useEffect(() => instalarSonidosGlobales(), [])
   useEffect(() => precargarEnSegundoPlano(), [])
+
+  // Indicador dorado deslizante subpíxel exacto (inmune a DPI 125%/150% y carga tardía de fuentes).
+  useLayoutEffect(() => {
+    const medirDesktop = (animar: boolean) => {
+      const cont = navDesktopRef.current
+      const activo = cont?.querySelector<HTMLElement>('a[aria-current="page"]')
+      if (!cont || !activo) {
+        setIndDesktop(null)
+        return
+      }
+      const contRect = cont.getBoundingClientRect()
+      const actRect = activo.getBoundingClientRect()
+      const nextTop = actRect.top - contRect.top + cont.scrollTop - cont.clientTop
+      const nextHeight = actRect.height
+      if (nextHeight <= 0) return
+      setIndDesktop((prev) =>
+        prev && Math.abs(prev.top - nextTop) < 0.25 && Math.abs(prev.height - nextHeight) < 0.25
+          ? prev
+          : { top: nextTop, height: nextHeight, animar: animar && prev !== null },
+      )
+    }
+
+    const medirMovil = (animar: boolean) => {
+      const cont = navMovilRef.current
+      const activo = mas
+        ? cont?.querySelector<HTMLElement>('[data-movil-mas="true"]')
+        : cont?.querySelector<HTMLElement>('a[aria-current="page"]')
+      if (!cont || !activo) {
+        setIndMovil(null)
+        return
+      }
+      const contRect = cont.getBoundingClientRect()
+      const actRect = activo.getBoundingClientRect()
+      const nextLeft = actRect.left - contRect.left + cont.scrollLeft - cont.clientLeft
+      const nextWidth = actRect.width
+      if (nextWidth <= 0) return
+      setIndMovil((prev) =>
+        prev && Math.abs(prev.left - nextLeft) < 0.25 && Math.abs(prev.width - nextWidth) < 0.25
+          ? prev
+          : { left: nextLeft, width: nextWidth, animar: animar && prev !== null },
+      )
+    }
+
+    medirDesktop(true)
+    medirMovil(true)
+
+    const alResize = () => {
+      medirDesktop(false)
+      medirMovil(false)
+    }
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(alResize) : null
+    if (ro) {
+      if (navDesktopRef.current) ro.observe(navDesktopRef.current)
+      if (navMovilRef.current) ro.observe(navMovilRef.current)
+    }
+    let cancelado = false
+    void document.fonts?.ready.then(() => {
+      if (!cancelado) alResize()
+    })
+    window.addEventListener('resize', alResize, { passive: true })
+    return () => {
+      cancelado = true
+      ro?.disconnect()
+      window.removeEventListener('resize', alResize)
+    }
+  }, [pathname, mas])
   useEffect(() => {
-    const el = lienzoRef.current
+    const el = luzRef.current
     if (!el || !window.matchMedia('(pointer: fine)').matches) return
     let raf = 0
     let x = -999
     let y = -999
+    let visibleLuz = false
     const pintar = () => {
       raf = 0
-      el.style.setProperty('--mx', `${x}px`)
-      el.style.setProperty('--my', `${y}px`)
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`
     }
     const alMover = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       x = e.clientX
       y = e.clientY
-      el.style.setProperty('--cursor-on', '1')
+      if (!visibleLuz) {
+        visibleLuz = true
+        el.style.opacity = '1'
+      }
       if (!raf) raf = requestAnimationFrame(pintar)
     }
-    const alSalir = () => el.style.setProperty('--cursor-on', '0')
+    const alSalir = () => {
+      visibleLuz = false
+      el.style.opacity = '0'
+    }
     window.addEventListener('pointermove', alMover, { passive: true })
     document.addEventListener('pointerleave', alSalir)
     return () => {
@@ -181,21 +267,38 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', alTecla)
   }, [])
 
-  const enlace = ([ruta, texto, Icono]: ItemNav) => (
+  const enlace = ([ruta, texto, Icono]: ItemNav, enSidebar = false) => (
     <NavLink key={ruta} to={ruta} end={ruta === '/'}
       onMouseEnter={() => precargarRuta(ruta)}
       onFocus={() => precargarRuta(ruta)}
-      className={({ isActive }) => `group flex min-h-9 items-center gap-3 border-l-4 px-4 text-sm transition-colors ${
-        isActive
-          ? 'border-rojo bg-gradient-to-r from-rojo/15 via-alza/85 to-transparent font-semibold text-hueso'
-          : 'border-transparent text-gris hover:bg-alza/70 hover:text-hueso'
+      className={({ isActive }) => `group relative z-10 flex h-9 items-center gap-3 px-3 text-sm font-medium transition-colors duration-150 ${
+        enSidebar
+          ? isActive
+            ? 'text-hueso'
+            : 'text-gris hover:bg-alza/60 hover:text-hueso'
+          : isActive
+            ? 'bg-alza text-hueso'
+            : 'text-gris hover:bg-alza/60 hover:text-hueso'
       }`}>
       {({ isActive }) => (
         <>
-          <Icono size={16} aria-hidden className={isActive ? 'text-rojo' : 'text-gris transition-colors group-hover:text-hueso'} />
+          <Icono
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden
+            className={
+              isActive
+                ? 'shrink-0 text-oro transition-colors duration-150'
+                : 'shrink-0 text-gris transition-colors duration-150 group-hover:text-hueso'
+            }
+          />
           <span className="flex-1 truncate">{texto}</span>
           {ruta === '/calendario' && rsvpPendiente && (
-            <span className="size-2 shrink-0 bg-rojo" title="Tienes un evento próximo sin confirmar asistencia" aria-label="Asistencia pendiente" />
+            <span
+              className="size-2 shrink-0 rounded-full bg-oro"
+              title="Tienes un evento próximo sin confirmar asistencia"
+              aria-label="Asistencia pendiente"
+            />
           )}
         </>
       )}
@@ -215,36 +318,53 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
       <a
         href="#contenido-principal"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-rojo focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fondo"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-oro focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fondo"
       >
         Saltar al contenido
       </a>
-      <aside className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/50 bg-carta [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
-        <Link to="/" className="group block px-5 pt-4 pb-3"><Marca alto={38} /></Link>
-        <div className="px-4 pb-2">
+      <aside
+        style={{ contain: 'layout style paint' }}
+        className="sticky top-0 z-20 hidden h-dvh flex-col overflow-y-auto border-r border-linea/60 bg-carta [transform:translateZ(0)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex"
+      >
+        <Link to="/" className="group block px-4 pt-5 pb-4"><Marca alto={36} /></Link>
+        <div className="px-3 pb-3">
           <button
             type="button"
             onClick={() => setPaleta(true)}
-            className="flex w-full items-center justify-between gap-2 border border-linea/60 bg-fondo/60 px-3 py-1.5 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
+            className="flex w-full items-center justify-between gap-2 border border-linea/70 bg-fondo/70 px-3 py-1.5 text-xs text-gris transition-colors hover:border-linea hover:bg-fondo hover:text-hueso"
           >
-            <span className="inline-flex items-center gap-2"><Search size={14} aria-hidden />Ir rápido…</span>
-            <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] tracking-wider text-gris">Ctrl K</kbd>
+            <span className="inline-flex items-center gap-2"><Search size={14} strokeWidth={1.75} aria-hidden />Buscar</span>
+            <kbd className="border border-linea/70 bg-carta px-1.5 py-0.5 font-sans text-[10px] text-gris">Ctrl K</kbd>
           </button>
         </div>
-        <nav className="grid flex-1 content-start gap-1 pb-1" aria-label="Secciones">
-          {GRUPOS_NAV.map((g) => (
-            <div key={g.titulo} className="grid">
-              <p className="px-4 pt-1.5 pb-0.5 text-[10px] font-semibold tracking-[0.2em] text-gris/65 uppercase select-none">
+        <nav ref={navDesktopRef} className="relative grid flex-1 content-start gap-1 px-3 pb-3" aria-label="Secciones">
+          {/* Indicador sobrio de sección activa */}
+          {indDesktop && (
+            <span
+              aria-hidden
+              style={{
+                height: indDesktop.height,
+                transform: `translate3d(0, ${indDesktop.top}px, 0)`,
+                contain: 'layout style paint',
+              }}
+              className={`pointer-events-none absolute top-0 right-3 left-3 border border-linea/80 bg-alza will-change-transform before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:bg-oro ${
+                indDesktop.animar ? 'transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
+              }`}
+            />
+          )}
+          {GRUPOS_NAV.map((g, idx) => (
+            <div key={g.titulo} className={idx === 0 ? 'grid gap-0.5' : 'mt-5 grid gap-0.5'}>
+              <p className="px-3 pb-1 text-xs font-medium text-gris/70 select-none">
                 {g.titulo}
               </p>
-              {g.items.map(enlace)}
+              {g.items.map((item) => enlace(item, true))}
             </div>
           ))}
         </nav>
         {usuario}
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-linea/50 bg-carta/95 px-4 py-2.5 backdrop-blur-sm lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-linea/50 bg-carta px-4 py-2.5 lg:hidden">
         <Link to="/"><Marca alto={36} compacto /></Link>
         <div className="flex items-center gap-0.5">
           <button type="button" className="btn-icono" onClick={() => setPaleta(true)} aria-label="Buscar o ir rápido"><Search size={18} /></button>
@@ -254,10 +374,10 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div ref={lienzoRef} className="lienzo-tactico min-w-0">
+      <div className="lienzo-tactico min-w-0">
+        <div className="brillo-superior" aria-hidden />
         <FondoZarpas />
-        <div className="luz-cursor" aria-hidden />
-        <main id="contenido-principal" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:pt-10 lg:pb-16">
+        <main id="contenido-principal" tabIndex={-1} className="relative mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 outline-none sm:px-8 lg:pt-10 lg:pb-16">
           {backend.modo === 'local' && <ModoLocal />}
           <div key={pathname} className="vista-entrar">{children}</div>
           {/* Lo pide Riot, con este texto, para usar su arte en proyectos de fans: https://www.riotgames.com/en/legal */}
@@ -265,6 +385,7 @@ export function Layout({ children }: { children: ReactNode }) {
             El Melo was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
           </p>
         </main>
+        <div ref={luzRef} className="luz-cursor" aria-hidden />
       </div>
 
       {paleta && (
@@ -274,24 +395,40 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
 
       {mas && (
-        <div className="fixed inset-x-0 bottom-16 z-30 max-h-[70dvh] overflow-y-auto border-t border-linea bg-carta lg:hidden">
-          <nav className="grid" aria-label="Más secciones">{SECCIONES.slice(4).map(enlace)}</nav>
+        <div className="paleta-entrar fixed inset-x-0 bottom-16 z-30 max-h-[70dvh] overflow-y-auto border-t border-linea bg-carta shadow-2xl lg:hidden">
+          <nav className="grid" aria-label="Más secciones">{SECCIONES.slice(4).map((item) => enlace(item, false))}</nav>
           {usuario}
         </div>
       )}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-linea bg-carta lg:hidden" aria-label="Secciones principales">
+      <nav ref={navMovilRef} className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-linea bg-carta lg:hidden" aria-label="Secciones principales">
+        {/* Indicador dorado deslizante horizontal subpíxel exacto */}
+        {indMovil && (
+          <span
+            aria-hidden
+            style={{
+              width: `${indMovil.width}px`,
+              transform: `translate3d(${indMovil.left}px, 0, 0)`,
+              contain: 'layout style paint',
+            }}
+            className={`pointer-events-none absolute top-0 left-0 h-[2px] bg-oro will-change-transform ${
+              indMovil.animar ? 'transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
+            }`}
+          />
+        )}
         {SECCIONES.slice(0, 4).map(([ruta, texto, Icono]) => (
           <NavLink key={ruta} to={ruta} end={ruta === '/'}
-            className={({ isActive }) => `relative grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${isActive && !mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}>
-            <Icono size={20} aria-hidden />{texto}
+            className={({ isActive }) => `relative z-10 grid place-content-center justify-items-center gap-0.5 text-xs font-medium transition-colors duration-150 ${isActive && !mas ? 'text-oro-brillo' : 'text-gris'}`}>
+            <Icono size={19} strokeWidth={1.75} aria-hidden />{texto}
             {ruta === '/calendario' && rsvpPendiente && (
-              <span className="absolute top-2 right-[28%] size-1.5 bg-rojo" aria-label="Asistencia pendiente" />
+              <span className="absolute top-2 right-[28%] size-1.5 rounded-full bg-oro" aria-label="Asistencia pendiente" />
             )}
           </NavLink>
         ))}
-        <button className={`grid place-content-center justify-items-center gap-0.5 border-t-2 text-xs ${mas ? 'border-rojo font-semibold' : 'border-transparent text-gris'}`}
+        <button
+          data-movil-mas="true"
+          className={`relative z-10 grid place-content-center justify-items-center gap-0.5 text-xs font-medium transition-colors duration-150 ${mas ? 'text-oro-brillo' : 'text-gris'}`}
           aria-expanded={mas} onClick={() => setMas(!mas)}>
-          {mas ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}Más
+          {mas ? <X size={19} strokeWidth={1.75} aria-hidden /> : <Menu size={19} strokeWidth={1.75} aria-hidden />}Más
         </button>
       </nav>
     </div>

@@ -1,8 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import {
+  useMemo,
+  useRef,
+  useState } from 'react'
 import {
   Contrast,
   Search,
-  Sparkles,
+  Package,
   Star,
   Type,
   X,
@@ -220,7 +223,7 @@ export function NavegadorSalasCasino({
           aria-label="Opciones de accesibilidad del Casino"
           className="flex flex-wrap items-center gap-1.5"
         >
-          <span className="mr-1 hidden text-[10px] font-bold tracking-widest text-gris uppercase md:inline">
+          <span className="mr-1 hidden text-[10px] font-bold text-gris md:inline">
             Accesibilidad:
           </span>
           <button
@@ -264,7 +267,7 @@ export function NavegadorSalasCasino({
             }`}
             title="Reducir animaciones y destellos"
           >
-            <Sparkles size={13} aria-hidden />
+            <Package size={13} aria-hidden />
             <span>Sin animaciones</span>
           </button>
         </div>
@@ -273,7 +276,7 @@ export function NavegadorSalasCasino({
       {/* Accesos rápidos fijados por el usuario (Favoritos) */}
       {salasFavoritas.length > 0 && !q && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-linea/45 pb-2.5">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-[0.18em] text-oro-brillo uppercase">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-oro-brillo">
             <Star size={12} className="fill-oro-brillo text-oro-brillo" aria-hidden />
             Favoritos:
           </span>
@@ -319,7 +322,7 @@ export function NavegadorSalasCasino({
             if (items.length === 0) return null
             return (
               <div key={g.id} className="grid content-start gap-1.5">
-                <span className="text-[10px] font-bold tracking-[0.2em] text-oro/80 uppercase">
+                <span className="text-[10px] font-bold text-oro/80">
                   {g.titulo}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -337,9 +340,9 @@ export function NavegadorSalasCasino({
                         aria-selected={activa}
                         tabIndex={activa || (tab === 'lobby' && item.id === 'slots') ? 0 : -1}
                         onClick={() => onCambiarSala(item.id)}
-                        className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
+                        className={`inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-oro-brillo focus-visible:outline-none ${
                           activa
-                            ? 'border-oro-brillo bg-oro/24 text-oro-brillo shadow-[0_0_16px_rgba(246,209,106,0.25)]'
+                            ? 'border-oro-brillo bg-oro/24 text-oro-brillo'
                             : 'border-linea/65 bg-fondo/85 text-hueso/85 hover:border-oro/50 hover:bg-alza/80 hover:text-hueso'
                         }`}
                       >

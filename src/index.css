@@ -78,8 +78,8 @@
   :focus-visible { outline: 2px solid var(--color-hueso); outline-offset: 2px; }
   ::selection { background: var(--color-rojo); color: var(--color-fondo); }
   dialog { margin: auto; }
-  dialog[open] { animation: modal-entrar .18s cubic-bezier(.22, 1, .36, 1) both; }
-  dialog::backdrop { backdrop-filter: blur(4px); animation: aparecer .16s ease-out both; }
+  dialog[open] { animation: modal-entrar .24s cubic-bezier(.22, 1, .36, 1) both; }
+  dialog::backdrop { backdrop-filter: blur(6px); animation: aparecer .18s ease-out both; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: var(--color-fondo); }
   ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-linea) 80%, transparent); }
@@ -90,33 +90,20 @@
   /* Corte en diagonal: solo en lo que se pulsa y en la portada. */
   .corte, .btn-rojo { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
   .btn, .btn-rojo, .btn-gris, .btn-verde {
-    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 text-sm font-semibold select-none;
-    transition: background-color .14s ease, border-color .14s ease, transform .08s ease, color .14s ease;
+    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 text-sm font-medium select-none;
+    transition: background-color .15s ease, border-color .15s ease, transform .12s cubic-bezier(.22, 1, .36, 1), color .15s ease;
   }
   .btn:active:not(:disabled), .btn-rojo:active:not(:disabled), .btn-gris:active:not(:disabled), .btn-verde:active:not(:disabled) {
-    transform: translateY(1px);
+    transform: scale(0.985);
   }
   .btn:focus-visible, .btn-rojo:focus-visible, .btn-gris:focus-visible, .btn-verde:focus-visible { outline-offset: -4px; }
   .btn:disabled, .btn-rojo:disabled, .btn-gris:disabled, .btn-verde:disabled { opacity: .5; }
   .btn-rojo {
-    @apply relative overflow-hidden text-fondo;
-    background: linear-gradient(135deg, var(--color-oro-brillo) 0%, var(--color-oro) 48%, var(--color-oro-oscuro) 100%);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent), 0 4px 18px -6px color-mix(in srgb, var(--color-oro) 45%, transparent);
-  }
-  .btn-rojo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(110deg, transparent 26%, color-mix(in srgb, #fff 45%, transparent) 50%, transparent 74%);
-    transform: translateX(-125%);
-    transition: transform .48s cubic-bezier(.22, 1, .36, 1);
+    @apply bg-oro font-semibold text-fondo;
   }
   .btn-rojo:hover:not(:disabled) {
-    filter: brightness(1.08);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 50%, transparent), 0 6px 22px -6px color-mix(in srgb, var(--color-oro-brillo) 55%, transparent);
+    background-color: var(--color-oro-brillo);
   }
-  .btn-rojo:hover:not(:disabled)::after { transform: translateX(125%); }
   .btn-rojo:focus-visible { outline-color: var(--color-fondo); }
   .btn-verde { @apply bg-verde text-fondo; }
   .btn-verde:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-verde) 84%, var(--color-hueso)); }
@@ -138,8 +125,13 @@
   .campo:focus { outline: 2px solid var(--color-hueso); outline-offset: -1px; border-color: var(--color-hueso); }
   textarea.campo { resize: vertical; min-height: 5.5rem; }
   .carta {
-    @apply bg-carta p-5 border border-linea/55;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-oro-brillo) 8%, transparent);
+    @apply bg-carta p-5 border border-linea/65;
+    contain: layout style;
+    transition: border-color .16s ease, background-color .16s ease;
+  }
+  .tarjeta-sutil:hover {
+    border-color: color-mix(in srgb, var(--color-linea) 70%, var(--color-hueso));
+    background-color: var(--color-alza);
   }
   .ficha { @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[13px] bg-alza text-hueso border border-linea/35; }
 }
@@ -230,23 +222,38 @@
   animation: escudo-brillo-oro 1.1s 1.18s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-/* Lienzo ambiental limpio en negro obsidiana con baño dorado superior muy sutil. */
+/* Lienzo ambiental en negro obsidiana con baño dorado superior (como en live) sin repintar en scroll. */
 .lienzo-tactico {
   position: relative;
-  background-image:
-    radial-gradient(ellipse 75% 42% at 50% 0%, color-mix(in srgb, var(--color-oro) 6.5%, transparent), transparent 68%);
 }
-
-/* Iluminación reactiva al cursor: baño dorado ambiental suave. */
-.luz-cursor {
-  position: fixed;
-  inset: 0;
+.brillo-superior {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: max(24rem, 42dvh);
   pointer-events: none;
   z-index: 0;
-  opacity: var(--cursor-on, 0);
+  contain: strict;
+  transform: translateZ(0);
+  background-image:
+    radial-gradient(ellipse 75% 100% at 50% 0%, color-mix(in srgb, var(--color-oro) 6.5%, transparent), transparent 68%);
+}
+
+/* Iluminación reactiva al cursor: mismo baño dorado ambiental de live (radio 290px, z-0) acelerado por GPU. */
+.luz-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 580px;
+  height: 580px;
+  margin: -290px 0 0 -290px;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+  will-change: transform;
+  opacity: 0;
   transition: opacity .35s ease;
   background: radial-gradient(
-    290px circle at var(--mx, -999px) var(--my, -999px),
+    circle,
     color-mix(in srgb, var(--color-oro-brillo) 13%, transparent) 0%,
     color-mix(in srgb, var(--color-oro) 5.5%, transparent) 38%,
     transparent 72%
@@ -256,24 +263,29 @@
   .luz-cursor { display: none; }
 }
 
-/* Coreografía de entrada limpia para vistas, modales, avisos y portada. */
+/* Motor de transiciones 120 FPS (solo transform translate3d + opacity, sin scale en vistas grandes). */
 @keyframes vista-entrar {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes modal-entrar {
-  from { opacity: 0; transform: translateY(8px) scale(.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes aviso-entrar {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  0% { opacity: 0; transform: translate3d(12px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.vista-entrar { animation: vista-entrar .22s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes subir-suave {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.vista-entrar { animation: vista-entrar .16s cubic-bezier(.22, 1, .36, 1) both; }
 .paleta-entrar { animation: modal-entrar .16s cubic-bezier(.22, 1, .36, 1) both; }
-.aviso-entrar { animation: aviso-entrar .22s cubic-bezier(.22, 1, .36, 1) both; }
-.hero-titulo { animation: vista-entrar .38s .08s cubic-bezier(.22, 1, .36, 1) both; }
-.hero-tarjeta { animation: vista-entrar .4s .18s cubic-bezier(.22, 1, .36, 1) both; }
+.aviso-entrar { animation: aviso-entrar .18s cubic-bezier(.22, 1, .36, 1) both; }
+.subir-suave { animation: subir-suave .2s var(--retraso, 0ms) cubic-bezier(.22, 1, .36, 1) both; }
+.hero-titulo { animation: subir-suave .2s .02s cubic-bezier(.22, 1, .36, 1) both; }
+.hero-tarjeta { animation: subir-suave .22s .04s cubic-bezier(.22, 1, .36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }

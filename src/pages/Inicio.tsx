@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { CalendarCheck2, ClipboardList, Crosshair, Download, Flame, Map as MapIcon, Target, TriangleAlert } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EscudoAnimado } from '../components/EscudoAnimado'
@@ -23,6 +23,9 @@ import { useStore } from '../lib/store'
 import { backend } from '../lib/supabase'
 import { fechaCorta, fechaLarga, hoy, lunesDe, num, sumaDias } from '../lib/util'
 import type { Stat } from '../types'
+
+const COLOR_ANIMO = ['bg-derrota', 'bg-ambar', 'bg-gris', 'bg-verde', 'bg-oro'] as const
+const retraso = (ms: number) => ({ '--retraso': `${ms}ms` }) as CSSProperties
 
 export default function Inicio() {
   const { db, yo } = useStore()
@@ -142,7 +145,7 @@ export default function Inicio() {
             <Wordmark className="h-auto w-[min(100%,24rem)] sm:w-[min(100%,29rem)] lg:w-[min(100%,33rem)]" destacarM animado />
           </h1>
           {prox ? (
-            <div className="hero-tarjeta grid gap-4 border border-linea/50 border-l-4 border-l-rojo bg-carta p-5">
+            <div className="hero-tarjeta grid gap-4 border border-linea/70 bg-carta p-5">
               <div>
                 <p className="text-sm text-gris">{fechaLarga(prox.fecha)} a las {prox.hora}{nombreMapa(prox.mapa_id) && `, en ${nombreMapa(prox.mapa_id)}`}</p>
                 <h2 className="mt-1 text-4xl"><Link to="/calendario" className="hover:underline">{prox.titulo}</Link></h2>
@@ -173,12 +176,16 @@ export default function Inicio() {
 
       {/* ── Tira de pulso operativo (4 accesos rápidos con datos reales) ── */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Pulso del equipo">
-        <Link to="/partidas" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
-          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+        <Link
+          to="/partidas"
+          className="carta tarjeta-sutil subir-suave group grid gap-2 p-4"
+          style={retraso(40)}
+        >
+          <span className="flex items-center justify-between text-xs font-medium text-gris">
             <span>{partidasEquipo.length ? 'Winrate equipo' : 'Winrate global'}</span>
-            <Flame size={14} className="text-rojo" aria-hidden />
+            <Flame size={15} strokeWidth={1.75} className="text-gris" aria-hidden />
           </span>
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-titulo text-4xl leading-none font-bold tabular-nums">
               {resumenForma.jugadas ? `${num(resumenForma.winrate, 0)}%` : '–'}
             </span>
@@ -191,7 +198,7 @@ export default function Inicio() {
                     <span
                       key={p.id}
                       className={`grid size-5 place-items-center text-[10px] font-bold ${
-                        g ? 'bg-verde/20 text-verde' : e ? 'bg-ambar/20 text-ambar' : 'bg-rojo/20 text-rojo'
+                        g ? 'bg-verde/20 text-verde' : e ? 'bg-ambar/20 text-ambar' : 'bg-derrota/20 text-derrota'
                       }`}
                     >
                       {g ? 'V' : e ? 'E' : 'D'}
@@ -206,10 +213,14 @@ export default function Inicio() {
           </span>
         </Link>
 
-        <Link to="/calendario" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
-          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+        <Link
+          to="/calendario"
+          className="carta tarjeta-sutil subir-suave group grid gap-2 p-4"
+          style={retraso(90)}
+        >
+          <span className="flex items-center justify-between text-xs font-medium text-gris">
             <span>Disponibilidad</span>
-            <CalendarCheck2 size={14} className={mejorHueco?.hayCinco ? 'text-verde' : 'text-gris'} aria-hidden />
+            <CalendarCheck2 size={15} strokeWidth={1.75} className="text-gris" aria-hidden />
           </span>
           <span className={`truncate font-titulo text-3xl leading-none font-bold ${mejorHueco?.hayCinco ? 'text-verde' : 'text-hueso'}`}>
             {mejorHueco ? `${mejorHueco.dia.slice(0, 3)} · ${mejorHueco.franja}` : 'Sin marcar'}
@@ -223,10 +234,14 @@ export default function Inicio() {
           </span>
         </Link>
 
-        <Link to="/entrenamiento?ver=aim" className="carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60">
-          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+        <Link
+          to="/entrenamiento?ver=aim"
+          className="carta tarjeta-sutil subir-suave group grid gap-2 p-4"
+          style={retraso(140)}
+        >
+          <span className="flex items-center justify-between text-xs font-medium text-gris">
             <span>Líder aim semanal</span>
-            <Crosshair size={14} className="text-ambar" aria-hidden />
+            <Crosshair size={15} strokeWidth={1.75} className="text-gris" aria-hidden />
           </span>
           <span className="truncate font-titulo text-3xl leading-none font-bold text-hueso">
             {liderAim ? liderAim.perfil.nombre : 'Sin marcas'}
@@ -238,11 +253,12 @@ export default function Inicio() {
 
         <Link
           to={patronFallo ? '/partidas' : '/entrenamiento?ver=objetivos'}
-          className={`carta group grid gap-2 p-4 transition-colors hover:border-linea hover:bg-alza/60 ${patronFallo ? 'border-l-2 border-l-ambar' : ''}`}
+          className="carta tarjeta-sutil subir-suave group grid gap-2 p-4"
+          style={retraso(190)}
         >
-          <span className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+          <span className="flex items-center justify-between text-xs font-medium text-gris">
             <span>{patronFallo ? 'Foco en scrims' : 'Tus objetivos'}</span>
-            {patronFallo ? <TriangleAlert size={14} className="text-ambar" aria-hidden /> : <Target size={14} className="text-verde" aria-hidden />}
+            {patronFallo ? <TriangleAlert size={15} strokeWidth={1.75} className="text-ambar" aria-hidden /> : <Target size={15} strokeWidth={1.75} className="text-gris" aria-hidden />}
           </span>
           <span className={`truncate font-titulo text-3xl leading-none font-bold ${patronFallo ? 'text-ambar' : 'text-hueso'}`}>
             {patronFallo
@@ -317,7 +333,7 @@ export default function Inicio() {
                     </div>
                     <div className="h-1.5 bg-carta">
                       <div
-                        className={`h-full transition-all ${ev.listoParaCompletar ? 'bg-verde' : 'bg-rojo'}`}
+                        className={`h-full transition-[width] duration-300 ${ev.listoParaCompletar ? 'bg-verde' : 'bg-rojo'}`}
                         style={{ width: `${ev.porcentaje}%` }}
                       />
                     </div>
@@ -355,14 +371,14 @@ export default function Inicio() {
                   <li key={m.mapa.id}>
                     <Link
                       to={`/mapas/${m.mapa.id}`}
-                      className="group relative flex items-center justify-between gap-4 overflow-hidden border border-linea/50 bg-carta px-4 py-3 transition-colors hover:border-linea"
+                      className="tarjeta-sutil group relative flex items-center justify-between gap-4 overflow-hidden border border-linea/65 bg-carta px-4 py-3 transition-colors"
                     >
                       <FondoMapa nombre={m.mapa.nombre} fila />
                       <span className="relative min-w-0">
-                        <span className="block truncate font-titulo text-3xl leading-none font-bold uppercase">{m.mapa.nombre}</span>
+                        <span className="block truncate font-titulo text-3xl leading-none font-bold">{m.mapa.nombre}</span>
                         <span className="mt-0.5 block text-xs text-gris">{m.sub}</span>
                       </span>
-                      <span className={`relative font-titulo text-3xl leading-none font-bold tabular-nums ${m.positivo ? 'text-verde' : 'text-rojo'}`}>
+                      <span className={`relative font-titulo text-3xl leading-none font-bold tabular-nums ${m.positivo ? 'text-verde' : 'text-derrota'}`}>
                         {m.dato}
                       </span>
                     </Link>
@@ -375,19 +391,26 @@ export default function Inicio() {
           </section>
 
           {/* Última nota del diario (solo si existe) */}
-          {ultimaEntrada && (
-            <section className="carta grid gap-1.5 border-l-2 border-l-linea">
-              <div className="flex items-baseline justify-between gap-2 text-xs text-gris">
-                <span>
-                  Diario · {db.perfiles.find((p) => p.id === ultimaEntrada.perfil_id)?.nombre}, {fechaCorta(ultimaEntrada.fecha)}{' '}
-                  <span>{(ANIMOS[ultimaEntrada.animo - 1] ?? ANIMOS[2]).emoji}</span>
-                </span>
-                <Link to="/diario" className="underline underline-offset-4 hover:text-hueso">Ir al diario</Link>
-              </div>
-              <h3 className="text-xl break-words">{ultimaEntrada.titulo}</h3>
-              <p className="line-clamp-2 text-sm text-hueso/80">{ultimaEntrada.texto}</p>
-            </section>
-          )}
+          {ultimaEntrada && (() => {
+            const animo = ANIMOS[ultimaEntrada.animo - 1] ?? ANIMOS[2]
+            const puntoAnimo = COLOR_ANIMO[ultimaEntrada.animo - 1] ?? 'bg-gris'
+            return (
+              <section className="carta grid gap-1.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs text-gris">
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span>Diario · {db.perfiles.find((p) => p.id === ultimaEntrada.perfil_id)?.nombre}, {fechaCorta(ultimaEntrada.fecha)}</span>
+                    <span className="inline-flex items-center gap-1 bg-alza px-2 py-0.5 text-[11px] text-hueso/90">
+                      <span className={`size-1.5 rounded-full ${puntoAnimo}`} aria-hidden />
+                      {animo.texto}
+                    </span>
+                  </span>
+                  <Link to="/diario" className="shrink-0 underline underline-offset-4 hover:text-hueso">Ir al diario</Link>
+                </div>
+                <h3 className="text-xl break-words">{ultimaEntrada.titulo}</h3>
+                <p className="line-clamp-2 text-sm text-hueso/80">{ultimaEntrada.texto}</p>
+              </section>
+            )
+          })()}
         </div>
       </div>
 
@@ -402,7 +425,7 @@ export default function Inicio() {
             <li key={p.id}>
               <Link
                 to={`/equipo/${p.id}`}
-                className="flex items-center gap-2.5 border border-linea/45 bg-carta px-3 py-2.5 transition-colors hover:border-linea hover:bg-alza/60"
+                className="tarjeta-sutil flex items-center gap-2.5 border border-linea/65 bg-carta px-3 py-2.5 transition-colors"
               >
                 <Avatar perfil={p} />
                 <span className="min-w-0 flex-1">

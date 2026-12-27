@@ -134,7 +134,7 @@ function PanelSoloDuoTrio({ partidas, perfilId }: { partidas: Partida[]; perfilI
         <div className="grid grid-cols-3 gap-2">
           {grupos.map((g) => (
             <div key={g.nombre} className="border border-linea/50 bg-fondo p-3">
-              <p className="text-xs font-semibold tracking-wider text-gris uppercase">{g.nombre}</p>
+              <p className="text-xs font-medium text-gris">{g.nombre}</p>
               <p className={`mt-1 font-titulo text-4xl leading-none font-semibold tabular-nums ${g.jugadas ? (g.winrate >= 50 ? 'text-verde' : 'text-rojo') : 'text-gris'}`}>
                 {g.jugadas ? `${num(g.winrate, 0)}%` : '–'}
               </p>
@@ -256,7 +256,7 @@ export default function Partidas() {
 
   return (
     <>
-      <Cabecera titulo="Partidas y scrims" texto="Apartado compartido de equipo, Solo/Dúo/Trío por jugador y estadísticas globales.">
+      <Cabecera titulo="Partidas y scrims">
         <div className="flex flex-wrap gap-2">
           {backend.importarPartidas && (
             <button className="btn-gris" onClick={() => setImportando(true)}>
@@ -268,7 +268,7 @@ export default function Partidas() {
       </Cabecera>
 
       {vista !== 'solo' && patronFallo && (
-        <p className="mb-5 flex items-center gap-2 border-l-4 border-ambar bg-carta px-4 py-3 text-sm">
+        <p className="mb-5 flex items-center gap-2.5 border border-ambar/35 bg-carta px-4 py-3 text-sm">
           <TriangleAlert size={16} className="shrink-0 text-ambar" aria-hidden />
           <span>
             Foco sugerido para el próximo entreno: <b className="text-ambar">{patronFallo.fallo}</b> se ha repetido en los últimos {patronFallo.seguidos} scrims seguidos.
@@ -386,61 +386,63 @@ export default function Partidas() {
         </div>
       )}
 
-      {!lista.length ? (
-        <Vacio
-          accion={
-            filtroMapa ? (
-              <button className="btn-gris" onClick={() => setFiltroMapa('')}>
-                Quitar filtro de mapa
-              </button>
-            ) : vista === 'solo' && jugadorSolo !== 'todos' && partidasSoloTodas.length > 0 ? (
-              <button className="btn-gris" onClick={() => setJugadorSoloManual('todos')}>
-                Ver las {partidasSoloTodas.length} del equipo
-              </button>
-            ) : backend.importarPartidas ? (
-              <button className="btn-rojo" onClick={() => setImportando(true)}>
-                <Download size={16} />Importar partidas de Valorant
-              </button>
-            ) : undefined
-          }
-        >
-          {filtroMapa
-            ? 'No hay partidas registradas en ese mapa para este filtro.'
-            : vista === 'solo'
-              ? jugadorSolo !== 'todos' && partidasSoloTodas.length > 0
-                ? `${db.perfiles.find((p) => p.id === jugadorSolo)?.nombre ?? 'Este jugador'} no tiene partidas de Solo / Dúo / Trío todavía, pero sí hay ${partidasSoloTodas.length} de otros compañeros.`
-                : 'No hay partidas de Solo / Dúo / Trío para este filtro todavía. Importa tus rankeds desde Valorant y se clasifican solas.'
-              : vista === 'equipo'
-                ? 'No hay partidas de equipo (Scrim, Premier o 5-stack) con ese filtro.'
-                : 'Aún no hay partidas registradas.'}
-        </Vacio>
-      ) : subVista === 'historial' ? (
-        <ul className="grid gap-2.5">
-          {lista.map((p) => {
-            const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
-            return (
-              <FilaPartida
-                key={p.id}
-                partida={p}
-                stats={stats}
-                abierta={abierta === p.id}
-                alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
-                alEditar={() => setForm(p)}
-                alBorrar={() => borrar('partidas', p.id)}
-              />
-            )
-          })}
-        </ul>
-      ) : subVista === 'stats' ? (
-        <>
-          <Panel partidas={lista} jugadorSolo={vista === 'solo' ? jugadorSolo : undefined} />
-          {vista === 'solo' && <PanelSoloDuoTrio partidas={lista} perfilId={jugadorSolo} />}
-        </>
-      ) : lista.length >= 2 ? (
-        <PanelAnalitica partidas={lista} />
-      ) : (
-        <Vacio>Hace falta un mínimo de 2 partidas en este filtro para generar la lectura táctica y detector de tilt.</Vacio>
-      )}
+      <div key={`${vista}-${subVista}`} className="vista-entrar">
+        {!lista.length ? (
+          <Vacio
+            accion={
+              filtroMapa ? (
+                <button className="btn-gris" onClick={() => setFiltroMapa('')}>
+                  Quitar filtro de mapa
+                </button>
+              ) : vista === 'solo' && jugadorSolo !== 'todos' && partidasSoloTodas.length > 0 ? (
+                <button className="btn-gris" onClick={() => setJugadorSoloManual('todos')}>
+                  Ver las {partidasSoloTodas.length} del equipo
+                </button>
+              ) : backend.importarPartidas ? (
+                <button className="btn-rojo" onClick={() => setImportando(true)}>
+                  <Download size={16} />Importar partidas de Valorant
+                </button>
+              ) : undefined
+            }
+          >
+            {filtroMapa
+              ? 'No hay partidas registradas en ese mapa para este filtro.'
+              : vista === 'solo'
+                ? jugadorSolo !== 'todos' && partidasSoloTodas.length > 0
+                  ? `${db.perfiles.find((p) => p.id === jugadorSolo)?.nombre ?? 'Este jugador'} no tiene partidas de Solo / Dúo / Trío todavía, pero sí hay ${partidasSoloTodas.length} de otros compañeros.`
+                  : 'No hay partidas de Solo / Dúo / Trío para este filtro todavía. Importa tus rankeds desde Valorant y se clasifican solas.'
+                : vista === 'equipo'
+                  ? 'No hay partidas de equipo (Scrim, Premier o 5-stack) con ese filtro.'
+                  : 'Aún no hay partidas registradas.'}
+          </Vacio>
+        ) : subVista === 'historial' ? (
+          <ul className="grid gap-2.5">
+            {lista.map((p) => {
+              const stats = [...(statsPorPartida.get(p.id) ?? [])].sort((a, b) => b.k - a.k)
+              return (
+                <FilaPartida
+                  key={p.id}
+                  partida={p}
+                  stats={stats}
+                  abierta={abierta === p.id}
+                  alAlternar={() => setAbierta(abierta === p.id ? null : p.id)}
+                  alEditar={() => setForm(p)}
+                  alBorrar={() => borrar('partidas', p.id)}
+                />
+              )
+            })}
+          </ul>
+        ) : subVista === 'stats' ? (
+          <>
+            <Panel partidas={lista} jugadorSolo={vista === 'solo' ? jugadorSolo : undefined} />
+            {vista === 'solo' && <PanelSoloDuoTrio partidas={lista} perfilId={jugadorSolo} />}
+          </>
+        ) : lista.length >= 2 ? (
+          <PanelAnalitica partidas={lista} />
+        ) : (
+          <Vacio>Hace falta un mínimo de 2 partidas en este filtro para generar la lectura táctica y detector de tilt.</Vacio>
+        )}
+      </div>
       {form && <FormPartida partida={form === 'nueva' ? undefined : form} cerrar={() => setForm(null)} />}
       {importando && <ModalImportarPartidas cerrar={() => setImportando(false)} />}
     </>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Plus, RefreshCw, Sparkles, UserPlus } from 'lucide-react'
+import { ChevronDown, Plus, RefreshCw, Target, UserPlus } from 'lucide-react'
 import {
   etiquetaNivel,
   siguienteEscalonValor,
@@ -182,7 +182,7 @@ export function PanelObjetivos() {
       {sugerenciasDisponibles.length > 0 && (() => {
         const abiertas = !lista.length || mostrarSugerencias
         return (
-          <section className="grid gap-3 border-l-4 border-ambar bg-carta px-5 py-3.5">
+          <section className="grid gap-3 border border-linea/70 bg-carta px-5 py-3.5">
             <button
               type="button"
               onClick={() => setMostrarSugerencias((v) => !v)}
@@ -190,7 +190,7 @@ export function PanelObjetivos() {
               aria-expanded={abiertas}
             >
               <span className="inline-flex items-center gap-2 font-titulo text-2xl leading-none font-semibold">
-                <Sparkles size={17} className="text-ambar" aria-hidden />
+                <Target size={17} className="text-oro" aria-hidden />
                 Recomendados para {perfilSeleccionado.nombre}
               </span>
               <span className="inline-flex items-center gap-2 text-xs text-gris">
@@ -232,7 +232,7 @@ export function PanelObjetivos() {
         </Vacio>
       ) : (
         <section className="bg-carta">
-          <div className="hidden grid-cols-[minmax(190px,1.2fr)_minmax(260px,2fr)_auto] items-center gap-3 border-b border-linea px-5 py-2.5 text-xs font-semibold text-gris uppercase lg:grid">
+          <div className="hidden grid-cols-[minmax(190px,1.2fr)_minmax(260px,2fr)_auto] items-center gap-3 border-b border-linea px-5 py-2.5 text-xs font-medium text-gris lg:grid">
             <span>Objetivo</span>
             <span>Casillas por partida (rellena o marca ✓/✕)</span>
             <span className="text-right">Progreso · XP</span>

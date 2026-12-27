@@ -58,7 +58,7 @@ export default function Diario() {
 
   return (
     <>
-      <Cabecera titulo="Diario de mejora" texto="Cómo te has visto en la partida, qué has aprendido y qué quieres cambiar.">
+      <Cabecera titulo="Diario de mejora">
         <button className="btn-rojo" onClick={() => setForm({ fecha: hoy(), titulo: '', texto: '', animo: 3, publica: true })}><PenLine size={17} />Escribir entrada</button>
       </Cabecera>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

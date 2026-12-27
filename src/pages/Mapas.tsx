@@ -108,7 +108,7 @@ export default function Mapas() {
 
   return (
     <>
-      <Cabecera titulo="Mapas" texto="Winrate real, preparación táctica, composiciones y asistente de veto para Premier y scrims.">
+      <Cabecera titulo="Mapas">
         <button type="button" className="btn-gris" onClick={() => setVeto(true)}>
           <Swords size={16} />Asistente de veto
         </button>
@@ -129,8 +129,10 @@ export default function Mapas() {
         />
       </div>
 
-      {grupo('En rotación competitiva', resumenes.filter((r) => r.mapa.en_rotacion))}
-      {grupo('Fuera de rotación', resumenes.filter((r) => !r.mapa.en_rotacion))}
+      <div key={orden} className="vista-entrar">
+        {grupo('En rotación competitiva', resumenes.filter((r) => r.mapa.en_rotacion))}
+        {grupo('Fuera de rotación', resumenes.filter((r) => !r.mapa.en_rotacion))}
+      </div>
       {nuevo && <FormMapa cerrar={() => setNuevo(false)} />}
       {veto && (
         <Suspense fallback={null}>

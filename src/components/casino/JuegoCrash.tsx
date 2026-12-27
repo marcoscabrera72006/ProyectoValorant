@@ -191,7 +191,7 @@ export function JuegoCrash({
 
         {/* Cabecera + historial de multiplicadores */}
         <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 border border-oro/40 bg-fondo/80 px-2.5 py-1 font-bold tracking-wider text-oro-brillo uppercase">
+          <span className="inline-flex items-center gap-1.5 border border-oro/40 bg-fondo/80 px-2.5 py-1 font-bold text-oro-brillo">
             <TrendingUp size={14} aria-hidden />
             ASCENSO RADIANTE · CRASH
           </span>
@@ -223,7 +223,7 @@ export function JuegoCrash({
             ) : (
               <Rocket size={15} className="text-oro-brillo" aria-hidden />
             )}
-            <span className={`text-xs font-extrabold tracking-widest uppercase ${rangoActual.color}`}>
+            <span className={`text-xs font-extrabold  ${rangoActual.color}`}>
                Escalón {rangoActual.nombre}
             </span>
           </div>
@@ -246,16 +246,16 @@ export function JuegoCrash({
             {fase === 'subiendo'
               ? `Cobro actual: ${Math.floor(apuestaActiva * mult).toLocaleString('es-ES')} MC · Pulsa Espacio o Retirar`
               : fase === 'retirado'
-                ? `¡Retirada limpia! Cobraste +${premioUltimo.toLocaleString('es-ES')} MC`
+                ? `Retirada limpia Cobraste +${premioUltimo.toLocaleString('es-ES')} MC`
                 : fase === 'explotado'
-                  ? `¡SPIKE DETONADA en ${mult.toFixed(2)}x! (−${apuestaActiva.toLocaleString('es-ES')} MC)`
+                  ? `SPIKE DETONADA en ${mult.toFixed(2)}x (−${apuestaActiva.toLocaleString('es-ES')} MC)`
                   : 'Sube de Hierro a Radiante y retírate antes de que estalle la curva.'}
           </p>
         </div>
 
         {/* Barra de hitos de rango */}
         <div className="relative z-10 grid w-full gap-1.5">
-          <div className="flex justify-between text-[10px] font-bold tracking-wider text-gris uppercase">
+          <div className="flex justify-between text-[10px] font-bold text-gris">
             <span>1.0x Hierro</span>
             <span>2.8x Platino</span>
             <span>7.5x Ascendente</span>
@@ -263,7 +263,7 @@ export function JuegoCrash({
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-alza/90">
             <div
-              className={`h-full transition-all duration-75 ${
+              className={`h-full transition-colors duration-75 ${
                 fase === 'explotado' ? 'bg-derrota' : fase === 'retirado' ? 'bg-verde' : 'bg-oro-brillo'
               }`}
               style={{ width: `${Math.round(progresoVisual * 100)}%` }}
@@ -276,7 +276,7 @@ export function JuegoCrash({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               Apuesta (MC)
               <input
                 type="number"
@@ -312,7 +312,7 @@ export function JuegoCrash({
           </div>
 
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               Auto-retiro (0 = manual)
               <input
                 type="number"
@@ -358,7 +358,7 @@ export function JuegoCrash({
           <button
             type="button"
             onClick={() => retirarEn(mult)}
-            className="btn-verde w-full py-4 text-base font-extrabold shadow-[0_0_25px_rgba(61,214,140,0.4)]"
+            className="btn-verde w-full py-4 text-base font-extrabold"
           >
             <Flame size={17} aria-hidden />
             RETIRAR (+{Math.floor(apuestaActiva * mult).toLocaleString('es-ES')} MC)
@@ -368,7 +368,7 @@ export function JuegoCrash({
             type="button"
             disabled={apuesta < 10 || apuesta > saldo}
             onClick={empezar}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_22px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
             LANZAR CRASH ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>

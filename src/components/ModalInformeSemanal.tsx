@@ -44,7 +44,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="border border-linea/50 bg-fondo p-3.5">
-            <p className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <p className="flex items-center justify-between text-xs font-medium text-gris">
               <span>Equipo</span>
               <Trophy size={13} className="text-verde" aria-hidden />
             </p>
@@ -59,7 +59,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
           </div>
 
           <div className="border border-linea/50 bg-fondo p-3.5">
-            <p className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <p className="flex items-center justify-between text-xs font-medium text-gris">
               <span>MVP</span>
               <Flame size={13} className="text-rojo" aria-hidden />
             </p>
@@ -80,7 +80,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
           </div>
 
           <div className="border border-linea/50 bg-fondo p-3.5">
-            <p className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-gris uppercase">
+            <p className="flex items-center justify-between text-xs font-medium text-gris">
               <span>Líder Aim</span>
               <Target size={13} className="text-ambar" aria-hidden />
             </p>
@@ -93,7 +93,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
           </div>
 
           <div className="border border-linea/50 bg-fondo p-3.5">
-            <p className="text-[11px] font-semibold tracking-wider text-gris uppercase">Mejor mapa</p>
+            <p className="text-xs font-medium text-gris">Mejor mapa</p>
             <p className="mt-1 truncate font-titulo text-3xl leading-none font-bold uppercase">
               {informe.mejorMapa ? informe.mejorMapa.nombre : '–'}
             </p>
@@ -106,7 +106,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
         </div>
 
         {informe.focoScrim && (
-          <p className="flex items-center gap-2 border-l-4 border-ambar bg-fondo px-3.5 py-2.5 text-xs">
+          <p className="flex items-center gap-2 border border-ambar/35 bg-fondo px-3.5 py-2.5 text-xs">
             <TriangleAlert size={14} className="shrink-0 text-ambar" aria-hidden />
             <span>
               Foco detectado para la próxima semana: <b className="text-ambar">{informe.focoScrim.fallo}</b> (repetido en {informe.focoScrim.seguidos} scrims seguidos).
@@ -116,7 +116,7 @@ export function ModalInformeSemanal({ cerrar }: { cerrar: () => void }) {
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold tracking-wider text-gris uppercase">Vista previa para Discord</span>
+            <span className="text-xs font-medium text-gris">Vista previa para Discord</span>
             <button type="button" className="btn-rojo btn-sm" onClick={() => void alCopiar()}>
               {copiado ? <Check size={14} /> : <Copy size={14} />}
               {copiado ? 'Copiado' : 'Copiar para Discord'}

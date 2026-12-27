@@ -49,7 +49,7 @@ function Pool({ perfil }: { perfil: Jugador }) {
             if (!lista.length) return null
             return (
               <div key={t.id} className="grid gap-1.5">
-                <p className={`text-xs font-semibold tracking-wider uppercase ${t.texto}`}>
+                <p className={`text-xs font-medium ${t.texto}`}>
                   {t.plural} <span className="text-gris">({lista.length})</span>
                 </p>
                 <ul className="grid gap-1.5 sm:grid-cols-2">
@@ -60,7 +60,7 @@ function Pool({ perfil }: { perfil: Jugador }) {
           })}
           {soloPartidas.length > 0 && (
             <div className="grid gap-1.5">
-              <p className="text-xs font-semibold tracking-wider text-gris uppercase">Jugados fuera del pool</p>
+              <p className="text-xs font-medium text-gris">Jugados fuera del pool</p>
               <ul className="grid gap-1.5 sm:grid-cols-2">
                 {soloPartidas.map((a) => tarjetaAgente(a, 'border-transparent'))}
               </ul>

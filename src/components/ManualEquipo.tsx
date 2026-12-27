@@ -46,14 +46,14 @@ export function ManualEquipo() {
   return (
     <div className="grid gap-6">
       {faltaSql && (
-        <p className="border-l-4 border-ambar bg-carta px-4 py-3 text-sm text-gris">
+        <p className="border border-ambar/35 bg-carta px-4 py-3 text-sm text-gris">
           Falta ejecutar el último bloque de <code className="text-hueso">supabase/schema.sql</code> para guardar el manual en la nube.
         </p>
       )}
 
       {!editando ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="carta grid content-start gap-3 border-l-4 border-rojo">
+          <section className="carta grid content-start gap-3">
             <header className="flex items-center justify-between gap-2">
               <h2 className="inline-flex items-center gap-2 text-3xl">
                 <Mic size={20} className="text-rojo" aria-hidden />Jerarquía de voz
@@ -74,7 +74,7 @@ export function ManualEquipo() {
             <p className="whitespace-pre-wrap text-hueso/90">{actual?.jerarquia_voz || VOZ_DEFECTO}</p>
           </section>
 
-          <section className="carta grid content-start gap-3 border-l-4 border-verde">
+          <section className="carta grid content-start gap-3">
             <header className="flex items-center justify-between gap-2">
               <h2 className="inline-flex items-center gap-2 text-3xl">
                 <RotateCcw size={20} className="text-verde" aria-hidden />Protocolo de Timeout y Reset
@@ -133,7 +133,7 @@ export function ManualEquipo() {
                 <li key={c.id}>
                   <Link
                     to={mapa ? `/mapas/${mapa.id}` : '/mapas'}
-                    className="flex items-center justify-between gap-3 border-l-4 border-ambar bg-fondo px-3.5 py-2.5 transition-colors hover:bg-alza"
+                    className="flex items-center justify-between gap-3 border border-linea/70 bg-fondo px-3.5 py-2.5 transition-colors hover:bg-alza"
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-ambar">«{c.codigo_igl}» <span className="font-normal text-hueso">· {c.titulo}</span></p>

@@ -206,7 +206,7 @@ export function PaletaComandos({ abierto, cerrar }: { abierto: boolean; cerrar: 
                         <span className="block truncate text-sm font-semibold text-hueso">{el.titulo}</span>
                         {el.subtitulo && <span className="block truncate text-xs text-gris">{el.subtitulo}</span>}
                       </span>
-                      <span className="shrink-0 text-[11px] tracking-wider text-gris/80 uppercase">{el.grupo}</span>
+                      <span className="shrink-0 text-xs text-gris/80">{el.grupo}</span>
                       {activo && <ArrowRight size={14} className="shrink-0 text-rojo" aria-hidden />}
                     </button>
                   </li>

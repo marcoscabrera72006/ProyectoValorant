@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { Crown, Crosshair, Flame, Shield, Skull, Sparkles, Swords, Zap } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState } from 'react'
+import { Crown,
+  Crosshair,
+  Flame,
+  Shield,
+  Skull,
+  Package,
+  Swords,
+  Zap,
+} from 'lucide-react'
 import {
   CARTAS_CASINO,
   ORDEN_RAREZAS,
@@ -63,7 +74,7 @@ export function TarjetaCarta({
   return (
     <div
       onClick={onClick}
-      className={`group relative flex min-h-[300px] flex-col justify-between overflow-hidden border bg-fondo transition-all duration-300 hover:-translate-y-1.5 ${r.colorBorde} ${r.brillo} ${
+      className={`group relative flex min-h-[300px] flex-col justify-between overflow-hidden border bg-fondo transition-colors duration-300 ${r.colorBorde} ${r.brillo} ${
         onClick ? 'cursor-pointer' : ''
       } ${seleccionada ? 'ring-2 ring-oro-brillo ring-offset-2 ring-offset-fondo' : ''}`}
     >
@@ -75,7 +86,7 @@ export function TarjetaCarta({
           aria-hidden
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute inset-0 size-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          className="pointer-events-none absolute inset-0 size-full object-cover object-top transition-transform duration-500 group-"
         />
       ) : (
         imgMapa && (
@@ -85,7 +96,7 @@ export function TarjetaCarta({
             aria-hidden
             loading="lazy"
             decoding="async"
-            className={`pointer-events-none absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+            className={`pointer-events-none absolute inset-0 size-full object-cover transition-transform duration-500 group- ${
               carta.arte.estiloOro
                 ? 'opacity-38 sepia saturate-200'
                 : esSoloMapa
@@ -125,15 +136,15 @@ export function TarjetaCarta({
             aria-hidden
             loading="lazy"
             decoding="async"
-            className={`pointer-events-none absolute inset-x-0 top-3 mx-auto h-56 w-auto object-contain object-top transition-transform duration-500 group-hover:scale-108 ${
+            className={`pointer-events-none absolute inset-x-0 top-3 mx-auto h-56 w-auto object-contain object-top transition-transform duration-500 group- ${
               carta.arte.estiloOro
-                ? 'drop-shadow-[0_0_24px_rgba(246,209,106,0.75)] saturate-150'
+                ? ' saturate-150'
                 : 'drop-shadow-[0_12px_20px_rgba(0,0,0,0.85)]'
             }`}
           />
         ) : (
           <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center">
-            <div className="drop-shadow-[0_0_30px_rgba(246,209,106,0.8)]">
+            <div className="">
               <Logo alto={112} />
             </div>
           </div>
@@ -161,7 +172,7 @@ export function TarjetaCarta({
       />
 
       {/* Cabecera foil */}
-      <div className="relative z-10 flex items-center justify-between gap-2 bg-fondo/55 px-3 py-2 text-[10px] font-bold tracking-[0.18em] uppercase backdrop-blur-[2px]">
+      <div className="relative z-10 flex items-center justify-between gap-2 bg-fondo/55 px-3 py-2 text-[10px] font-bold  backdrop-blur-[2px]">
         <span className={`inline-flex items-center gap-1 ${r.colorTexto}`}>
           {esSecreta && '★ '}
           {r.nombre}
@@ -175,7 +186,7 @@ export function TarjetaCarta({
           <p className="font-titulo text-2xl leading-none font-bold tracking-wide text-hueso drop-shadow">
             {carta.nombre}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold tracking-wider text-oro/85 uppercase">
+          <p className="mt-0.5 text-[10px] font-semibold text-oro/85">
             {carta.subtitulo}
           </p>
         </div>
@@ -184,7 +195,7 @@ export function TarjetaCarta({
 
         <div className="flex items-center justify-between gap-2 border-t border-white/12 pt-2 text-xs">
           <div>
-            <span className="block text-[9px] tracking-widest text-gris/75 uppercase">{carta.serie}</span>
+            <span className="block text-[9px] text-gris/75">{carta.serie}</span>
             <span className="font-bold text-oro-brillo tabular-nums">
               {carta.valorVenta.toLocaleString('es-ES')} MC
             </span>
@@ -311,7 +322,7 @@ export function SobreCartas({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[10px] font-bold tracking-widest text-oro/85 uppercase">
+                  <p className="text-[10px] font-bold text-oro/85">
                     {sobre.coleccionNombre}
                   </p>
                   <p className="font-titulo text-2xl font-bold text-hueso">{sobre.nombre}</p>
@@ -354,7 +365,7 @@ export function SobreCartas({
               onClick={abrir}
               className="btn-rojo"
             >
-              <Sparkles size={15} aria-hidden />
+              <Package size={15} aria-hidden />
               {girando ? 'Abriendo sobre…' : `Abrir ${sobreSel.nombre} (${sobreSel.precio} MC)`}
             </button>
           </div>
@@ -365,7 +376,7 @@ export function SobreCartas({
           className="relative h-44 overflow-hidden border border-linea/70 bg-fondo/90"
         >
           {/* Línea central indicadora */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-0.5 -translate-x-1/2 bg-oro-brillo shadow-[0_0_12px_rgba(246,209,106,0.9)]" />
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-0.5 -translate-x-1/2 bg-oro-brillo" />
           <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-fondo to-transparent" />
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-fondo to-transparent" />
 
@@ -422,7 +433,7 @@ export function SobreCartas({
                       </div>
                     )}
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-fondo via-fondo/85 to-transparent" />
-                    <span className={`relative z-10 text-[9px] font-bold tracking-wider uppercase ${r.colorTexto}`}>
+                    <span className={`relative z-10 text-[9px] font-bold  ${r.colorTexto}`}>
                       {r.nombre}
                     </span>
                     <p className="relative z-10 line-clamp-2 font-titulo text-sm leading-tight font-bold text-hueso">
@@ -441,8 +452,8 @@ export function SobreCartas({
             <TarjetaCarta carta={ganadora} />
             <div className="grid gap-3">
               <div>
-                <p className={`text-xs font-semibold tracking-widest uppercase ${RAREZAS_CARTA[ganadora.rareza].colorTexto}`}>
-                  ¡Nueva carta conseguida!
+                <p className={`text-xs font-semibold  ${RAREZAS_CARTA[ganadora.rareza].colorTexto}`}>
+                  Nueva carta conseguida
                 </p>
                 <h3 className="mt-1 font-titulo text-3xl font-bold text-hueso">{ganadora.nombre}</h3>
                 <p className="text-sm text-gris">{ganadora.frase}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Copy, Eraser, Plus, Sparkles } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, Eraser, Plus } from 'lucide-react'
 import { DIAS, FRANJAS } from '../data/juego'
 import { DIAS_CORTOS, rangoSemana } from '../lib/calendario'
 import { useStore } from '../lib/store'
@@ -165,9 +165,9 @@ export function PanelDisponibilidad({ abrir }: { abrir: (e: Partial<Evento>) => 
 
       {/* Franja destacada cuando hay huecos con 5+ jugadores */}
       {buenos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-l-4 border-verde bg-fondo px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border border-verde/35 bg-fondo px-4 py-3">
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-verde">
-            <Sparkles size={15} aria-hidden />Hay equipo:
+            <Check size={15} aria-hidden />Hay equipo:
           </span>
           {buenos.slice(0, 5).map((b) => (
             <button

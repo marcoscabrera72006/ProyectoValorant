@@ -218,7 +218,7 @@ function CircuitoOvalado({
         onMouseLeave={() => setHoverNum(null)}
         onClick={() => onPintarNumeros(vecinosRueda(num, vecinos))}
         title={`Pintar ${num}${vecinos > 0 ? ` y ±${vecinos} vecinos` : ''}`}
-        className={`relative grid place-items-center border text-[11px] font-bold text-white transition-all tabular-nums ${
+        className={`relative grid place-items-center border text-[11px] font-bold text-white transition-colors tabular-nums ${
           col === 'verde'
             ? 'border-emerald-400 bg-emerald-700'
             : col === 'rojo'
@@ -451,7 +451,7 @@ export function JuegoRuleta({
         <div className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-oro uppercase">
+              <p className="text-xs font-semibold text-oro">
                 Ruleta Europea (0 – 36)
               </p>
               <p className="text-xs text-gris">
@@ -483,7 +483,7 @@ export function JuegoRuleta({
 
           {/* Selector de fichas + borrador */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-semibold tracking-wider text-gris uppercase">Fichas:</span>
+            <span className="text-xs font-semibold text-gris">Fichas:</span>
             {FICHAS.map((f) => {
               const activa = !modoBorrar && fichaSel === f.valor
               return (
@@ -657,7 +657,7 @@ export function JuegoRuleta({
                         colocarFicha(clave)
                       }}
                       onPointerEnter={() => pintando && colocarFicha(clave)}
-                      className={`relative grid h-12 w-full place-items-center border font-titulo text-xl font-bold text-white transition-all ${
+                      className={`relative grid h-12 w-full place-items-center border font-titulo text-xl font-bold text-white transition-colors ${
                         esRojo ? 'border-derrota/60 bg-red-800/85' : 'border-linea bg-zinc-900/95'
                       } ${iluminado ? 'brightness-135 ring-2 ring-oro-brillo/90' : 'hover:brightness-125'} ${
                         ganador ? 'ring-2 ring-oro-brillo' : ''
@@ -801,7 +801,7 @@ export function JuegoRuleta({
       {/* Circuito ovalado de la rueda (Racetrack real con vecinos y sectores) */}
       <div className="grid gap-3 border border-oro/30 bg-fondo/70 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold tracking-wider text-oro uppercase">
+          <span className="text-xs font-semibold text-oro">
             Circuito de la rueda (pasa el ratón para ver vecinos)
           </span>
           <div className="flex items-center gap-1">

@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { Pause, Repeat, Sparkles } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState } from 'react'
+import { Pause,
+  Repeat,
+  Play,
+} from 'lucide-react'
 import {
   MULTIPLICADORES_PLINKO,
   sortearCaidaPlinko,
@@ -80,7 +86,7 @@ export function JuegoPlinko({
         const filaActual = Math.floor(progresoTotal)
 
         if (filaActual >= o.filas) {
-          // ¡Aterrizó en la cubeta final!
+          // Aterrizó en la cubeta final
           const premio = Math.floor(o.apuesta * o.multiplicador)
           if (premio > 0) onPremioRef.current(premio)
           if (o.multiplicador >= 15) sonidoRareza('reliquia')
@@ -201,7 +207,7 @@ export function JuegoPlinko({
         {/* Cabecera + últimos premios */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-oro/20 pb-2.5 text-xs">
           <div>
-            <h3 className="font-titulo text-2xl leading-none font-bold tracking-wider text-oro-brillo uppercase">
+            <h3 className="font-titulo text-2xl leading-none font-bold text-oro-brillo">
               PLINKO VIP · {filas} FILAS
             </h3>
             <p className="text-[11px] text-gris">
@@ -314,7 +320,7 @@ export function JuegoPlinko({
       <div className="grid content-between gap-4 border border-oro/30 bg-fondo/75 p-5">
         <div className="grid gap-4">
           <div>
-            <label className="grid gap-1 text-xs font-semibold tracking-wider text-gris uppercase">
+            <label className="grid gap-1 text-xs font-semibold text-gris">
               1. Apuesta por orbe (MC)
               <input
                 type="number"
@@ -349,7 +355,7 @@ export function JuegoPlinko({
           </div>
 
           <div role="radiogroup" aria-label="Nivel de riesgo de Plinko">
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">
+            <p className="text-xs font-semibold text-gris">
               2. Nivel de riesgo
             </p>
             <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -378,7 +384,7 @@ export function JuegoPlinko({
           </div>
 
           <div role="radiogroup" aria-label="Número de filas de clavijas">
-            <p className="text-xs font-semibold tracking-wider text-gris uppercase">
+            <p className="text-xs font-semibold text-gris">
               3. Filas de clavijas {hayOrbesEnVuelo && <span className="text-[10px] text-oro">(espera a que caigan)</span>}
             </p>
             <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -427,9 +433,9 @@ export function JuegoPlinko({
             type="button"
             disabled={apuesta < 10 || apuesta > saldo}
             onClick={lanzarOrbe}
-            className="btn-rojo w-full py-3.5 text-base font-bold shadow-[0_0_24px_rgba(242,193,78,0.28)]"
+            className="btn-rojo w-full py-3.5 text-base font-bold"
           >
-            <Sparkles size={16} aria-hidden />
+            <Play size={16} aria-hidden />
             LANZAR ORBE ({Math.min(saldo, Math.max(10, apuesta)).toLocaleString('es-ES')} MC)
           </button>
         </div>

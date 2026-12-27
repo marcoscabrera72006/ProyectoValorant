@@ -38,30 +38,46 @@ import { RankingCasino } from '../components/casino/RankingCasino'
 import { SobreCartas } from '../components/casino/SobreCartas'
 import { TradeoCartas } from '../components/casino/TradeoCartas'
 import { Cabecera } from '../components/ui'
-import { CARTAS_CASINO, ORDEN_RAREZAS, type CartaColeccionable, type TipoSobre } from '../data/cartasCasino'
+import { CARTAS_CASINO, ORDEN_RAREZAS, SOBRES_CASINO, type CartaColeccionable, type TipoSobre } from '../data/cartasCasino'
 import {
   BONUS_DIARIO_CASINO,
   calcularRecompensaPartida,
+  calcularValorCartas,
   cargarEstadoCasino,
   cargarOfertasTradeo,
+  cargarSalasPvpLocal,
   clavesCobroPartida,
+  generarBoteRival,
+  generarHashSalaPvp,
   guardarEstadoCasino,
   guardarOfertasTradeo,
+  guardarSalasPvpLocal,
   partidaElegibleRecompensa,
   partidaYaCobrada,
   RESCATE_BANCARROTA_CASINO,
+  resolverCoinflip,
+  sortearCartaSobre,
   type DesgloseRecompensaPartida,
   type EstadoCasinoJugador,
+  type LadoMoneda,
   type OfertaTradeo,
+  type ResultadoSalaPvp,
+  type SalaPvpCasino,
 } from '../lib/casino'
 import { useStore } from '../lib/store'
 import {
   backend,
+  casinoCargarPerfilRemoto,
   casinoCargarPerfilesRemoto,
+  casinoCargarSalasPvpRemoto,
   casinoCargarTradeosRemoto,
+  casinoCrearSalaPvpRemoto,
   casinoGuardarPerfilRemoto,
   casinoGuardarTradeoRemoto,
+  casinoResolverSalaPvpAtomico,
+  casinoSuscribirSalasPvp,
   type FilaCasinoPerfil,
+  type FilaCasinoSalaPvp,
   type FilaCasinoTradeo,
 } from '../lib/supabase'
 import { hoy, lunesDe } from '../lib/util'
@@ -124,6 +140,70 @@ function filaATradeo(f: FilaCasinoTradeo): OfertaTradeo {
   }
 }
 
+function salaPvpAFila(s: SalaPvpCasino): FilaCasinoSalaPvp {
+  return {
+    id: s.id,
+    tipo: s.tipo,
+    creador_id: s.creadorId,
+    creador_nombre: s.creadorNombre,
+    creador_lado: s.creadorLado,
+    apuesta_mc: s.apuestaMc,
+    creador_cartas: s.creadorCartas,
+    rival_id: s.rivalId,
+    rival_nombre: s.rivalNombre,
+    rival_cartas: s.rivalCartas,
+    estado: s.estado,
+    lado_ganador: s.ladoGanador,
+    ganador_id: s.ganadorId,
+    resultado_json: s.resultado ? (s.resultado as unknown as Record<string, unknown>) : null,
+    creado: s.creado,
+    resuelto_en: s.resueltoEn,
+  }
+}
+
+function filaASalaPvp(f: FilaCasinoSalaPvp): SalaPvpCasino {
+  return {
+    id: f.id,
+    tipo: f.tipo,
+    creadorId: f.creador_id,
+    creadorNombre: f.creador_nombre,
+    creadorLado: f.creador_lado,
+    apuestaMc: f.apuesta_mc,
+    creadorCartas: f.creador_cartas ?? [],
+    rivalId: f.rival_id,
+    rivalNombre: f.rival_nombre,
+    rivalCartas: f.rival_cartas ?? [],
+    estado: f.estado,
+    ladoGanador: f.lado_ganador,
+    ganadorId: f.ganador_id,
+    resultado: f.resultado_json ? (f.resultado_json as unknown as ResultadoSalaPvp) : null,
+    creado: f.creado,
+    resueltoEn: f.resuelto_en,
+  }
+}
+
+function sumarCartas(base: Record<string, number>, ids: readonly string[]): Record<string, number> {
+  const siguientes = { ...base }
+  for (const id of ids) siguientes[id] = (siguientes[id] ?? 0) + 1
+  return siguientes
+}
+
+function restarCartas(base: Record<string, number>, ids: readonly string[]): Record<string, number> {
+  const siguientes = { ...base }
+  for (const id of ids) {
+    const c = (siguientes[id] ?? 0) - 1
+    if (c <= 0) delete siguientes[id]
+    else siguientes[id] = c
+  }
+  return siguientes
+}
+
+function tieneTodasLasCartas(inv: Record<string, number>, ids: readonly string[]): boolean {
+  const req: Record<string, number> = {}
+  for (const id of ids) req[id] = (req[id] ?? 0) + 1
+  return Object.entries(req).every(([id, cant]) => (inv[id] ?? 0) >= cant)
+}
+
 export default function Casino() {
   const { db, yo, avisar } = useStore()
   const { rangos } = useValorantMedia()
@@ -146,6 +226,7 @@ export default function Casino() {
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
+  const [salasPvp, setSalasPvp] = useState<SalaPvpCasino[]>(() => cargarSalasPvpLocal())
   const [remotoListo, setRemotoListo] = useState(() => backend.modo === 'local')
   const [hitsSesion, setHitsSesion] = useState<{ id: number; juego: string; premio: number }[]>([])
 
@@ -569,6 +650,471 @@ export default function Casino() {
     }
   }
 
+  const refrescarSalasPvp = useCallback(async () => {
+    const filas = await casinoCargarSalasPvpRemoto()
+    if (!filas) {
+      setSalasPvp(cargarSalasPvpLocal())
+      return
+    }
+    const remotas = filas.map(filaASalaPvp)
+    setSalasPvp(remotas)
+    guardarSalasPvpLocal(remotas)
+  }, [])
+
+  const refrescarMiPerfilRemoto = useCallback(async () => {
+    if (!yo || backend.modo === 'local') return
+    const fila = await casinoCargarPerfilRemoto(yo.id)
+    if (!fila) return
+    const remoto = desdeFilaRemota(fila)
+    setEstado(remoto)
+    guardarEstadoCasino(yo.id, remoto)
+    setEstadosEquipo((m) => ({ ...m, [yo.id]: remoto }))
+  }, [yo])
+
+  // Sincronización en tiempo real de salas PVP (Realtime + respaldo de sondeo cada 4s en duelo/coinflip)
+  useEffect(() => {
+    void refrescarSalasPvp()
+    if (backend.modo === 'local') return
+    const unsub = casinoSuscribirSalasPvp(() => {
+      void refrescarSalasPvp()
+      void refrescarMiPerfilRemoto()
+    })
+    return () => unsub()
+  }, [refrescarSalasPvp, refrescarMiPerfilRemoto])
+
+  useEffect(() => {
+    if (backend.modo === 'local') return
+    if (tab !== 'coinflip' && tab !== 'duelo') return
+    const id = window.setInterval(() => {
+      void refrescarSalasPvp()
+      void refrescarMiPerfilRemoto()
+    }, 4000)
+    return () => window.clearInterval(id)
+  }, [tab, refrescarSalasPvp, refrescarMiPerfilRemoto])
+
+  const guardarSalaLocal = (sala: SalaPvpCasino) => {
+    setSalasPvp((prev) => {
+      const existe = prev.some((s) => s.id === sala.id)
+      const siguientes = existe ? prev.map((s) => (s.id === sala.id ? sala : s)) : [sala, ...prev]
+      const ordenadas = siguientes.slice(0, 40)
+      guardarSalasPvpLocal(ordenadas)
+      return ordenadas
+    })
+  }
+
+  const generarIdSala = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `pvp-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+
+  const acreditarAlCreador = async (sala: SalaPvpCasino, premioMc: number, cartasPremio: string[]) => {
+    if (sala.creadorId === perfilId) {
+      actualizar((prev) => ({
+        ...prev,
+        saldo: prev.saldo + premioMc,
+        cartas: cartasPremio.length > 0 ? sumarCartas(prev.cartas, cartasPremio) : prev.cartas,
+        gananciaNeta: prev.gananciaNeta + premioMc,
+      }))
+      return
+    }
+    const remoto = backend.modo === 'local' ? null : await casinoCargarPerfilRemoto(sala.creadorId)
+    const base = remoto ? desdeFilaRemota(remoto) : (estadosEquipo[sala.creadorId] ?? cargarEstadoCasino(sala.creadorId))
+    const nuevo: EstadoCasinoJugador = {
+      ...base,
+      saldo: base.saldo + premioMc,
+      cartas: cartasPremio.length > 0 ? sumarCartas(base.cartas, cartasPremio) : base.cartas,
+      gananciaNeta: base.gananciaNeta + premioMc,
+    }
+    guardarEstadoCasino(sala.creadorId, nuevo)
+    setEstadosEquipo((m) => ({ ...m, [sala.creadorId]: nuevo }))
+    void casinoGuardarPerfilRemoto(aFilaRemota(sala.creadorId, nuevo))
+  }
+
+  // --- Coinflip CS en directo ---
+  const crearSalaCoinflip = async (lado: LadoMoneda, apuesta: number) => {
+    if (!yo || estado.saldo < apuesta) return
+    const sala: SalaPvpCasino = {
+      id: generarIdSala(),
+      tipo: 'coinflip_mc',
+      creadorId: yo.id,
+      creadorNombre: yo.nombre,
+      creadorLado: lado,
+      apuestaMc: apuesta,
+      creadorCartas: [],
+      rivalId: null,
+      rivalNombre: null,
+      rivalCartas: [],
+      estado: 'abierta',
+      ladoGanador: null,
+      ganadorId: null,
+      resultado: null,
+      creado: new Date().toISOString(),
+      resueltoEn: null,
+    }
+    if (backend.modo !== 'local') {
+      const ok = await casinoCrearSalaPvpRemoto(salaPvpAFila(sala))
+      if (!ok) {
+        avisar('No se pudo crear la sala PVP (comprueba que la tabla casino_salas_pvp exista en Supabase).')
+        return
+      }
+    }
+    actualizar((prev) => ({ ...prev, saldo: Math.max(0, prev.saldo - apuesta), gananciaNeta: prev.gananciaNeta - apuesta }))
+    guardarSalaLocal(sala)
+    avisar(`Sala de Coinflip publicada (${apuesta.toLocaleString('es-ES')} MC).`)
+  }
+
+  const unirseSalaCoinflip = async (sala: SalaPvpCasino): Promise<SalaPvpCasino | null> => {
+    if (!yo || estado.saldo < sala.apuestaMc || sala.creadorId === yo.id) return null
+    const ladoGanador: LadoMoneda = Math.random() < 0.5 ? 'oro' : 'negro'
+    const ganaCreador = ladoGanador === sala.creadorLado
+    const ganadorId = ganaCreador ? sala.creadorId : yo.id
+    const resultado: ResultadoSalaPvp = { hash: generarHashSalaPvp(`${sala.id}:${ladoGanador}`) }
+    const ahora = new Date().toISOString()
+
+    let resuelta: SalaPvpCasino = {
+      ...sala,
+      rivalId: yo.id,
+      rivalNombre: yo.nombre,
+      estado: 'resuelta',
+      ladoGanador,
+      ganadorId,
+      resultado,
+      resueltoEn: ahora,
+    }
+
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, {
+        rival_id: yo.id,
+        rival_nombre: yo.nombre,
+        estado: 'resuelta',
+        lado_ganador: ladoGanador,
+        ganador_id: ganadorId,
+        resultado_json: resultado as unknown as Record<string, unknown>,
+        resuelto_en: ahora,
+      })
+      if (!fila) {
+        avisar('Esa sala ya no está disponible.')
+        void refrescarSalasPvp()
+        return null
+      }
+      resuelta = filaASalaPvp(fila)
+    }
+
+    const bote = sala.apuestaMc * 2
+    if (!ganaCreador) {
+      registrarHit('Coinflip PVP', bote)
+      actualizar((prev) => ({
+        ...prev,
+        saldo: prev.saldo - sala.apuestaMc + bote,
+        gananciaNeta: prev.gananciaNeta - sala.apuestaMc + bote,
+      }))
+    } else {
+      actualizar((prev) => ({
+        ...prev,
+        saldo: Math.max(0, prev.saldo - sala.apuestaMc),
+        gananciaNeta: prev.gananciaNeta - sala.apuestaMc,
+      }))
+      await acreditarAlCreador(sala, bote, [])
+    }
+    guardarSalaLocal(resuelta)
+    return resuelta
+  }
+
+  const llamarBotCoinflip = async (sala: SalaPvpCasino): Promise<SalaPvpCasino | null> => {
+    if (!yo || sala.creadorId !== yo.id) return null
+    const ladoGanador: LadoMoneda = Math.random() < 0.5 ? 'oro' : 'negro'
+    const ganaCreador = ladoGanador === sala.creadorLado
+    const ganadorId = ganaCreador ? yo.id : null
+    const resultado: ResultadoSalaPvp = { hash: generarHashSalaPvp(`${sala.id}:bot:${ladoGanador}`), esBot: true }
+    const ahora = new Date().toISOString()
+
+    let resuelta: SalaPvpCasino = {
+      ...sala,
+      rivalId: null,
+      rivalNombre: 'Bot de la Casa',
+      estado: 'resuelta',
+      ladoGanador,
+      ganadorId,
+      resultado,
+      resueltoEn: ahora,
+    }
+
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, {
+        rival_id: null,
+        rival_nombre: 'Bot de la Casa',
+        estado: 'resuelta',
+        lado_ganador: ladoGanador,
+        ganador_id: ganadorId,
+        resultado_json: resultado as unknown as Record<string, unknown>,
+        resuelto_en: ahora,
+      })
+      if (!fila) {
+        avisar('Un jugador ya entró a tu sala.')
+        void refrescarSalasPvp()
+        return null
+      }
+      resuelta = filaASalaPvp(fila)
+    }
+
+    if (ganaCreador) {
+      const bote = sala.apuestaMc * 2
+      registrarHit('Coinflip', bote)
+      actualizar((prev) => ({ ...prev, saldo: prev.saldo + bote, gananciaNeta: prev.gananciaNeta + bote }))
+    }
+    guardarSalaLocal(resuelta)
+    return resuelta
+  }
+
+  const cancelarSalaCoinflip = async (sala: SalaPvpCasino) => {
+    if (!yo || sala.creadorId !== yo.id) return
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, { estado: 'cancelada' })
+      if (!fila) {
+        avisar('La sala ya fue aceptada o cancelada.')
+        void refrescarSalasPvp()
+        return
+      }
+    }
+    actualizar((prev) => ({ ...prev, saldo: prev.saldo + sala.apuestaMc, gananciaNeta: prev.gananciaNeta + sala.apuestaMc }))
+    guardarSalaLocal({ ...sala, estado: 'cancelada' })
+    avisar('Sala cancelada. Monedas devueltas.')
+  }
+
+  const jugarCoinflipRapidoBot = (lado: LadoMoneda, apuesta: number): SalaPvpCasino | null => {
+    if (!yo || estado.saldo < apuesta) return null
+    const res = resolverCoinflip(apuesta, lado)
+    const id = generarIdSala()
+    const ahora = new Date().toISOString()
+    const sala: SalaPvpCasino = {
+      id,
+      tipo: 'coinflip_mc',
+      creadorId: yo.id,
+      creadorNombre: yo.nombre,
+      creadorLado: lado,
+      apuestaMc: apuesta,
+      creadorCartas: [],
+      rivalId: null,
+      rivalNombre: 'Bot de la Casa',
+      rivalCartas: [],
+      estado: 'resuelta',
+      ladoGanador: res.resultado,
+      ganadorId: res.gana ? yo.id : null,
+      resultado: { hash: generarHashSalaPvp(`${id}:${res.resultado}`), esBot: true },
+      creado: ahora,
+      resueltoEn: ahora,
+    }
+    alResultadoJuego(apuesta, res.premio, 'Coinflip')
+    guardarSalaLocal(sala)
+    if (backend.modo !== 'local') void casinoCrearSalaPvpRemoto(salaPvpAFila(sala))
+    return sala
+  }
+
+  // --- Duelo de Cartas en directo ---
+  const crearSalaDuelo = async (modo: 'coinflip' | 'guerra', cartasIds: string[]) => {
+    if (!yo || cartasIds.length === 0 || !tieneTodasLasCartas(estado.cartas, cartasIds)) return
+    const sala: SalaPvpCasino = {
+      id: generarIdSala(),
+      tipo: modo === 'guerra' ? 'duelo_guerra' : 'duelo_coinflip',
+      creadorId: yo.id,
+      creadorNombre: yo.nombre,
+      creadorLado: 'oro',
+      apuestaMc: calcularValorCartas(cartasIds),
+      creadorCartas: cartasIds,
+      rivalId: null,
+      rivalNombre: null,
+      rivalCartas: [],
+      estado: 'abierta',
+      ladoGanador: null,
+      ganadorId: null,
+      resultado: null,
+      creado: new Date().toISOString(),
+      resueltoEn: null,
+    }
+    if (backend.modo !== 'local') {
+      const ok = await casinoCrearSalaPvpRemoto(salaPvpAFila(sala))
+      if (!ok) {
+        avisar('No se pudo crear el duelo PVP (comprueba que la tabla casino_salas_pvp exista en Supabase).')
+        return
+      }
+    }
+    actualizar((prev) => ({ ...prev, cartas: restarCartas(prev.cartas, cartasIds) }))
+    guardarSalaLocal(sala)
+    avisar(`Duelo de cartas publicado (${sala.apuestaMc.toLocaleString('es-ES')} MC).`)
+  }
+
+  const calcularResultadoDuelo = (
+    tipo: SalaPvpCasino['tipo'],
+    salaId: string,
+    creadorId: string,
+    rivalId: string | null,
+    esBot: boolean,
+  ): { ladoGanador: LadoMoneda; ganadorId: string | null; resultado: ResultadoSalaPvp } => {
+    if (tipo === 'duelo_guerra') {
+      const rondas = Array.from({ length: 3 }, () => ({
+        creadorCartaId: sortearCartaSobre(SOBRES_CASINO[0]).id,
+        rivalCartaId: sortearCartaSobre(SOBRES_CASINO[0]).id,
+      }))
+      const totalCreador = rondas.reduce((a, r) => a + (CARTAS_CASINO.find((c) => c.id === r.creadorCartaId)?.valorVenta ?? 0), 0)
+      const totalRival = rondas.reduce((a, r) => a + (CARTAS_CASINO.find((c) => c.id === r.rivalCartaId)?.valorVenta ?? 0), 0)
+      const ganaCreador = totalCreador >= totalRival
+      return {
+        ladoGanador: ganaCreador ? 'oro' : 'negro',
+        ganadorId: ganaCreador ? creadorId : rivalId,
+        resultado: {
+          hash: generarHashSalaPvp(`${salaId}:guerra:${totalCreador}:${totalRival}`),
+          esBot,
+          rondas,
+          totalCreador,
+          totalRival,
+        },
+      }
+    }
+    const ladoGanador: LadoMoneda = Math.random() < 0.5 ? 'oro' : 'negro'
+    return {
+      ladoGanador,
+      ganadorId: ladoGanador === 'oro' ? creadorId : rivalId,
+      resultado: { hash: generarHashSalaPvp(`${salaId}:cf:${ladoGanador}`), esBot },
+    }
+  }
+
+  const unirseSalaDuelo = async (sala: SalaPvpCasino, cartasIds: string[]): Promise<SalaPvpCasino | null> => {
+    if (!yo || sala.creadorId === yo.id || !tieneTodasLasCartas(estado.cartas, cartasIds)) return null
+    const { ladoGanador, ganadorId, resultado } = calcularResultadoDuelo(sala.tipo, sala.id, sala.creadorId, yo.id, false)
+    const ahora = new Date().toISOString()
+
+    let resuelta: SalaPvpCasino = {
+      ...sala,
+      rivalId: yo.id,
+      rivalNombre: yo.nombre,
+      rivalCartas: cartasIds,
+      estado: 'resuelta',
+      ladoGanador,
+      ganadorId,
+      resultado,
+      resueltoEn: ahora,
+    }
+
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, {
+        rival_id: yo.id,
+        rival_nombre: yo.nombre,
+        rival_cartas: cartasIds,
+        estado: 'resuelta',
+        lado_ganador: ladoGanador,
+        ganador_id: ganadorId,
+        resultado_json: resultado as unknown as Record<string, unknown>,
+        resuelto_en: ahora,
+      })
+      if (!fila) {
+        avisar('Ese duelo ya no está disponible.')
+        void refrescarSalasPvp()
+        return null
+      }
+      resuelta = filaASalaPvp(fila)
+    }
+
+    const todasCartas = [...sala.creadorCartas, ...cartasIds]
+    if (ganadorId === yo.id) {
+      actualizar((prev) => ({ ...prev, cartas: sumarCartas(restarCartas(prev.cartas, cartasIds), todasCartas) }))
+    } else {
+      actualizar((prev) => ({ ...prev, cartas: restarCartas(prev.cartas, cartasIds) }))
+      await acreditarAlCreador(sala, 0, todasCartas)
+    }
+    guardarSalaLocal(resuelta)
+    return resuelta
+  }
+
+  const llamarBotDuelo = async (sala: SalaPvpCasino): Promise<SalaPvpCasino | null> => {
+    if (!yo || sala.creadorId !== yo.id) return null
+    const boteRival = generarBoteRival(calcularValorCartas(sala.creadorCartas)).map((c) => c.id)
+    const { ladoGanador, ganadorId, resultado } = calcularResultadoDuelo(sala.tipo, sala.id, yo.id, null, true)
+    const ahora = new Date().toISOString()
+
+    let resuelta: SalaPvpCasino = {
+      ...sala,
+      rivalId: null,
+      rivalNombre: 'Bot de la Casa',
+      rivalCartas: boteRival,
+      estado: 'resuelta',
+      ladoGanador,
+      ganadorId,
+      resultado,
+      resueltoEn: ahora,
+    }
+
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, {
+        rival_id: null,
+        rival_nombre: 'Bot de la Casa',
+        rival_cartas: boteRival,
+        estado: 'resuelta',
+        lado_ganador: ladoGanador,
+        ganador_id: ganadorId,
+        resultado_json: resultado as unknown as Record<string, unknown>,
+        resuelto_en: ahora,
+      })
+      if (!fila) {
+        avisar('Un jugador ya entró a tu duelo.')
+        void refrescarSalasPvp()
+        return null
+      }
+      resuelta = filaASalaPvp(fila)
+    }
+
+    if (ganadorId === yo.id) {
+      actualizar((prev) => ({ ...prev, cartas: sumarCartas(prev.cartas, [...sala.creadorCartas, ...boteRival]) }))
+    }
+    guardarSalaLocal(resuelta)
+    return resuelta
+  }
+
+  const cancelarSalaDuelo = async (sala: SalaPvpCasino) => {
+    if (!yo || sala.creadorId !== yo.id) return
+    if (backend.modo !== 'local') {
+      const fila = await casinoResolverSalaPvpAtomico(sala.id, { estado: 'cancelada' })
+      if (!fila) {
+        avisar('El duelo ya fue aceptado o cancelado.')
+        void refrescarSalasPvp()
+        return
+      }
+    }
+    actualizar((prev) => ({ ...prev, cartas: sumarCartas(prev.cartas, sala.creadorCartas) }))
+    guardarSalaLocal({ ...sala, estado: 'cancelada' })
+    avisar('Duelo cancelado. Cartas devueltas a tu colección.')
+  }
+
+  const dueloRapidoBot = (modo: 'coinflip' | 'guerra', cartasIds: string[]): SalaPvpCasino | null => {
+    if (!yo || cartasIds.length === 0 || !tieneTodasLasCartas(estado.cartas, cartasIds)) return null
+    const id = generarIdSala()
+    const tipo = modo === 'guerra' ? 'duelo_guerra' : 'duelo_coinflip'
+    const boteRival = generarBoteRival(calcularValorCartas(cartasIds)).map((c) => c.id)
+    const { ladoGanador, ganadorId, resultado } = calcularResultadoDuelo(tipo, id, yo.id, null, true)
+    const ahora = new Date().toISOString()
+    const sala: SalaPvpCasino = {
+      id,
+      tipo,
+      creadorId: yo.id,
+      creadorNombre: yo.nombre,
+      creadorLado: 'oro',
+      apuestaMc: calcularValorCartas(cartasIds),
+      creadorCartas: cartasIds,
+      rivalId: null,
+      rivalNombre: 'Bot de la Casa',
+      rivalCartas: boteRival,
+      estado: 'resuelta',
+      ladoGanador,
+      ganadorId,
+      resultado,
+      creado: ahora,
+      resueltoEn: ahora,
+    }
+    alResolverDuelo(cartasIds, ganadorId === yo.id ? [...cartasIds, ...boteRival] : [])
+    guardarSalaLocal(sala)
+    if (backend.modo !== 'local') void casinoCrearSalaPvpRemoto(salaPvpAFila(sala))
+    return sala
+  }
+
   const refrescarTradeos = async () => {
     const tradeos = await casinoCargarTradeosRemoto()
     if (!tradeos) {
@@ -967,7 +1513,16 @@ export default function Casino() {
       )}
 
       {tab === 'duelo' && (
-        <DueloCartas inventario={estado.cartas} onResolverDuelo={alResolverDuelo} />
+        <DueloCartas
+          yoId={perfilId}
+          inventario={estado.cartas}
+          salas={salasPvp}
+          onCrearSalaDuelo={crearSalaDuelo}
+          onUnirseSalaDuelo={unirseSalaDuelo}
+          onLlamarBotDuelo={llamarBotDuelo}
+          onCancelarSalaDuelo={cancelarSalaDuelo}
+          onDueloRapidoBot={dueloRapidoBot}
+        />
       )}
 
       {tab === 'tradeo' && (
@@ -989,7 +1544,17 @@ export default function Casino() {
       )}
 
       {tab === 'coinflip' && (
-        <JuegoCoinflip saldo={estado.saldo} onResultado={(a, p) => alResultadoJuego(a, p, 'Coinflip')} />
+        <JuegoCoinflip
+          saldo={estado.saldo}
+          yoId={perfilId}
+          yoNombre={yo?.nombre ?? 'Invitado'}
+          salas={salasPvp}
+          onCrearSala={crearSalaCoinflip}
+          onUnirseSala={unirseSalaCoinflip}
+          onLlamarBot={llamarBotCoinflip}
+          onCancelarSala={cancelarSalaCoinflip}
+          onJugarVsBot={jugarCoinflipRapidoBot}
+        />
       )}
 
       {tab === 'crash' && (

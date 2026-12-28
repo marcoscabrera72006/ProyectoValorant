@@ -11,122 +11,43 @@ import { Crown,
   Zap,
 } from 'lucide-react'
 import { sonidoMoneda, sonidoRareza, sonidoTick, sonidoVictoria } from '../../lib/sonidoCasino'
+import {
+  LINEAS_PAGO,
+  MULTIPLICADOR_INICIAL_BONO,
+  SIMBOLOS_SLOT,
+  describirConexiones,
+  evaluarTablero,
+  limitarPremio,
+  siguienteMultiplicadorBono,
+  sortearSimbolo,
+  sortearTablero,
+  tiradasGratis,
+  type GrupoGanador,
+  type LineaGanadora,
+  type SimboloSlot,
+} from '../../lib/slots'
 import { claveValorant, useValorantMedia } from '../../lib/valorantApi'
 import { Logo } from '../Logo'
 
-interface SimboloSlot {
-  id: string
-  nombre: string
-  agente?: string
-  peso: number
-  pagos: [number, number, number] // 3, 4, 5 en línea
-  acento: string
-  esWild?: boolean
-  esScatter?: boolean
-}
-
-const SIMBOLOS_SLOT: readonly SimboloSlot[] = [
-  { id: 'sova', nombre: 'Sova', agente: 'Sova', peso: 22, pagos: [0.4, 1.2, 3.5], acento: 'border-sky-400/35 from-sky-950/45 to-fondo' },
-  { id: 'omen', nombre: 'Omen', agente: 'Omen', peso: 20, pagos: [0.5, 1.5, 4.5], acento: 'border-indigo-400/35 from-indigo-950/45 to-fondo' },
-  { id: 'cypher', nombre: 'Cypher', agente: 'Cypher', peso: 18, pagos: [0.6, 2, 5.5], acento: 'border-amber-200/35 from-stone-900/70 to-fondo' },
-  { id: 'chamber', nombre: 'Chamber', agente: 'Chamber', peso: 14, pagos: [0.8, 2.8, 8], acento: 'border-oro/50 from-amber-950/50 to-fondo' },
-  { id: 'reyna', nombre: 'Reyna', agente: 'Reyna', peso: 11, pagos: [1.1, 4, 12], acento: 'border-fuchsia-400/45 from-fuchsia-950/45 to-fondo' },
-  { id: 'jett', nombre: 'Jett', agente: 'Jett', peso: 8, pagos: [1.5, 6, 20], acento: 'border-cyan-300/55 from-cyan-950/50 to-fondo' },
-  { id: 'wild', nombre: 'WILD', peso: 4, pagos: [2.5, 10, 35], acento: 'border-oro-brillo/80 from-fuchsia-950/65 via-amber-950/50 to-fondo', esWild: true },
-  { id: 'scatter', nombre: 'LINCE SCATTER', peso: 5, pagos: [0, 0, 0], acento: 'border-oro-brillo from-oro/30 via-amber-950/65 to-fondo', esScatter: true },
-]
-
-const PESO_TOTAL = SIMBOLOS_SLOT.reduce((a, s) => a + s.peso, 0)
 const ALTO_CELDA = 96 // px por casilla (3 filas = 288px exactos por rodillo)
 
-// 5 líneas de pago sobre 5 rodillos × 3 filas (índices de fila 0, 1, 2)
-const LINEAS_PAGO: readonly { filas: [number, number, number, number, number]; color: string; etiqueta: string }[] = [
-  { filas: [1, 1, 1, 1, 1], color: '#f6d16a', etiqueta: '1' }, // Centro
-  { filas: [0, 0, 0, 0, 0], color: '#3dd68c', etiqueta: '2' }, // Arriba
-  { filas: [2, 2, 2, 2, 2], color: '#38bdf8', etiqueta: '3' }, // Abajo
-  { filas: [0, 1, 2, 1, 0], color: '#f472b6', etiqueta: '4' }, // V
-  { filas: [2, 1, 0, 1, 2], color: '#fb923c', etiqueta: '5' }, // Λ
-]
-
-function sortearSimbolo(): SimboloSlot {
-  let r = Math.random() * PESO_TOTAL
-  for (const s of SIMBOLOS_SLOT) {
-    r -= s.peso
-    if (r <= 0) return s
-  }
-  return SIMBOLOS_SLOT[0]
+/** Color de cada símbolo: el fondo de su casilla y el trazo que une a los que conectan. */
+const ESTILO_SIMBOLO: Record<string, { celda: string; trazo: string }> = {
+  sova: { celda: 'border-sky-400/35 from-sky-950/45 to-fondo', trazo: 'stroke-sky-400' },
+  omen: { celda: 'border-indigo-400/35 from-indigo-950/45 to-fondo', trazo: 'stroke-indigo-400' },
+  cypher: { celda: 'border-amber-200/35 from-stone-900/70 to-fondo', trazo: 'stroke-amber-200' },
+  sage: { celda: 'border-emerald-300/40 from-emerald-950/50 to-fondo', trazo: 'stroke-emerald-300' },
+  chamber: { celda: 'border-oro/50 from-amber-950/50 to-fondo', trazo: 'stroke-oro' },
+  raze: { celda: 'border-orange-400/45 from-orange-950/50 to-fondo', trazo: 'stroke-orange-400' },
+  reyna: { celda: 'border-fuchsia-400/45 from-fuchsia-950/45 to-fondo', trazo: 'stroke-fuchsia-400' },
+  jett: { celda: 'border-cyan-300/55 from-cyan-950/50 to-fondo', trazo: 'stroke-cyan-300' },
+  wild: { celda: 'border-oro-brillo/80 from-fuchsia-950/65 via-amber-950/50 to-fondo', trazo: 'stroke-oro-brillo' },
+  scatter: { celda: 'border-oro-brillo from-oro/30 via-amber-950/65 to-fondo', trazo: 'stroke-oro-brillo' },
 }
 
-interface LineaGanadora {
-  indice: number
-  seguidos: number
-  filas: [number, number, number, number, number]
-  color: string
-  pago: number
-}
+const centroCelda = (col: number, fila: number) => `${col * 100 + 50},${fila * ALTO_CELDA + ALTO_CELDA / 2}`
 
-function evaluarTablero(
-  matriz: SimboloSlot[][],
-  apuesta: number,
-  multiplicadorBono: number,
-): {
-  premio: number
-  celdasGanadoras: Set<string>
-  scatters: number
-  lineasGanadas: number
-  trazosGanadores: LineaGanadora[]
-} {
-  const celdasGanadoras = new Set<string>()
-  const trazosGanadores: LineaGanadora[] = []
-  let premioBase = 0
-
-  LINEAS_PAGO.forEach((def, idx) => {
-    const seq = def.filas.map((fila, col) => matriz[col][fila])
-    const objetivo = seq.find((s) => !s.esWild && !s.esScatter) ?? (seq[0].esWild ? seq[0] : null)
-    if (!objetivo || objetivo.esScatter) return
-
-    let seguidos = 0
-    for (let col = 0; col < 5; col++) {
-      const s = seq[col]
-      if (s.id === objetivo.id || s.esWild) seguidos += 1
-      else break
-    }
-
-    if (seguidos >= 3) {
-      const mult = objetivo.pagos[seguidos - 3]
-      if (mult > 0) {
-        const pago = Math.floor(apuesta * mult)
-        premioBase += pago
-        trazosGanadores.push({ indice: idx, seguidos, filas: def.filas, color: def.color, pago })
-        for (let col = 0; col < seguidos; col++) {
-          celdasGanadoras.add(`${col}-${def.filas[col]}`)
-        }
-      }
-    }
-  })
-
-  let scatters = 0
-  for (let col = 0; col < 5; col++) {
-    for (let fila = 0; fila < 3; fila++) {
-      if (matriz[col][fila].esScatter) scatters += 1
-    }
-  }
-  if (scatters >= 3) {
-    for (let col = 0; col < 5; col++) {
-      for (let fila = 0; fila < 3; fila++) {
-        if (matriz[col][fila].esScatter) celdasGanadoras.add(`${col}-${fila}`)
-      }
-    }
-  }
-
-  return {
-    premio: Math.floor(premioBase * multiplicadorBono),
-    celdasGanadoras: premioBase > 0 || scatters >= 3 ? celdasGanadoras : new Set(),
-    scatters,
-    lineasGanadas: trazosGanadores.length,
-    trazosGanadores,
-  }
-}
+const formatoPagos = (pagos: readonly number[]) => pagos.map((p) => p.toLocaleString('es-ES')).join(' · ')
 
 function CeldaSimbolo({
   simbolo,
@@ -145,7 +66,7 @@ function CeldaSimbolo({
         className={`relative flex size-full flex-col items-center justify-center overflow-hidden rounded-sm border bg-gradient-to-b transition-colors duration-200 select-none ${
           ganadora
             ? 'slot-ganadora z-10 border-oro-brillo bg-gradient-to-b from-oro/35 via-oro/15 to-fondo'
-            : simbolo.acento
+            : ESTILO_SIMBOLO[simbolo.id].celda
         } ${atenuada ? 'opacity-40 saturate-50' : ''}`}
       >
         {/* Brillo superior de vitrina */}
@@ -211,19 +132,19 @@ export function JuegoSlots({
   const [apuesta, setApuesta] = useState(50)
   const [turbo, setTurbo] = useState(false)
   const [autoRestantes, setAutoRestantes] = useState<number>(0) // 0 = apagado, -1 = infinito, >0 = tiradas restantes
-  const [matriz, setMatriz] = useState<SimboloSlot[][]>(() =>
-    Array.from({ length: 5 }, () => [sortearSimbolo(), sortearSimbolo(), sortearSimbolo()]),
-  )
+  const [matriz, setMatriz] = useState<SimboloSlot[][]>(() => sortearTablero())
   const [rodillos, setRodillos] = useState<EstadoRodillo[] | null>(null)
   const [tiradaId, setTiradaId] = useState(0)
   const [celdasGan, setCeldasGan] = useState<Set<string>>(new Set())
   const [trazosGan, setTrazosGan] = useState<LineaGanadora[]>([])
+  const [gruposGan, setGruposGan] = useState<GrupoGanador[]>([])
   const [ultimoPremio, setUltimoPremio] = useState(0)
   const [premioAnimado, setPremioAnimado] = useState(0)
   const [bonoRestantes, setBonoRestantes] = useState(0)
-  const [bonoMult, setBonoMult] = useState(1)
+  const [bonoMult, setBonoMult] = useState(MULTIPLICADOR_INICIAL_BONO)
+  const [bonoApuesta, setBonoApuesta] = useState(0)
   const [bonoAcumulado, setBonoAcumulado] = useState(0)
-  const [mensaje, setMensaje] = useState('5 líneas activas · WILD sustituye · 3+ LINCES activan el Bono de Tiradas Gratis.')
+  const [mensaje, setMensaje] = useState('4 iguales en cualquier sitio conectan · 3+ LINCES activan el Bono de Tiradas Gratis.')
 
   const timersRef = useRef<number[]>([])
   const rafRef = useRef<number | null>(null)
@@ -262,20 +183,18 @@ export function JuegoSlots({
   const enBono = bonoRestantes > 0
 
   const girar = () => {
-    const monto = Math.max(10, Math.min(saldo, Math.floor(apuesta)))
+    // Las tiradas gratis juegan con la apuesta que activó el bono, aunque te quedaras a cero al hacerla
+    const monto = enBono ? bonoApuesta : Math.max(10, Math.min(saldo, Math.floor(apuesta)))
     if (girando || (!enBono && (monto < 10 || monto > saldo))) return
 
     limpiarTimers()
 
     const esTiradaBono = bonoRestantes > 0
     const multActual = esTiradaBono ? bonoMult : 1
+    const coste = esTiradaBono ? 0 : monto
     if (esTiradaBono) setBonoRestantes((n) => n - 1)
 
-    const finales: SimboloSlot[][] = Array.from({ length: 5 }, () => [
-      sortearSimbolo(),
-      sortearSimbolo(),
-      sortearSimbolo(),
-    ])
+    const finales = sortearTablero()
 
     // Detecta si en las primeras columnas caen 2+ Scatters para activar tensión ("Scatter Tease") en los siguientes rodillos
     let scattersPrevios = 0
@@ -310,6 +229,7 @@ export function JuegoSlots({
 
     setCeldasGan(new Set())
     setTrazosGan([])
+    setGruposGan([])
     setUltimoPremio(0)
     setTiradaId((n) => n + 1)
     setRodillos(nuevosRodillos)
@@ -351,32 +271,35 @@ export function JuegoSlots({
           const finT = window.setTimeout(() => {
             setRodillos(null)
             const ev = evaluarTablero(finales, monto, multActual)
+            const premio = limitarPremio(ev.premio, saldo - coste)
+            const extra = tiradasGratis(ev.scatters)
             setCeldasGan(ev.celdasGanadoras)
-            setTrazosGan(ev.trazosGanadores)
-            setUltimoPremio(ev.premio)
+            setTrazosGan(ev.lineas)
+            setGruposGan(ev.grupos)
+            setUltimoPremio(premio)
 
-            if (ev.scatters >= 3) {
-              const extra = ev.scatters >= 4 ? 12 : 8
+            if (esTiradaBono) {
+              setBonoAcumulado((a) => a + premio)
+              setBonoMult((m) => siguienteMultiplicadorBono(m, ev.lineas.length))
+            }
+
+            if (extra > 0) {
               setBonoRestantes((n) => n + extra)
               // Pausa el auto-giro al entrar en el Bono del Lince para disfrutarlo o reanudarlo a voluntad
               if (!esTiradaBono) {
                 setAutoRestantes(0)
-                setBonoMult(2)
-                setBonoAcumulado(ev.premio)
-              } else {
-                setBonoAcumulado((a) => a + ev.premio)
+                setBonoMult(MULTIPLICADOR_INICIAL_BONO)
+                setBonoApuesta(monto)
+                setBonoAcumulado(premio)
               }
               sonidoRareza('reliquia')
               setMensaje(`BONO DEL LINCE ${ev.scatters} Scatters → +${extra} tiradas GRATIS con multiplicador creciente.`)
-            } else if (ev.premio > 0) {
-              if (esTiradaBono) {
-                setBonoAcumulado((a) => a + ev.premio)
-                setBonoMult((m) => Math.min(10, m + 1))
-              }
-              if (ev.premio >= monto * 8) sonidoRareza('legendaria')
-              else sonidoVictoria()
+            } else if (premio > 0) {
+              if (premio >= monto * 8) sonidoRareza('legendaria')
+              else if (premio >= monto) sonidoVictoria()
+              else sonidoMoneda()
               setMensaje(
-                `¡${ev.lineasGanadas} ${ev.lineasGanadas === 1 ? 'línea ganadora' : 'líneas ganadoras'}! Cobras +${ev.premio.toLocaleString('es-ES')} MC${
+                `¡${describirConexiones(ev)}! Cobras +${premio.toLocaleString('es-ES')} MC${
                   esTiradaBono ? ` (Bono x${multActual})` : ''
                 }`,
               )
@@ -384,7 +307,7 @@ export function JuegoSlots({
               setMensaje(esTiradaBono ? 'Tirada gratis sin premio · el multiplicador se mantiene.' : 'Sin premio en esta tirada.')
             }
 
-            onResultado(esTiradaBono ? 0 : monto, ev.premio)
+            onResultado(coste, premio)
           }, 90)
           timersRef.current.push(finT)
         }
@@ -440,7 +363,7 @@ export function JuegoSlots({
                 {enBono ? '★ BONO IMPERIAL DEL LINCE ★' : 'LINCE DE ORO · 5×3 VIP'}
               </p>
               <p className="text-[11px] text-gris">
-                5 líneas de pago · Retorno equilibrado · Multiplicador de bono hasta x10
+                4 iguales donde sea o 3 en línea · Multiplicador de bono hasta x10
               </p>
             </div>
           </div>
@@ -540,21 +463,31 @@ export function JuegoSlots({
                 )
               })}
 
-              {/* Haces láser SVG de las líneas ganadoras */}
-              {!girando && trazosGan.length > 0 && (
+              {/* Haces láser SVG: unen a los agentes que conectan y marcan las líneas ganadoras */}
+              {!girando && (gruposGan.length > 0 || trazosGan.length > 0) && (
                 <svg
                   viewBox="0 0 500 288"
                   preserveAspectRatio="none"
                   className="pointer-events-none absolute inset-0 z-20 size-full"
                   aria-hidden
                 >
+                  {gruposGan.map((g) => (
+                    <polyline
+                      key={g.simbolo.id}
+                      points={g.celdas.map((c) => centroCelda(c.col, c.fila)).join(' ')}
+                      fill="none"
+                      strokeWidth="4"
+                      strokeOpacity="0.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={ESTILO_SIMBOLO[g.simbolo.id].trazo}
+                    />
+                  ))}
                   {trazosGan.map((trazo) => {
-                    const puntos = trazo.filas
-                      .map((fila, col) => `${col * 100 + 50},${fila * 96 + 48}`)
-                      .join(' ')
+                    const puntos = trazo.filas.map((fila, col) => centroCelda(col, fila)).join(' ')
                     const puntosActivos = trazo.filas
                       .slice(0, trazo.seguidos)
-                      .map((fila, col) => `${col * 100 + 50},${fila * 96 + 48}`)
+                      .map((fila, col) => centroCelda(col, fila))
                       .join(' ')
                     return (
                       <g key={trazo.indice}>
@@ -748,37 +681,55 @@ export function JuegoSlots({
 
           {/* Tabla de pagos con iconos */}
           <div className="grid gap-1.5 border-t border-oro/20 pt-3 text-xs text-gris">
-            <p className="font-semibold text-oro-brillo">
-              Tabla de Pagos (3 / 4 / 5)
+            <p className="font-semibold text-oro-brillo">Tabla de Pagos (× tu apuesta)</p>
+            <table className="w-full">
+              <thead>
+                <tr className="text-[10px] text-gris">
+                  <th className="text-left font-semibold">Agente</th>
+                  <th className="pb-1 text-right leading-tight font-semibold">
+                    Donde sea
+                    <br />4 · 5 · 6+
+                  </th>
+                  <th className="pb-1 text-right leading-tight font-semibold">
+                    En línea
+                    <br />3 · 4 · 5
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...SIMBOLOS_SLOT]
+                  .filter((s) => !s.esScatter)
+                  .reverse()
+                  .map((s) => {
+                    const icono = s.agente ? agentes[claveValorant(s.agente)]?.icono : null
+                    return (
+                      <tr key={s.id} className="border-t border-linea/25">
+                        <td className="py-1">
+                          <span className="flex items-center gap-1.5">
+                            {s.esWild ? (
+                              <Crown size={14} className="text-oro-brillo" aria-hidden />
+                            ) : icono ? (
+                              <img src={icono} alt="" className="size-4 rounded-xs object-cover" />
+                            ) : null}
+                            <span className={s.esWild ? 'font-bold text-oro-brillo' : 'text-hueso/90'}>{s.nombre}</span>
+                          </span>
+                        </td>
+                        <td className="text-right text-[11px] whitespace-nowrap text-verde tabular-nums">
+                          {s.esWild ? '–' : formatoPagos(s.pagosGrupo)}
+                        </td>
+                        <td className="text-right text-[11px] whitespace-nowrap text-oro tabular-nums">
+                          {formatoPagos(s.pagosLinea)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+              </tbody>
+            </table>
+            <p className="text-[11px]">
+              Si conectan varios, se suman. Las líneas empiezan por la izquierda y el WILD solo cuenta en ellas.
             </p>
-            {[...SIMBOLOS_SLOT]
-              .filter((s) => !s.esScatter)
-              .reverse()
-              .map((s) => {
-                const icono = s.agente ? agentes[claveValorant(s.agente)]?.icono : null
-                return (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between border-b border-linea/25 pb-1 last:border-none"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      {s.esWild ? (
-                        <Crown size={14} className="text-oro-brillo" aria-hidden />
-                      ) : icono ? (
-                        <img src={icono} alt="" className="size-4 rounded-xs object-cover" />
-                      ) : null}
-                      <span className={s.esWild ? 'font-bold text-oro-brillo' : 'text-hueso/90'}>
-                        {s.nombre}
-                      </span>
-                    </span>
-                    <span className="font-mono text-[11px] text-oro tabular-nums">
-                      x{s.pagos[0]} · x{s.pagos[1]} · x{s.pagos[2]}
-                    </span>
-                  </div>
-                )
-              })}
             <div className="mt-1 rounded-xs border border-oro/30 bg-oro/10 p-2 text-[11px] text-oro-brillo">
-              <b>LINCE SCATTER:</b> 3 o 4+ en cualquier posición activan <b>8 o 12 tiradas GRATIS</b> con multiplicador creciente (+1x por cada victoria).
+              <b>LINCE SCATTER:</b> 3 o 4+ en cualquier posición activan <b>8 o 12 tiradas GRATIS</b>. El multiplicador sube +1 con cada tirada que haga línea.
             </div>
           </div>
         </div>

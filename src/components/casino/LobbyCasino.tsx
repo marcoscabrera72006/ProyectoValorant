@@ -68,10 +68,10 @@ export const CATALOGO_SALAS_CASINO: readonly InfoSalaCasino[] = [
     subtitulo: 'Tragaperras con Bono',
     etiqueta: 'Bono 8–12 Gratis',
     categoria: 'juegos',
-    resumen: '5 líneas activas con comodín WILD y 3+ Linces Scatter que activan tiradas gratis con multiplicador.',
+    resumen: '4 agentes iguales en cualquier sitio ya dan premio, más 5 líneas con comodín WILD y tiradas gratis con 3+ Linces.',
     pasos: [
       'Elige tu apuesta o activa Auto-Giro (10, 25, 50 o ∞).',
-      'Junta 3 o más agentes iguales desde el primer rodillo en cualquiera de las 5 líneas.',
+      'Junta 4 o más agentes iguales donde sea, o 3 o más seguidos en una de las 5 líneas empezando por la izquierda.',
       'Con 3+ Linces Scatter entras al Bono Gratis con multiplicador creciente hasta x10.',
     ],
     acento: 'from-amber-500/22 via-amber-950/35 to-fondo',

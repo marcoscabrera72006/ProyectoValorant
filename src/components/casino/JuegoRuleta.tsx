@@ -16,7 +16,19 @@ const FICHAS = [
   { valor: 50, color: 'border-derrota bg-red-700 text-white' },
   { valor: 100, color: 'border-gris bg-zinc-900 text-hueso' },
   { valor: 500, color: 'border-oro-brillo bg-oro text-fondo' },
+  { valor: 1000, color: 'border-fuchsia-300 bg-fuchsia-700 text-white' },
+  { valor: 2500, color: 'border-amber-200 bg-amber-700 text-white' },
+  { valor: 5000, color: 'border-cyan-200 bg-cyan-800 text-white' },
+  { valor: 10000, color: 'border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-fondo' },
 ] as const
+
+function formatearValorFicha(valor: number): string {
+  if (valor >= 1000) {
+    const miles = valor / 1000
+    return `${Number.isInteger(miles) ? miles : miles.toFixed(1)}k`
+  }
+  return String(valor)
+}
 
 const FILAS_TABLERO = [
   [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36],
@@ -26,20 +38,28 @@ const FILAS_TABLERO = [
 
 function FichaPuesta({ monto }: { monto: number }) {
   const estilo =
-    monto >= 500
-      ? 'border-oro-brillo bg-oro text-fondo'
-      : monto >= 100
-        ? 'border-hueso bg-zinc-900 text-hueso'
-        : monto >= 50
-          ? 'border-red-300 bg-red-700 text-white'
-          : monto >= 25
-            ? 'border-emerald-300 bg-emerald-600 text-white'
-            : 'border-sky-300 bg-sky-600 text-white'
+    monto >= 10000
+      ? 'border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-fondo'
+      : monto >= 5000
+        ? 'border-cyan-200 bg-cyan-800 text-white'
+        : monto >= 2500
+          ? 'border-amber-200 bg-amber-700 text-white'
+          : monto >= 1000
+            ? 'border-fuchsia-300 bg-fuchsia-700 text-white'
+            : monto >= 500
+              ? 'border-oro-brillo bg-oro text-fondo'
+              : monto >= 100
+                ? 'border-hueso bg-zinc-900 text-hueso'
+                : monto >= 50
+                  ? 'border-red-300 bg-red-700 text-white'
+                  : monto >= 25
+                    ? 'border-emerald-300 bg-emerald-600 text-white'
+                    : 'border-sky-300 bg-sky-600 text-white'
   return (
     <span
       className={`pointer-events-none absolute top-1/2 left-1/2 z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed text-[9px] font-extrabold shadow-md tabular-nums ${estilo}`}
     >
-      {monto >= 1000 ? `${(monto / 1000).toFixed(1)}k` : monto}
+      {formatearValorFicha(monto)}
     </span>
   )
 }
@@ -499,7 +519,7 @@ export function JuegoRuleta({
                     activa ? 'scale-110 ring-2 ring-oro-brillo ring-offset-2 ring-offset-carta' : 'opacity-75 hover:opacity-100'
                   }`}
                 >
-                  {f.valor}
+                  {formatearValorFicha(f.valor)}
                 </button>
               )
             })}

@@ -6,6 +6,10 @@ import type { EstadoCasinoJugador } from './casino'
  * `casino_aplicar_cambio` lo aplica sobre el saldo que haya en ese momento.
  * `aplicarCambio` hace aquí la misma cuenta que esa función: se cambian en los dos sitios.
  */
+
+/** Mil billones de MC. Por encima, los números de JavaScript ya no son exactos. */
+export const TOPE_CASINO = 1_000_000_000_000_000
+
 export interface FilaCasinoPerfil {
   perfil_id: string
   saldo: number
@@ -112,8 +116,8 @@ function sumarInventarios(a: Record<string, number>, b: Record<string, number>):
 export function aplicarCambio(estado: EstadoCasinoJugador, cambio: CambioCasino): EstadoCasinoJugador {
   const { fijar } = cambio
   return {
-    saldo: Math.max(0, estado.saldo + cambio.saldo),
-    gananciaNeta: estado.gananciaNeta + cambio.ganancia_neta,
+    saldo: Math.min(TOPE_CASINO, Math.max(0, estado.saldo + cambio.saldo)),
+    gananciaNeta: Math.min(TOPE_CASINO, Math.max(-TOPE_CASINO, estado.gananciaNeta + cambio.ganancia_neta)),
     sobresAbiertos: Math.max(0, estado.sobresAbiertos + cambio.sobres_abiertos),
     cartas: Object.fromEntries(
       Object.entries(sumarInventarios(estado.cartas, cambio.cartas)).filter(([, cantidad]) => cantidad > 0),

@@ -44,6 +44,8 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 >
 > **Saldo del Casino que no se pisa: hecho el 28/12/2026** (migración `casino_guardar_por_cambios`). Ya están las columnas `revision` y `cambios_aplicados` de `casino_perfiles`, la función `casino_aplicar_cambio`, el antifraude corregido y `casino_perfiles` en tiempo real.
 >
+> **Premios enormes del Casino: hecho el 28/12/2026** (migración `casino_premios_enormes`). `saldo`, `ganancia_neta` y `apuesta_mc` ya son `bigint`, con un tope de mil billones de MC.
+>
 > **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #37, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >
 > **Agent Pool por 3 tiers en Perfiles (PR #38): hecho el 25/12/2026** (migración `agent_pool_tres_niveles`). Ya está la columna `perfiles.agentes_tiers`. Los niveles elegidos antes de esa fecha no se guardaron: cada jugador tiene que volver a marcarlos en su perfil.

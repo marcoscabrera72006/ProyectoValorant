@@ -7,6 +7,7 @@ import {
   crearCambio,
   crearSincroCasino,
   desdeFilaRemota,
+  TOPE_CASINO,
   type CambioCasino,
   type FilaCasinoPerfil,
   type RespuestaCambio,
@@ -161,4 +162,14 @@ test('una lectura vieja que llega tarde no pisa el saldo nuevo', async () => {
   await unRato()
   p.sincro.recibir(lecturaVieja)
   assert.equal(p.saldo, 1250)
+})
+
+test('un premio de miles de millones se cuenta entero y el saldo no pasa del tope', () => {
+  const rico = jugador({ saldo: 200_000_000 })
+  const pleno = aplicarCambio(rico, crearCambio({ saldo: 7_000_000_000, ganancia_neta: 7_000_000_000 }))
+  assert.equal(pleno.saldo, 7_200_000_000)
+  assert.equal(pleno.gananciaNeta, 7_000_000_000)
+  const disparate = aplicarCambio(pleno, crearCambio({ saldo: 1e30, ganancia_neta: -1e30 }))
+  assert.equal(disparate.saldo, TOPE_CASINO)
+  assert.equal(disparate.gananciaNeta, -TOPE_CASINO)
 })

@@ -1004,13 +1004,13 @@ on conflict (nombre) do nothing;
 -- Casino aislado (saldos, colecciones de cartas y ofertas de tradeo entre miembros).
 create table if not exists public.casino_perfiles (
   perfil_id uuid primary key references public.perfiles(id) on delete cascade,
-  saldo integer not null default 1000 check (saldo >= 0),
+  saldo bigint not null default 1000 check (saldo >= 0),
   ultimo_bonus_dia text,
   ultimo_rescate_dia text,
   cartas jsonb not null default '{}'::jsonb,
   carta_destacada_id text,
   sobres_abiertos integer not null default 0 check (sobres_abiertos >= 0),
-  ganancia_neta integer not null default 0,
+  ganancia_neta bigint not null default 0,
   partidas_cobradas text[] not null default '{}',
   bonus_entreno_semana text,
   actualizado timestamptz not null default now()
@@ -1018,6 +1018,8 @@ create table if not exists public.casino_perfiles (
 -- `revision` sube con cada cambio y `cambios_aplicados` recuerda los últimos ids de `casino_aplicar_cambio`.
 alter table public.casino_perfiles add column if not exists revision bigint not null default 0;
 alter table public.casino_perfiles add column if not exists cambios_aplicados text[] not null default '{}';
+-- Con `integer` no cabían más de 2.147 millones y un premio más grande no se guardaba.
+alter table public.casino_perfiles alter column saldo type bigint, alter column ganancia_neta type bigint;
 
 create table if not exists public.casino_tradeos (
   id text primary key,
@@ -1192,7 +1194,10 @@ language plpgsql set search_path = '' as $$
 declare
   v public.casino_perfiles;
   v_id text := p_cambio->>'id';
-  v_saldo bigint := coalesce((p_cambio->>'saldo')::bigint, 0);
+  -- El mismo tope que TOPE_CASINO en la web: por encima, el navegador ya no cuenta exacto.
+  v_tope constant numeric := 1000000000000000;
+  v_saldo numeric := trunc(coalesce((p_cambio->>'saldo')::numeric, 0));
+  v_ganancia numeric := trunc(coalesce((p_cambio->>'ganancia_neta')::numeric, 0));
   v_fijar jsonb := coalesce(p_cambio->'fijar', '{}');
   v_cobradas text[] := array(select jsonb_array_elements_text(coalesce(p_cambio->'partidas_cobradas', '[]')));
 begin
@@ -1222,8 +1227,8 @@ begin
 
   perform set_config('casino.por_funcion', 'si', true);
   update public.casino_perfiles set
-    saldo = least(2147483647, greatest(0, v.saldo + v_saldo)),
-    ganancia_neta = v.ganancia_neta + coalesce((p_cambio->>'ganancia_neta')::integer, 0),
+    saldo = least(v_tope, greatest(0, v.saldo + v_saldo)),
+    ganancia_neta = least(v_tope, greatest(-v_tope, v.ganancia_neta + v_ganancia)),
     sobres_abiertos = greatest(0, v.sobres_abiertos + coalesce((p_cambio->>'sobres_abiertos')::integer, 0)),
     cartas = (
       select coalesce(jsonb_object_agg(id, cantidad), '{}')
@@ -1258,7 +1263,7 @@ create table if not exists public.casino_salas_pvp (
   creador_id uuid not null references public.perfiles(id) on delete cascade,
   creador_nombre text not null,
   creador_lado text not null default 'oro' check (creador_lado in ('oro', 'negro')),
-  apuesta_mc integer not null default 0 check (apuesta_mc >= 0),
+  apuesta_mc bigint not null default 0 check (apuesta_mc >= 0),
   creador_cartas text[] not null default '{}',
   rival_id uuid references public.perfiles(id) on delete set null,
   rival_nombre text,
@@ -1270,6 +1275,8 @@ create table if not exists public.casino_salas_pvp (
   creado timestamptz not null default now(),
   resuelto_en timestamptz
 );
+
+alter table public.casino_salas_pvp alter column apuesta_mc type bigint;
 
 create index if not exists casino_salas_pvp_estado_creado_idx
   on public.casino_salas_pvp (estado, creado desc);

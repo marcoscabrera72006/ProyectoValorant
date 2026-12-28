@@ -9,7 +9,7 @@ export interface SimboloSlot {
   agente?: string
   /** Cuanto más peso, más sale. */
   peso: number
-  /** 3, 4 y 5 seguidos en una línea, empezando por la izquierda. */
+  /** 3, 4 y 5 seguidos en una línea. Un rodillo entero del mismo agente paga como 3. */
   pagosLinea: readonly [number, number, number]
   /** 4, 5 y 6 o más repartidos por cualquier parte del tablero. */
   pagosGrupo: readonly [number, number, number]
@@ -29,8 +29,9 @@ export const SIMBOLOS_SLOT: readonly SimboloSlot[] = [
   { id: 'raze', nombre: 'Raze', agente: 'Raze', peso: 11, pagosLinea: [1.1, 3.8, 11], pagosGrupo: [0.4, 0.8, 2] },
   { id: 'reyna', nombre: 'Reyna', agente: 'Reyna', peso: 8, pagosLinea: [1.3, 4.5, 14], pagosGrupo: [0.6, 1.5, 4] },
   { id: 'jett', nombre: 'Jett', agente: 'Jett', peso: 6, pagosLinea: [1.8, 7, 24], pagosGrupo: [0.8, 2.5, 8] },
-  { id: 'wild', nombre: 'WILD', peso: 4, pagosLinea: [3, 12, 40], pagosGrupo: SIN_PAGO, esWild: true },
-  { id: 'scatter', nombre: 'LINCE SCATTER', peso: 5, pagosLinea: SIN_PAGO, pagosGrupo: SIN_PAGO, esScatter: true },
+  { id: 'wild', nombre: 'WILD', peso: 3, pagosLinea: [3, 12, 40], pagosGrupo: SIN_PAGO, esWild: true },
+  // El bono es casi un tercio de lo que devuelve la máquina: una décima de peso aquí mueve el total unos 3 puntos.
+  { id: 'scatter', nombre: 'LINCE SCATTER', peso: 3.8, pagosLinea: SIN_PAGO, pagosGrupo: SIN_PAGO, esScatter: true },
 ]
 
 export const RODILLOS_SLOT = 5
@@ -51,13 +52,17 @@ export const LINEAS_PAGO: readonly { filas: FilasLinea; color: string; etiqueta:
 ]
 
 export interface LineaGanadora {
+  simbolo: SimboloSlot
   indice: number
+  /** Rodillo en el que empieza el tramo que paga. */
+  inicio: number
   seguidos: number
   filas: FilasLinea
   color: string
   pago: number
 }
 
+/** Casillas del mismo agente que pagan sin ser una línea: 4 o más donde sea, o un rodillo entero. */
 export interface GrupoGanador {
   simbolo: SimboloSlot
   /** De izquierda a derecha y de arriba abajo. */
@@ -70,6 +75,7 @@ export interface ResultadoTablero {
   celdasGanadoras: Set<string>
   scatters: number
   lineas: LineaGanadora[]
+  verticales: GrupoGanador[]
   grupos: GrupoGanador[]
 }
 
@@ -90,15 +96,42 @@ export function sortearTablero(rng: () => number = Math.random): SimboloSlot[][]
 // El margen evita que 100 × 1,1 (110,00000000000001) o 100 × 1,15 (114,99999999999999) pierdan una moneda.
 const pagar = (apuesta: number, multiplicador: number) => Math.floor(apuesta * multiplicador + 1e-6)
 
+/**
+ * Tramos de 3 o más seguidos del mismo agente dentro de una línea. El WILD vale por cualquiera: en «Sova Sova WILD
+ * Jett Jett» conectan los dos. Un tramo solo de WILD paga como WILD si no tiene al lado un agente que lo aproveche.
+ */
+function buscarTramos(seq: SimboloSlot[]): { simbolo: SimboloSlot; inicio: number; seguidos: number }[] {
+  const presentes = SIMBOLOS_SLOT.filter((s) => !s.esScatter && seq.includes(s))
+  return presentes.flatMap((simbolo) => {
+    const vale = (s: SimboloSlot | undefined) => s !== undefined && (s === simbolo || s.esWild === true)
+    return seq.flatMap((s, inicio) => {
+      if (!vale(s) || vale(seq[inicio - 1])) return []
+      const corte = seq.findIndex((x, i) => i > inicio && !vale(x))
+      const fin = corte === -1 ? seq.length : corte
+      const seguidos = fin - inicio
+      const loUsaUnAgente = simbolo.esWild && [seq[inicio - 1], seq[fin]].some((x) => x && !x.esScatter)
+      if (seguidos < 3 || loUsaUnAgente || !seq.slice(inicio, fin).includes(simbolo)) return []
+      return [{ simbolo, inicio, seguidos }]
+    })
+  })
+}
+
+/** Las horizontales pagan empiecen en el rodillo que empiecen; las dos en V, solo desde la izquierda. */
 function buscarLineas(matriz: SimboloSlot[][], apuesta: number): LineaGanadora[] {
   return LINEAS_PAGO.flatMap((def, indice) => {
-    const seq = def.filas.map((fila, col) => matriz[col][fila])
-    const objetivo = seq.find((s) => !s.esWild && !s.esScatter) ?? (seq[0].esWild ? seq[0] : null)
-    if (!objetivo) return []
-    const corte = seq.findIndex((s) => s.id !== objetivo.id && !s.esWild)
-    const seguidos = corte === -1 ? seq.length : corte
-    if (seguidos < 3) return []
-    return [{ indice, seguidos, filas: def.filas, color: def.color, pago: pagar(apuesta, objetivo.pagosLinea[seguidos - 3]) }]
+    const esHorizontal = def.filas.every((fila) => fila === def.filas[0])
+    return buscarTramos(def.filas.map((fila, col) => matriz[col][fila]))
+      .filter((t) => esHorizontal || t.inicio === 0)
+      .map((t) => ({ ...t, indice, filas: def.filas, color: def.color, pago: pagar(apuesta, t.simbolo.pagosLinea[t.seguidos - 3]) }))
+  })
+}
+
+/** 3 iguales en vertical: un rodillo entero del mismo agente. El WILD no cuenta aquí. */
+function buscarVerticales(matriz: SimboloSlot[][], apuesta: number): GrupoGanador[] {
+  return matriz.flatMap((rodillo, col) => {
+    const simbolo = rodillo[0]
+    if (simbolo.esWild || simbolo.esScatter || rodillo.some((s) => s.id !== simbolo.id)) return []
+    return [{ simbolo, celdas: rodillo.map((_, fila) => ({ col, fila })), pago: pagar(apuesta, simbolo.pagosLinea[0]) }]
   })
 }
 
@@ -114,31 +147,43 @@ function buscarGrupos(matriz: SimboloSlot[][], apuesta: number): GrupoGanador[] 
   })
 }
 
+export function celdasDeLinea({ filas, inicio, seguidos }: LineaGanadora): { col: number; fila: number }[] {
+  return filas.map((fila, col) => ({ col, fila })).slice(inicio, inicio + seguidos)
+}
+
+/** Todo lo que conecta se paga y se suma, sea del mismo agente o de varios. */
 export function evaluarTablero(matriz: SimboloSlot[][], apuesta: number, multiplicadorBono: number): ResultadoTablero {
   const lineas = buscarLineas(matriz, apuesta)
+  const verticales = buscarVerticales(matriz, apuesta)
   const grupos = buscarGrupos(matriz, apuesta)
   const celdasScatter = matriz.flatMap((rodillo, col) =>
     rodillo.flatMap((s, fila) => (s.esScatter ? [`${col}-${fila}`] : [])),
   )
-  const premioBase = [...lineas, ...grupos].reduce((a, g) => a + g.pago, 0)
+  const premioBase = [...lineas, ...verticales, ...grupos].reduce((a, g) => a + g.pago, 0)
 
   return {
     premio: premioBase * multiplicadorBono,
     celdasGanadoras: new Set([
-      ...lineas.flatMap((l) => l.filas.slice(0, l.seguidos).map((fila, col) => `${col}-${fila}`)),
-      ...grupos.flatMap((g) => g.celdas.map((c) => `${c.col}-${c.fila}`)),
+      ...lineas.flatMap((l) => celdasDeLinea(l).map((c) => `${c.col}-${c.fila}`)),
+      ...[...verticales, ...grupos].flatMap((g) => g.celdas.map((c) => `${c.col}-${c.fila}`)),
       ...(tiradasGratis(celdasScatter.length) > 0 ? celdasScatter : []),
     ]),
     scatters: celdasScatter.length,
     lineas,
+    verticales,
     grupos,
   }
 }
 
-/** «1 línea + 4 Jett»: lo que ha conectado en la tirada. */
-export function describirConexiones({ lineas, grupos }: Pick<ResultadoTablero, 'lineas' | 'grupos'>): string {
+/** «3 Omen en línea + 3 Sova en vertical + 4 Jett»: lo que ha conectado en la tirada. */
+export function describirConexiones({
+  lineas,
+  verticales,
+  grupos,
+}: Pick<ResultadoTablero, 'lineas' | 'verticales' | 'grupos'>): string {
   return [
-    ...(lineas.length > 0 ? [`${lineas.length} ${lineas.length === 1 ? 'línea' : 'líneas'}`] : []),
+    ...lineas.map((l) => `${l.seguidos} ${l.simbolo.nombre} en línea`),
+    ...verticales.map((v) => `3 ${v.simbolo.nombre} en vertical`),
     ...grupos.map((g) => `${g.celdas.length} ${g.simbolo.nombre}`),
   ].join(' + ')
 }
@@ -154,14 +199,4 @@ export const MULTIPLICADOR_MAXIMO_BONO = 10
 /** Solo lo suben las líneas: los grupos salen tan a menudo que el bono se dispararía. */
 export function siguienteMultiplicadorBono(actual: number, lineas: number): number {
   return lineas > 0 ? Math.min(MULTIPLICADOR_MAXIMO_BONO, actual + 1) : actual
-}
-
-/**
- * `casino_perfiles.saldo` y `ganancia_neta` son `integer` (tope 2.147.483.647) y la base rechaza la jugada entera
- * si se pasan. Se deja margen porque la ganancia neta puede ir algo por delante del saldo.
- */
-export const SALDO_MAXIMO_SLOTS = 2_000_000_000
-
-export function limitarPremio(premio: number, saldoTrasApostar: number): number {
-  return Math.min(premio, Math.max(0, SALDO_MAXIMO_SLOTS - saldoTrasApostar))
 }

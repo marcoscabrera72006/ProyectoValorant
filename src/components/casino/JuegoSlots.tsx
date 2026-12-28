@@ -15,9 +15,9 @@ import {
   LINEAS_PAGO,
   MULTIPLICADOR_INICIAL_BONO,
   SIMBOLOS_SLOT,
+  celdasDeLinea,
   describirConexiones,
   evaluarTablero,
-  limitarPremio,
   siguienteMultiplicadorBono,
   sortearSimbolo,
   sortearTablero,
@@ -144,7 +144,7 @@ export function JuegoSlots({
   const [bonoMult, setBonoMult] = useState(MULTIPLICADOR_INICIAL_BONO)
   const [bonoApuesta, setBonoApuesta] = useState(0)
   const [bonoAcumulado, setBonoAcumulado] = useState(0)
-  const [mensaje, setMensaje] = useState('4 iguales en cualquier sitio conectan · 3+ LINCES activan el Bono de Tiradas Gratis.')
+  const [mensaje, setMensaje] = useState('4 iguales donde sea o 3 seguidos conectan · 3+ LINCES activan el Bono de Tiradas Gratis.')
 
   const timersRef = useRef<number[]>([])
   const rafRef = useRef<number | null>(null)
@@ -271,11 +271,11 @@ export function JuegoSlots({
           const finT = window.setTimeout(() => {
             setRodillos(null)
             const ev = evaluarTablero(finales, monto, multActual)
-            const premio = limitarPremio(ev.premio, saldo - coste)
+            const premio = ev.premio
             const extra = tiradasGratis(ev.scatters)
             setCeldasGan(ev.celdasGanadoras)
             setTrazosGan(ev.lineas)
-            setGruposGan(ev.grupos)
+            setGruposGan([...ev.verticales, ...ev.grupos])
             setUltimoPremio(premio)
 
             if (esTiradaBono) {
@@ -363,7 +363,7 @@ export function JuegoSlots({
                 {enBono ? '★ BONO IMPERIAL DEL LINCE ★' : 'LINCE DE ORO · 5×3 VIP'}
               </p>
               <p className="text-[11px] text-gris">
-                4 iguales donde sea o 3 en línea · Multiplicador de bono hasta x10
+                4 iguales donde sea o 3 seguidos en horizontal o vertical · Bono hasta x10
               </p>
             </div>
           </div>
@@ -471,9 +471,9 @@ export function JuegoSlots({
                   className="pointer-events-none absolute inset-0 z-20 size-full"
                   aria-hidden
                 >
-                  {gruposGan.map((g) => (
+                  {gruposGan.map((g, i) => (
                     <polyline
-                      key={g.simbolo.id}
+                      key={i}
                       points={g.celdas.map((c) => centroCelda(c.col, c.fila)).join(' ')}
                       fill="none"
                       strokeWidth="4"
@@ -485,12 +485,10 @@ export function JuegoSlots({
                   ))}
                   {trazosGan.map((trazo) => {
                     const puntos = trazo.filas.map((fila, col) => centroCelda(col, fila)).join(' ')
-                    const puntosActivos = trazo.filas
-                      .slice(0, trazo.seguidos)
-                      .map((fila, col) => centroCelda(col, fila))
-                      .join(' ')
+                    const activas = celdasDeLinea(trazo)
+                    const puntosActivos = activas.map((c) => centroCelda(c.col, c.fila)).join(' ')
                     return (
-                      <g key={trazo.indice}>
+                      <g key={`${trazo.indice}-${trazo.inicio}`}>
                         <polyline
                           points={puntos}
                           fill="none"
@@ -509,11 +507,11 @@ export function JuegoSlots({
                           className="slot-laser"
                           style={{ filter: `drop-shadow(0 0 8px ${trazo.color})` }}
                         />
-                        {trazo.filas.slice(0, trazo.seguidos).map((fila, col) => (
+                        {activas.map(({ col, fila }) => (
                           <circle
                             key={col}
                             cx={col * 100 + 50}
-                            cy={fila * 96 + 48}
+                            cy={fila * ALTO_CELDA + ALTO_CELDA / 2}
                             r="6"
                             fill="#09090b"
                             stroke={trazo.color}
@@ -726,7 +724,7 @@ export function JuegoSlots({
               </tbody>
             </table>
             <p className="text-[11px]">
-              Si conectan varios, se suman. Las líneas empiezan por la izquierda y el WILD solo cuenta en ellas.
+              3 iguales en vertical pagan como 3 en línea. Las horizontales valen empiecen donde empiecen; las líneas 4 y 5 (en V), solo desde la izquierda. El WILD solo cuenta en las líneas. Si conectan varios agentes, cobras todos.
             </p>
             <div className="mt-1 rounded-xs border border-oro/30 bg-oro/10 p-2 text-[11px] text-oro-brillo">
               <b>LINCE SCATTER:</b> 3 o 4+ en cualquier posición activan <b>8 o 12 tiradas GRATIS</b>. El multiplicador sube +1 con cada tirada que haga línea.

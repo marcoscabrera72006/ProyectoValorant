@@ -20,6 +20,7 @@ const FICHAS = [
   { valor: 2500, color: 'border-amber-200 bg-amber-700 text-white' },
   { valor: 5000, color: 'border-cyan-200 bg-cyan-800 text-white' },
   { valor: 10000, color: 'border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-fondo' },
+  { valor: 100000, color: 'border-oro-oscuro bg-hueso text-fondo' },
 ] as const
 
 function formatearValorFicha(valor: number): string {
@@ -38,26 +39,28 @@ const FILAS_TABLERO = [
 
 function FichaPuesta({ monto }: { monto: number }) {
   const estilo =
-    monto >= 10000
-      ? 'border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-fondo'
-      : monto >= 5000
-        ? 'border-cyan-200 bg-cyan-800 text-white'
-        : monto >= 2500
-          ? 'border-amber-200 bg-amber-700 text-white'
-          : monto >= 1000
-            ? 'border-fuchsia-300 bg-fuchsia-700 text-white'
-            : monto >= 500
-              ? 'border-oro-brillo bg-oro text-fondo'
-              : monto >= 100
-                ? 'border-hueso bg-zinc-900 text-hueso'
-                : monto >= 50
-                  ? 'border-red-300 bg-red-700 text-white'
-                  : monto >= 25
-                    ? 'border-emerald-300 bg-emerald-600 text-white'
-                    : 'border-sky-300 bg-sky-600 text-white'
+    monto >= 100000
+      ? 'border-oro-oscuro bg-hueso text-fondo'
+      : monto >= 10000
+        ? 'border-oro-brillo bg-gradient-to-br from-oro-brillo via-oro to-oro-oscuro text-fondo'
+        : monto >= 5000
+          ? 'border-cyan-200 bg-cyan-800 text-white'
+          : monto >= 2500
+            ? 'border-amber-200 bg-amber-700 text-white'
+            : monto >= 1000
+              ? 'border-fuchsia-300 bg-fuchsia-700 text-white'
+              : monto >= 500
+                ? 'border-oro-brillo bg-oro text-fondo'
+                : monto >= 100
+                  ? 'border-hueso bg-zinc-900 text-hueso'
+                  : monto >= 50
+                    ? 'border-red-300 bg-red-700 text-white'
+                    : monto >= 25
+                      ? 'border-emerald-300 bg-emerald-600 text-white'
+                      : 'border-sky-300 bg-sky-600 text-white'
   return (
     <span
-      className={`pointer-events-none absolute top-1/2 left-1/2 z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed text-[9px] font-extrabold shadow-md tabular-nums ${estilo}`}
+      className={`pointer-events-none absolute top-1/2 left-1/2 z-10 grid h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed px-0.5 text-[9px] whitespace-nowrap font-extrabold shadow-md tabular-nums ${estilo}`}
     >
       {formatearValorFicha(monto)}
     </span>

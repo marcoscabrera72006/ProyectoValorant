@@ -1015,6 +1015,9 @@ create table if not exists public.casino_perfiles (
   bonus_entreno_semana text,
   actualizado timestamptz not null default now()
 );
+-- `revision` sube con cada cambio y `cambios_aplicados` recuerda los últimos ids de `casino_aplicar_cambio`.
+alter table public.casino_perfiles add column if not exists revision bigint not null default 0;
+alter table public.casino_perfiles add column if not exists cambios_aplicados text[] not null default '{}';
 
 create table if not exists public.casino_tradeos (
   id text primary key,
@@ -1087,9 +1090,27 @@ declare
   v_existe_partida boolean;
   v_fraude boolean := false;
 begin
+  if tg_op = 'UPDATE' then
+    new.revision := old.revision + 1;
+  end if;
+
   -- Permite ediciones administrativas directas desde el SQL Editor de Supabase.
   if auth.uid() is null then
     return new;
+  end if;
+
+  -- Un upsert pasa primero por aquí como INSERT aunque la fila ya exista, y lo que se toque llega al UPDATE.
+  -- Sin esta salida, quien tuviera cobrada una partida que ya no vale volvía a 1.000 en cada jugada.
+  if tg_op = 'INSERT' and exists (select 1 from public.casino_perfiles c where c.perfil_id = new.perfil_id) then
+    return new;
+  end if;
+
+  -- Pestañas con la web antigua: guardan la fila entera con el saldo que recuerdan. Solo pueden bajarlo si la
+  -- bajada cuadra con lo perdido jugando; si no, es que el saldo cambió fuera y lo estarían borrando.
+  if tg_op = 'UPDATE' and new.saldo < old.saldo
+     and new.saldo <> old.saldo + new.ganancia_neta - old.ganancia_neta
+     and current_setting('casino.por_funcion', true) is distinct from 'si' then
+    new.saldo := old.saldo;
   end if;
 
   -- 1. Convierte cualquier UUID antiguo de v_old que tenga riot_match_id conocido a su clave 'riot:<id>'
@@ -1162,6 +1183,74 @@ create trigger blindar_casino_perfil
   before insert or update on public.casino_perfiles
   for each row execute function privado.blindar_casino_perfil();
 
+-- Única forma de guardar el Casino desde la web: suma o resta sobre lo que haya en la fila en ese momento, así
+-- que no pisa lo que cambie otra pestaña, un rival o alguien a mano. Hace la misma cuenta que `aplicarCambio`
+-- en src/lib/sincroCasino.ts. Repetir un cambio con el mismo id no hace nada.
+create or replace function public.casino_aplicar_cambio(p_perfil_id uuid, p_cambio jsonb)
+returns public.casino_perfiles
+language plpgsql set search_path = '' as $$
+declare
+  v public.casino_perfiles;
+  v_id text := p_cambio->>'id';
+  v_saldo bigint := coalesce((p_cambio->>'saldo')::bigint, 0);
+  v_fijar jsonb := coalesce(p_cambio->'fijar', '{}');
+  v_cobradas text[] := array(select jsonb_array_elements_text(coalesce(p_cambio->'partidas_cobradas', '[]')));
+begin
+  if coalesce(v_id, '') = '' then
+    raise exception 'El cambio no trae id';
+  end if;
+
+  select * into v from public.casino_perfiles where perfil_id = p_perfil_id for update;
+  if not found then
+    insert into public.casino_perfiles (perfil_id) values (p_perfil_id) on conflict (perfil_id) do nothing;
+    select * into strict v from public.casino_perfiles where perfil_id = p_perfil_id for update;
+  end if;
+
+  if v_id = any(v.cambios_aplicados) then
+    return v;
+  end if;
+
+  -- Dos pestañas que cobran lo mismo: la segunda no suma nada.
+  if v_saldo > 0 and (
+    v_cobradas && v.partidas_cobradas
+    or v_fijar->>'ultimo_bonus_dia' = v.ultimo_bonus_dia
+    or v_fijar->>'ultimo_rescate_dia' = v.ultimo_rescate_dia
+    or v_fijar->>'bonus_entreno_semana' = v.bonus_entreno_semana
+  ) then
+    return v;
+  end if;
+
+  perform set_config('casino.por_funcion', 'si', true);
+  update public.casino_perfiles set
+    saldo = least(2147483647, greatest(0, v.saldo + v_saldo)),
+    ganancia_neta = v.ganancia_neta + coalesce((p_cambio->>'ganancia_neta')::integer, 0),
+    sobres_abiertos = greatest(0, v.sobres_abiertos + coalesce((p_cambio->>'sobres_abiertos')::integer, 0)),
+    cartas = (
+      select coalesce(jsonb_object_agg(id, cantidad), '{}')
+      from (
+        select id, sum(n) as cantidad
+        from (
+          select key as id, value::integer as n from jsonb_each_text(v.cartas)
+          union all
+          select key, value::integer from jsonb_each_text(coalesce(p_cambio->'cartas', '{}'))
+        ) todas
+        group by id
+        having sum(n) > 0
+      ) quedan
+    ),
+    partidas_cobradas = array(select unnest(v.partidas_cobradas) union select unnest(v_cobradas)),
+    ultimo_bonus_dia = case when v_fijar ? 'ultimo_bonus_dia' then v_fijar->>'ultimo_bonus_dia' else v.ultimo_bonus_dia end,
+    ultimo_rescate_dia = case when v_fijar ? 'ultimo_rescate_dia' then v_fijar->>'ultimo_rescate_dia' else v.ultimo_rescate_dia end,
+    bonus_entreno_semana = case when v_fijar ? 'bonus_entreno_semana' then v_fijar->>'bonus_entreno_semana' else v.bonus_entreno_semana end,
+    carta_destacada_id = case when v_fijar ? 'carta_destacada_id' then v_fijar->>'carta_destacada_id' else v.carta_destacada_id end,
+    cambios_aplicados = (v.cambios_aplicados || v_id)[greatest(1, cardinality(v.cambios_aplicados) - 18):],
+    actualizado = now()
+  where perfil_id = p_perfil_id
+  returning * into v;
+  perform set_config('casino.por_funcion', '', true);
+  return v;
+end $$;
+
 -- Salas en directo del Casino (Coinflip PVP y Duelo de Cartas PVP entre miembros).
 create table if not exists public.casino_salas_pvp (
   id text primary key,
@@ -1198,6 +1287,13 @@ begin
 exception
   when duplicate_object then null;
   when others then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.casino_perfiles;
+exception
+  when duplicate_object or undefined_object then null;
 end $$;
 
 -- La API se entera de las tablas nuevas al momento.

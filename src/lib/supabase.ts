@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Backend, DB, EstadoPin, ModoImportacion, PartidaImportable, RangoCompetitivo, Resultado, Tabla } from '../types'
 import { backendLocal } from './local'
+import type { CambioCasino, FilaCasinoPerfil, RespuestaCambio } from './sincroCasino'
 
 /**
  * ÚNICO punto de contacto con Supabase. El resto de la web usa `backend` sin saber qué hay detrás.
@@ -225,19 +226,6 @@ const clienteGlobal =
 
 export const backend: Backend = clienteGlobal ? crearBackend(clienteGlobal) : backendLocal
 
-export interface FilaCasinoPerfil {
-  perfil_id: string
-  saldo: number
-  ultimo_bonus_dia: string | null
-  ultimo_rescate_dia: string | null
-  cartas: Record<string, number>
-  carta_destacada_id: string | null
-  sobres_abiertos: number
-  ganancia_neta: number
-  partidas_cobradas: string[]
-  bonus_entreno_semana: string | null
-}
-
 export interface FilaCasinoTradeo {
   id: string
   de_perfil_id: string
@@ -250,21 +238,31 @@ export interface FilaCasinoTradeo {
   creado: string
 }
 
+const COLUMNAS_CASINO =
+  'perfil_id, saldo, ultimo_bonus_dia, ultimo_rescate_dia, cartas, carta_destacada_id, sobres_abiertos, ganancia_neta, partidas_cobradas, bonus_entreno_semana, revision'
+
 /** Lee todos los perfiles del Casino desde Supabase (devuelve null si estamos en local o la tabla aún no existe). */
 export async function casinoCargarPerfilesRemoto(): Promise<FilaCasinoPerfil[] | null> {
   if (!clienteGlobal) return null
-  const { data, error } = await clienteGlobal.from('casino_perfiles').select('*')
+  const { data, error } = await clienteGlobal.from('casino_perfiles').select(COLUMNAS_CASINO)
   if (error) return null
   return (data ?? []) as FilaCasinoPerfil[]
 }
 
-/** Guarda el estado del Casino de un perfil en Supabase (si la tabla existe). */
-export async function casinoGuardarPerfilRemoto(fila: FilaCasinoPerfil): Promise<boolean> {
-  if (!clienteGlobal) return false
-  const { error } = await clienteGlobal
-    .from('casino_perfiles')
-    .upsert({ ...fila, actualizado: new Date().toISOString() }, { onConflict: 'perfil_id' })
-  return !error
+/** Crea la fila de quien entra al Casino por primera vez. Si ya existe, no la toca. */
+export async function casinoCrearPerfilRemoto(fila: Omit<FilaCasinoPerfil, 'revision'>): Promise<void> {
+  if (!clienteGlobal) return
+  await clienteGlobal.from('casino_perfiles').upsert(fila, { onConflict: 'perfil_id', ignoreDuplicates: true })
+}
+
+/** Suma o resta un cambio sobre el saldo que haya en la base en ese momento. */
+export async function casinoAplicarCambioRemoto(perfilId: string, cambio: CambioCasino): Promise<RespuestaCambio> {
+  if (!clienteGlobal) return { fallo: 'rechazado' }
+  const { data, error, status } = await clienteGlobal.rpc('casino_aplicar_cambio', { p_perfil_id: perfilId, p_cambio: cambio })
+  if (!error) return { fila: data as FilaCasinoPerfil }
+  // Sin conexión, sesión caducada, demasiadas peticiones o Supabase caído: el cambio sigue siendo bueno y se reintenta.
+  const pasajero = status === 0 || status === 401 || status === 408 || status === 429 || status >= 500
+  return { fallo: pasajero ? 'sin_conexion' : 'rechazado' }
 }
 
 /** Lee las ofertas de tradeo del Casino desde Supabase (null si local o tabla no creada). */
@@ -341,12 +339,12 @@ export async function casinoResolverSalaPvpAtomico(
   return data as FilaCasinoSalaPvp
 }
 
-/** Lee un perfil remoto puntual (útil para acreditar premios al ganador con saldo fresco). */
+/** Lee el Casino de un solo perfil. */
 export async function casinoCargarPerfilRemoto(perfilId: string): Promise<FilaCasinoPerfil | null> {
   if (!clienteGlobal) return null
   const { data, error } = await clienteGlobal
     .from('casino_perfiles')
-    .select('*')
+    .select(COLUMNAS_CASINO)
     .eq('perfil_id', perfilId)
     .maybeSingle()
   if (error || !data) return null
@@ -364,6 +362,24 @@ export function casinoSuscribirSalasPvp(onCambio: () => void): () => void {
       () => onCambio(),
     )
     .subscribe()
+  return () => {
+    void clienteGlobal.removeChannel(canal)
+  }
+}
+
+/** Avisa cada vez que cambia la fila del Casino de un perfil, con su revisión. Devuelve función para desuscribirse. */
+export function casinoSuscribirPerfil(perfilId: string, onCambio: (revision: number) => void, onConectar: () => void): () => void {
+  if (!clienteGlobal) return () => {}
+  const canal = clienteGlobal
+    .channel(`casino-perfil-${perfilId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'casino_perfiles', filter: `perfil_id=eq.${perfilId}` },
+      (p) => onCambio((p.new as { revision: number }).revision),
+    )
+    .subscribe((estado) => {
+      if (estado === 'SUBSCRIBED') onConectar() // recupera lo que cambió mientras no había conexión
+    })
   return () => {
     void clienteGlobal.removeChannel(canal)
   }

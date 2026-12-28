@@ -42,6 +42,8 @@ Este documento resume **todo lo que se ha añadido y mergeado en `main` desde el
 ### Paso A — Actualizar la base de datos (`supabase/schema.sql`)
 > **Permisos en Supabase y Casino sincronizado: hecho el 26/12/2026.** Burgui ya tiene acceso al proyecto `er-melo-de-cadiz` y se ejecutó el bloque de `casino_perfiles` y `casino_tradeos` del final de `supabase/schema.sql` (con RLS `privado.es_miembro()` y `notify pgrst, 'reload schema'`). Saldos, colecciones de cartas, ranking y tradeos P2P ya se sincronizan entre todo el equipo en tiempo real.
 >
+> **Saldo del Casino que no se pisa: hecho el 28/12/2026** (migración `casino_guardar_por_cambios`). Ya están las columnas `revision` y `cambios_aplicados` de `casino_perfiles`, la función `casino_aplicar_cambio`, el antifraude corregido y `casino_perfiles` en tiempo real.
+>
 > **Hecho el 24/12/2026** (migraciones `puesta_al_dia_pr15_a_pr25` y `partidas_resumen_5v5`): la base real coincide con `schema.sql` hasta el PR #37, incluida la columna `partidas.resumen` del marcador 5v5. No hace falta repetirlo.
 >
 > **Agent Pool por 3 tiers en Perfiles (PR #38): hecho el 25/12/2026** (migración `agent_pool_tres_niveles`). Ya está la columna `perfiles.agentes_tiers`. Los niveles elegidos antes de esa fecha no se guardaron: cada jugador tiene que volver a marcarlos en su perfil.

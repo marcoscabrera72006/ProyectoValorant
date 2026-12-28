@@ -64,26 +64,27 @@ import {
   type ResultadoSalaPvp,
   type SalaPvpCasino,
 } from '../lib/casino'
+import { sincroDelCasino } from '../lib/casinoRemoto'
+import { aplicarCambio, calcularCambio, crearCambio, desdeFilaRemota, type CambioCasino, type FilaCasinoPerfil } from '../lib/sincroCasino'
 import { useStore } from '../lib/store'
 import {
   backend,
-  casinoCargarPerfilRemoto,
   casinoCargarPerfilesRemoto,
   casinoCargarSalasPvpRemoto,
   casinoCargarTradeosRemoto,
+  casinoCrearPerfilRemoto,
   casinoCrearSalaPvpRemoto,
-  casinoGuardarPerfilRemoto,
   casinoGuardarTradeoRemoto,
   casinoResolverSalaPvpAtomico,
+  casinoSuscribirPerfil,
   casinoSuscribirSalasPvp,
-  type FilaCasinoPerfil,
   type FilaCasinoSalaPvp,
   type FilaCasinoTradeo,
 } from '../lib/supabase'
 import { hoy, lunesDe } from '../lib/util'
 import { claveValorant, useValorantMedia } from '../lib/valorantApi'
 
-function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): FilaCasinoPerfil {
+function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): Omit<FilaCasinoPerfil, 'revision'> {
   return {
     perfil_id: perfilId,
     saldo: est.saldo,
@@ -95,20 +96,6 @@ function aFilaRemota(perfilId: string, est: EstadoCasinoJugador): FilaCasinoPerf
     ganancia_neta: est.gananciaNeta,
     partidas_cobradas: est.partidasCobradas,
     bonus_entreno_semana: est.bonusEntrenoSemana,
-  }
-}
-
-function desdeFilaRemota(f: FilaCasinoPerfil): EstadoCasinoJugador {
-  return {
-    saldo: f.saldo,
-    ultimoBonusDia: f.ultimo_bonus_dia,
-    ultimoRescateDia: f.ultimo_rescate_dia ?? null,
-    cartas: f.cartas ?? {},
-    cartaDestacadaId: f.carta_destacada_id,
-    sobresAbiertos: f.sobres_abiertos,
-    gananciaNeta: f.ganancia_neta,
-    partidasCobradas: f.partidas_cobradas ?? [],
-    bonusEntrenoSemana: f.bonus_entreno_semana,
   }
 }
 
@@ -224,6 +211,8 @@ export default function Casino() {
   const [prefsA11y, setPrefsA11y] = useState<PreferenciasA11yCasino>(() => cargarPreferenciasA11y())
   const inputBusquedaRef = useRef<HTMLInputElement | null>(null)
   const [estado, setEstado] = useState<EstadoCasinoJugador>(() => cargarEstadoCasino(perfilId))
+  // Lo último que se ha puesto en pantalla: varias jugadas seguidas parten de aquí sin esperar a React.
+  const estadoRef = useRef(estado)
   const [estadosEquipo, setEstadosEquipo] = useState<Record<string, EstadoCasinoJugador>>({})
   const [ofertasTradeo, setOfertasTradeo] = useState<OfertaTradeo[]>(() => cargarOfertasTradeo())
   const [salasPvp, setSalasPvp] = useState<SalaPvpCasino[]>(() => cargarSalasPvpLocal())
@@ -235,9 +224,52 @@ export default function Casino() {
     setHitsSesion((prev) => [{ id: Date.now() + Math.random(), juego, premio }, ...prev].slice(0, 8))
   }
 
-  useEffect(() => {
-    setEstado(cargarEstadoCasino(perfilId))
+  const ponerEstado = useCallback((siguiente: EstadoCasinoJugador) => {
+    estadoRef.current = siguiente
+    setEstado(siguiente)
+    guardarEstadoCasino(perfilId, siguiente)
+    setEstadosEquipo((m) => ({ ...m, [perfilId]: siguiente }))
   }, [perfilId])
+
+  // El Casino de quien está dentro. Fuera de Supabase o sin perfil no hay nada que sincronizar.
+  const miSincro = useMemo(
+    () => (backend.modo !== 'local' && perfilId !== 'invitado' ? sincroDelCasino(perfilId) : null),
+    [perfilId],
+  )
+
+  const actualizar = useCallback((fn: (prev: EstadoCasinoJugador) => EstadoCasinoJugador) => {
+    const prev = estadoRef.current
+    const siguiente = fn(prev)
+    if (siguiente === prev) return
+    ponerEstado(siguiente)
+    const cambio = calcularCambio(prev, siguiente)
+    if (cambio) miSincro?.encolar(cambio)
+  }, [ponerEstado, miSincro])
+
+  useEffect(() => {
+    const guardado = cargarEstadoCasino(perfilId)
+    estadoRef.current = guardado
+    setEstado(guardado)
+  }, [perfilId])
+
+  // Mantiene el saldo al día con el Casino abierto, también si cambia desde otra pestaña, el móvil o la base de datos
+  useEffect(() => {
+    if (!miSincro) return
+    const dejarDeEscuchar = miSincro.escuchar({
+      alCambiar: ponerEstado,
+      alRechazar: () => avisar('No se ha podido guardar tu última jugada. Tu saldo vuelve a ser el real.', true),
+    })
+    const parar = casinoSuscribirPerfil(perfilId, miSincro.avisar, miSincro.refrescar)
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') void miSincro.refrescar()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      document.removeEventListener('visibilitychange', alVolver)
+      parar()
+      dejarDeEscuchar()
+    }
+  }, [miSincro, perfilId, ponerEstado, avisar])
 
   // Sincronización con Supabase al entrar a /casino (si existen las tablas)
   useEffect(() => {
@@ -252,25 +284,20 @@ export default function Casino() {
         const mapa: Record<string, EstadoCasinoJugador> = {}
         for (const f of filas) mapa[f.perfil_id] = desdeFilaRemota(f)
         setEstadosEquipo(mapa)
-        if (mapa[perfilId]) {
-          const localActual = cargarEstadoCasino(perfilId)
+        const miFila = filas.find((f) => f.perfil_id === perfilId)
+        const localActual = cargarEstadoCasino(perfilId)
+        if (miFila) {
+          miSincro?.recibir(miFila)
           // Unión inmutable de partidas cobradas (remoto ∪ local) para que borrar caché o cambiar de PC nunca reabra cobros
-          const cobradasUnidas = Array.from(
-            new Set([...mapa[perfilId].partidasCobradas, ...localActual.partidasCobradas]),
-          )
-          const combinado: EstadoCasinoJugador = {
-            ...mapa[perfilId],
-            partidasCobradas: cobradasUnidas,
-            ultimoRescateDia: mapa[perfilId].ultimoRescateDia ?? localActual.ultimoRescateDia,
-            ultimoBonusDia: mapa[perfilId].ultimoBonusDia ?? localActual.ultimoBonusDia,
-          }
-          setEstado(combinado)
-          guardarEstadoCasino(perfilId, combinado)
-          if (cobradasUnidas.length > mapa[perfilId].partidasCobradas.length && yo) {
-            void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, combinado))
-          }
+          actualizar((prev) => ({
+            ...prev,
+            partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...localActual.partidasCobradas])),
+            ultimoRescateDia: prev.ultimoRescateDia ?? localActual.ultimoRescateDia,
+            ultimoBonusDia: prev.ultimoBonusDia ?? localActual.ultimoBonusDia,
+          }))
         } else if (yo) {
-          void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, cargarEstadoCasino(yo.id)))
+          await casinoCrearPerfilRemoto(aFilaRemota(yo.id, localActual))
+          void miSincro?.refrescar()
         }
       }
       setRemotoListo(true)
@@ -289,17 +316,7 @@ export default function Casino() {
     return () => {
       vivo = false
     }
-  }, [perfilId, yo])
-
-  const actualizar = (fn: (prev: EstadoCasinoJugador) => EstadoCasinoJugador) => {
-    setEstado((prev) => {
-      const siguiente = fn(prev)
-      guardarEstadoCasino(perfilId, siguiente)
-      setEstadosEquipo((m) => ({ ...m, [perfilId]: siguiente }))
-      if (yo) void casinoGuardarPerfilRemoto(aFilaRemota(yo.id, siguiente))
-      return siguiente
-    })
-  }
+  }, [perfilId, yo, miSincro, actualizar])
 
   const hoyIso = hoy()
   const semanaActual = lunesDe(hoyIso)
@@ -318,13 +335,8 @@ export default function Casino() {
   // En modo local damos créditos prácticamente infinitos para probar todo sin frenos
   useEffect(() => {
     if (!esLocal) return
-    setEstado((prev) => {
-      if (prev.saldo >= 50000) return prev
-      const siguiente = { ...prev, saldo: 999999 }
-      guardarEstadoCasino(perfilId, siguiente)
-      return siguiente
-    })
-  }, [esLocal, perfilId])
+    actualizar((prev) => (prev.saldo >= 50000 ? prev : { ...prev, saldo: 999999 }))
+  }, [esLocal, perfilId, actualizar])
 
   const recargarLocalInfinito = () => {
     if (!esLocal) return
@@ -355,7 +367,7 @@ export default function Casino() {
       ...prev,
       partidasCobradas: Array.from(new Set([...prev.partidasCobradas, ...faltantes])),
     }))
-  }, [db.partidas, db.partida_stats, estado.partidasCobradas, yo])
+  }, [db.partidas, db.partida_stats, estado.partidasCobradas, yo, actualizar])
 
   // Partidas importadas verificadas de Riot pendientes de cobrar según rendimiento del jugador
   const recompensasPendientes = useMemo<DesgloseRecompensaPartida[]>(() => {
@@ -579,6 +591,14 @@ export default function Casino() {
     avisar(`Contrato completado: conseguiste ${recibida.nombre}.`)
   }
 
+  /** Suma o resta algo a otro jugador (premio de una sala, tradeo) sin tocar el resto de lo suyo. */
+  const cambiarOtroPerfil = (otroId: string, cambio: CambioCasino) => {
+    const nuevo = aplicarCambio(estadosEquipo[otroId] ?? cargarEstadoCasino(otroId), cambio)
+    guardarEstadoCasino(otroId, nuevo)
+    setEstadosEquipo((m) => ({ ...m, [otroId]: nuevo }))
+    if (!esLocal) sincroDelCasino(otroId).encolar(cambio)
+  }
+
   const alIntercambioAceptado = (oferta: OfertaTradeo) => {
     if (!yo || oferta.paraPerfilId !== yo.id) return
     const esPorMonedas = oferta.pideCartaId.startsWith('mc:')
@@ -607,22 +627,13 @@ export default function Casino() {
     })
 
     // 2. Actualiza también el inventario/saldo del remitente (local + Supabase)
-    const estadoRemitente = estadosEquipo[oferta.dePerfilId] ?? cargarEstadoCasino(oferta.dePerfilId)
-    const cartasRem = { ...estadoRemitente.cartas }
-    const cantRem = (cartasRem[oferta.ofreceCartaId] ?? 0) - 1
-    if (cantRem <= 0) delete cartasRem[oferta.ofreceCartaId]
-    else cartasRem[oferta.ofreceCartaId] = cantRem
-    if (!esPorMonedas) {
-      cartasRem[oferta.pideCartaId] = (cartasRem[oferta.pideCartaId] ?? 0) + 1
-    }
-    const nuevoRemitente: EstadoCasinoJugador = {
-      ...estadoRemitente,
-      saldo: esPorMonedas ? estadoRemitente.saldo + precioMc : estadoRemitente.saldo,
-      cartas: cartasRem,
-    }
-    guardarEstadoCasino(oferta.dePerfilId, nuevoRemitente)
-    setEstadosEquipo((m) => ({ ...m, [oferta.dePerfilId]: nuevoRemitente }))
-    void casinoGuardarPerfilRemoto(aFilaRemota(oferta.dePerfilId, nuevoRemitente))
+    cambiarOtroPerfil(
+      oferta.dePerfilId,
+      crearCambio({
+        saldo: precioMc,
+        cartas: esPorMonedas ? { [oferta.ofreceCartaId]: -1 } : sumarCartas({ [oferta.ofreceCartaId]: -1 }, [oferta.pideCartaId]),
+      }),
+    )
     avisar(`Intercambio completado con ${oferta.deNombre}.`)
   }
 
@@ -661,36 +672,25 @@ export default function Casino() {
     guardarSalasPvpLocal(remotas)
   }, [])
 
-  const refrescarMiPerfilRemoto = useCallback(async () => {
-    if (!yo || backend.modo === 'local') return
-    const fila = await casinoCargarPerfilRemoto(yo.id)
-    if (!fila) return
-    const remoto = desdeFilaRemota(fila)
-    setEstado(remoto)
-    guardarEstadoCasino(yo.id, remoto)
-    setEstadosEquipo((m) => ({ ...m, [yo.id]: remoto }))
-  }, [yo])
-
   // Sincronización en tiempo real de salas PVP (Realtime + respaldo de sondeo cada 4s en duelo/coinflip)
   useEffect(() => {
     void refrescarSalasPvp()
     if (backend.modo === 'local') return
     const unsub = casinoSuscribirSalasPvp(() => {
       void refrescarSalasPvp()
-      void refrescarMiPerfilRemoto()
     })
     return () => unsub()
-  }, [refrescarSalasPvp, refrescarMiPerfilRemoto])
+  }, [refrescarSalasPvp])
 
   useEffect(() => {
     if (backend.modo === 'local') return
     if (tab !== 'coinflip' && tab !== 'duelo') return
     const id = window.setInterval(() => {
       void refrescarSalasPvp()
-      void refrescarMiPerfilRemoto()
+      void miSincro?.refrescar()
     }, 4000)
     return () => window.clearInterval(id)
-  }, [tab, refrescarSalasPvp, refrescarMiPerfilRemoto])
+  }, [tab, refrescarSalasPvp, miSincro])
 
   const guardarSalaLocal = (sala: SalaPvpCasino) => {
     setSalasPvp((prev) => {
@@ -707,27 +707,11 @@ export default function Casino() {
       ? crypto.randomUUID()
       : `pvp-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
-  const acreditarAlCreador = async (sala: SalaPvpCasino, premioMc: number, cartasPremio: string[]) => {
-    if (sala.creadorId === perfilId) {
-      actualizar((prev) => ({
-        ...prev,
-        saldo: prev.saldo + premioMc,
-        cartas: cartasPremio.length > 0 ? sumarCartas(prev.cartas, cartasPremio) : prev.cartas,
-        gananciaNeta: prev.gananciaNeta + premioMc,
-      }))
-      return
-    }
-    const remoto = backend.modo === 'local' ? null : await casinoCargarPerfilRemoto(sala.creadorId)
-    const base = remoto ? desdeFilaRemota(remoto) : (estadosEquipo[sala.creadorId] ?? cargarEstadoCasino(sala.creadorId))
-    const nuevo: EstadoCasinoJugador = {
-      ...base,
-      saldo: base.saldo + premioMc,
-      cartas: cartasPremio.length > 0 ? sumarCartas(base.cartas, cartasPremio) : base.cartas,
-      gananciaNeta: base.gananciaNeta + premioMc,
-    }
-    guardarEstadoCasino(sala.creadorId, nuevo)
-    setEstadosEquipo((m) => ({ ...m, [sala.creadorId]: nuevo }))
-    void casinoGuardarPerfilRemoto(aFilaRemota(sala.creadorId, nuevo))
+  const acreditarAlCreador = (sala: SalaPvpCasino, premioMc: number, cartasPremio: string[]) => {
+    cambiarOtroPerfil(
+      sala.creadorId,
+      crearCambio({ saldo: premioMc, ganancia_neta: premioMc, cartas: sumarCartas({}, cartasPremio) }),
+    )
   }
 
   // --- Coinflip CS en directo ---
@@ -814,7 +798,7 @@ export default function Casino() {
         saldo: Math.max(0, prev.saldo - sala.apuestaMc),
         gananciaNeta: prev.gananciaNeta - sala.apuestaMc,
       }))
-      await acreditarAlCreador(sala, bote, [])
+      acreditarAlCreador(sala, bote, [])
     }
     guardarSalaLocal(resuelta)
     return resuelta
@@ -1019,7 +1003,7 @@ export default function Casino() {
       actualizar((prev) => ({ ...prev, cartas: sumarCartas(restarCartas(prev.cartas, cartasIds), todasCartas) }))
     } else {
       actualizar((prev) => ({ ...prev, cartas: restarCartas(prev.cartas, cartasIds) }))
-      await acreditarAlCreador(sala, 0, todasCartas)
+      acreditarAlCreador(sala, 0, todasCartas)
     }
     guardarSalaLocal(resuelta)
     return resuelta
